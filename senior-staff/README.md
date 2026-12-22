@@ -1,0 +1,21 @@
+# Senior / Staff Engineering
+
+## Goal
+
+The skills that separate senior from staff — not deeper technical knowledge, but broader impact: driving decisions, making systems reliable, securing them by default, communicating at every level.
+
+## Modules
+
+| # | Module | Core Focus |
+|---|--------|------------|
+| 01 | [Technical Leadership](01-technical-leadership/) | RFCs, design reviews, influencing without authority |
+| 02 | [Reliability Engineering](02-reliability-engineering/) | SLOs, error budgets, incident management |
+| 03 | [Security Engineering](03-security-engineering/) | OWASP, auth patterns, threat modeling |
+| 04 | [Performance Engineering](04-performance-engineering/) | Profiling, benchmarking, bottleneck identification |
+| 05 | [API Design](05-api-design/) | Designing APIs that evolve, developer experience |
+
+## Why This Track Exists
+
+Technical interviews test algorithms and system design. The job tests everything else.
+
+A staff engineer who can't write an RFC, can't run a postmortem, doesn't think about security — will plateau. These are the muscles that compound over time.
