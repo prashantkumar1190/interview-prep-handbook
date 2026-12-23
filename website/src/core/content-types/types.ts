@@ -10,3 +10,6 @@ export interface ParseError { line: number; message: string }
 
 /** Item ids are `<moduleId>#<hash>`; module ids never contain '#'. */
 export const moduleIdOf = (itemId: string) => itemId.split('#')[0];
+
+/** Languages a problem can have a starter or draft in (same set as `remark-code-tabs`). */
+export type Lang = 'python' | 'java' | 'ts' | 'js' | 'cpp' | 'go';

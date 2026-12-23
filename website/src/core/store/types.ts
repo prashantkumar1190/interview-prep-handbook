@@ -11,11 +11,20 @@ export interface ReviewLog {
   id: string; cardId: string; ts: number; grade: 1 | 2 | 3 | 4; prevState: 0 | 1 | 2 | 3;
   confidence?: 'guess' | 'unsure' | 'sure'; elapsedMs: number; scheduledDays: number;
 }
+import type {Lang} from '../content-types/types';
+
+export interface ProblemAttempt { ts: number; outcome: 'solved' | 'failed'; lang: Lang }
+export interface PatternGuessLog { ts: number; guess: string; correct: boolean }
+export interface ProblemRecord {
+  id: string; status: 'attempted' | 'solved' | 'mastered'; ladderStep: 0 | 1 | 2 | 3;
+  nextResolveAt?: number; attempts: ProblemAttempt[]; code: Partial<Record<Lang, string>>;
+  patternGuesses: PatternGuessLog[]; updatedAt: number;
+}
 export interface ModuleRecord { id: string; readAt?: number; pretestAt?: number; notes?: string; updatedAt: number }
-export interface Settings { retention: number; newPerDay: number; reviewsPerDay: number; confidencePrompt: boolean; updatedAt: number }
+export interface Settings { retention: number; newPerDay: number; reviewsPerDay: number; confidencePrompt: boolean; patternHidden: boolean; updatedAt: number }
 export interface ExportFile {
   app: 'prep-handbook'; schemaVersion: number; contentVersion: string; exportedAt: number;
-  cards: StoredCard[]; reviews: ReviewLog[]; modules: ModuleRecord[]; settings: Settings | null;
+  cards: StoredCard[]; reviews: ReviewLog[]; modules: ModuleRecord[]; problems: ProblemRecord[]; settings: Settings | null;
 }
 export type ImportResult = {ok: true; added: number; updated: number} | {ok: false; error: string};
 
@@ -29,11 +38,15 @@ export interface ProgressStore {
   getModule(id: string): Promise<ModuleRecord | undefined>;
   putModule(m: ModuleRecord): Promise<void>;
   allModules(): Promise<ModuleRecord[]>;
+  getProblem(id: string): Promise<ProblemRecord | undefined>;
+  putProblem(p: ProblemRecord): Promise<void>;
+  allProblems(): Promise<ProblemRecord[]>;
+  dueProblems(now: number): Promise<ProblemRecord[]>;
   getSettings(): Promise<Settings>;
   putSettings(s: Settings): Promise<void>;
   exportAll(contentVersion: string): Promise<ExportFile>;
   importMerge(input: unknown): Promise<ImportResult>;
 }
 
-export const DEFAULT_SETTINGS = {retention: 0.9, newPerDay: 15, reviewsPerDay: 200, confidencePrompt: true} as const;
-export const SCHEMA_VERSION = 1;
+export const DEFAULT_SETTINGS = {retention: 0.9, newPerDay: 15, reviewsPerDay: 200, confidencePrompt: true, patternHidden: false} as const;
+export const SCHEMA_VERSION = 2;
