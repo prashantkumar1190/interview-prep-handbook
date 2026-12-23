@@ -1,0 +1,15 @@
+.scroll {
+  overflow-x: auto;
+  margin-bottom: var(--ifm-spacing-vertical);
+}
+
+.scroll > table {
+  /* Infima makes tables display:block + overflow:auto; the wrapper is the scroll region instead */
+  display: table;
+  margin-bottom: 0;
+}
+
+.scroll:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}

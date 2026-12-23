@@ -37,12 +37,32 @@ html[data-theme] {
   line-height: 1.7;
 }
 
-/* Phone widths: wide tables and long code lines scroll inside their box, never the page. */
-.theme-doc-markdown table {
-  display: block;
+/* Phone widths: long code lines scroll inside their box, never the page (tables: TableScroll). */
+pre {
   overflow-x: auto;
 }
 
-pre {
-  overflow-x: auto;
+/* Links must not rely on color alone (WCAG 1.4.1). */
+.footer a {
+  text-decoration: underline;
+}
+
+/* Touch targets ≥44px on phones and tablets (spec §7.1); desktop keeps Infima's density. */
+@media (max-width: 996px) {
+  .menu__link,
+  .menu__caret,
+  .menu .clean-btn,
+  .breadcrumbs__link,
+  .navbar__toggle {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .menu__caret,
+  .menu .clean-btn,
+  .navbar__toggle {
+    justify-content: center;
+    min-width: 44px;
+  }
 }

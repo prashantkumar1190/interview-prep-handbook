@@ -1,21 +1,24 @@
-# CLAUDE.md — Study Prep
+# CLAUDE.md — Prep Handbook
 
-Personal study space across three tracks. No production constraints — depth over speed.
+Public, open-source handbook + practice app for software engineers, students, managers, FDEs and AI engineers: learn the job and pass the interview. Depth over speed.
+
+- **Content:** `content/` — plain markdown, the single source of truth (must read well on github.com)
+- **Site:** `website/` — Docusaurus app, deployed to GitHub Pages at `https://prashantkumar1190.github.io/interview-prep-handbook/`
+- **Specs & plans:** `docs/superpowers/`
 
 ## Tracks
 
-### `dsa/` — Data Structures & Algorithms
+### `content/dsa/` — Data Structures & Algorithms
 - Problems, patterns, and solutions (LeetCode-style and beyond)
 - For each topic: explain the data structure/algorithm, when to use it, time/space complexity, and common pitfalls
 - Group by pattern: sliding window, two pointers, BFS/DFS, dynamic programming, etc.
-- Code in Java unless otherwise specified
 
-### `system-design/` — System Design
+### `content/system-design/` — System Design
 - Case studies, design exercises, and architecture notes
 - Cover both fundamentals (CAP, consistency models, caching, queuing) and real systems (Kafka, Redis, CDNs, databases)
 - Include tradeoffs — not just "how it works" but "why this over that"
 
-### `ai-engineering/` — AI Engineering for Enterprise
+### `content/ai-engineering/` — AI Engineering for Enterprise
 Focus areas:
 - **LLMs vs SLMs**: when to use which, tradeoffs in cost/latency/quality/privacy
 - **Provider abstraction**: designing a clean AI wrapper layer over OpenAI, Anthropic, Azure OpenAI, etc.
@@ -23,6 +26,20 @@ Focus areas:
   - Prompt management and versioning
   - Cost tracking and observability
 - **Enterprise AI patterns**: RAG, agents, tool use, guardrails, compliance
+
+### `content/senior-staff/` — Senior & Staff Engineering
+- Technical leadership, reliability, security, performance, API design
+
+### `content/behavioral/` — Behavioral
+- Generic templates and frameworks only; never commit personal stories
+
+### `content/certifications/` — Certification study guides
+
+## Content rules
+
+- Every page starts with generated frontmatter (`id`, `slug`, …). **Never change an existing `id` or `slug`**: progress and links key off them. New pages: run `node scripts/frontmatter.mjs ../content` from `website/`.
+- Code examples: Python and Java as adjacent fenced blocks (rendered as synced tabs); add TS/JS/C++/Go when available.
+- Link to other pages by relative `.md` path (folders: link their `README.md`). The build fails on broken links.
 
 ## Style
 
