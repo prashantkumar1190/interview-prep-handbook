@@ -31,14 +31,14 @@ Developer Foundations first — you need hands-on API knowledge before the archi
 
 ## Modules
 
-- [CCAR-F — Architect Foundations](ccar-f/)
-- [CCAR-P — Architect Professional](ccar-p/)
-- [CCDV-F — Developer Foundations](ccdv-f/)
-- [CCDV-P — Developer Professional](ccdv-p/)
+- [CCAR-F — Architect Foundations](ccar-f/README.md)
+- [CCAR-P — Architect Professional](ccar-p/README.md)
+- [CCDV-F — Developer Foundations](ccdv-f/README.md)
+- [CCDV-P — Developer Professional](ccdv-p/README.md)
 
 ## Cross-Reference with Other Tracks
 
-These certifications overlap heavily with [ai-engineering/](../ai-engineering/):
+These certifications overlap heavily with [AI Engineering](../../ai-engineering/README.md):
 - `06-provider-abstraction/` → CCAR-F, CCAR-P (deployment surfaces)
 - `03-agents-tool-use/` → CCAR-F, CCAR-P (agentic architecture)
 - `04-evals/` → CCDV-F, CCDV-P (evals and CI/CD gates)

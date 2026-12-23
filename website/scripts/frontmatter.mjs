@@ -5,14 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const TRACKS = {
-  'system-design': { code: 'sd', label: 'System Design', position: 1 },
-  dsa: { code: 'dsa', label: 'DSA', position: 2 },
-  'ai-engineering': { code: 'ai', label: 'AI Engineering', position: 3 },
-  'senior-staff': { code: 'staff', label: 'Senior & Staff', position: 4 },
-  behavioral: { code: 'beh', label: 'Behavioral', position: 5 },
-  certifications: { code: 'cert', label: 'Certifications', position: 6 },
-};
+import TRACKS_JSON from './tracks.json' with { type: 'json' };
+
+export const TRACKS = TRACKS_JSON;
 
 const KEY_ORDER = ['id', 'title', 'slug', 'track', 'prerequisites', 'minutes', 'tags'];
 const FM = /^---\n([\s\S]*?)\n---\n/;

@@ -18,14 +18,14 @@ Design large-scale distributed systems confidently — both for interviews and f
 
 | # | Module | Core Focus |
 |---|--------|------------|
-| 01 | [Fundamentals](01-fundamentals/) | Scalability, availability, CAP, SLOs |
-| 02 | [Storage](02-storage/) | SQL, NoSQL, sharding, replication |
-| 03 | [Caching](03-caching/) | Strategies, eviction, CDN, invalidation |
-| 04 | [Messaging & Async](04-messaging/) | Kafka, event-driven, outbox pattern |
-| 05 | [APIs & Services](05-apis-services/) | REST, GraphQL, gRPC, rate limiting |
-| 06 | [Distributed Systems](06-distributed-systems/) | Consistent hashing, transactions, consensus |
-| 07 | [Observability](07-observability/) | Metrics, logs, traces, alerting |
-| 08 | [Case Studies](08-case-studies/) | End-to-end system designs |
+| 01 | [Fundamentals](01-fundamentals/README.md) | Scalability, availability, CAP, SLOs |
+| 02 | [Storage](02-storage/README.md) | SQL, NoSQL, sharding, replication |
+| 03 | [Caching](03-caching/README.md) | Strategies, eviction, CDN, invalidation |
+| 04 | [Messaging & Async](04-messaging/README.md) | Kafka, event-driven, outbox pattern |
+| 05 | [APIs & Services](05-apis-services/README.md) | REST, GraphQL, gRPC, rate limiting |
+| 06 | [Distributed Systems](06-distributed-systems/README.md) | Consistent hashing, transactions, consensus |
+| 07 | [Observability](07-observability/README.md) | Metrics, logs, traces, alerting |
+| 08 | [Case Studies](08-case-studies/README.md) | End-to-end system designs |
 
 ## Approach
 

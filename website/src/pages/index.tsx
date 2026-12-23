@@ -1,43 +1,30 @@
 import type {ReactNode} from 'react';
-import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
-import HomepageFeatures from '@site/src/components/HomepageFeatures';
 import Heading from '@theme/Heading';
-
+import tracks from '../../scripts/tracks.json';
 import styles from './index.module.css';
 
-function HomepageHeader() {
-  const {siteConfig} = useDocusaurusContext();
-  return (
-    <header className={clsx('hero hero--primary', styles.heroBanner)}>
-      <div className="container">
-        <Heading as="h1" className="hero__title">
-          {siteConfig.title}
-        </Heading>
-        <p className="hero__subtitle">{siteConfig.tagline}</p>
-        <div className={styles.buttons}>
-          <Link
-            className="button button--secondary button--lg"
-            to="/docs/intro">
-            Docusaurus Tutorial - 5min ⏱️
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
-
+// Placeholder landing page; phase 5 replaces it with role paths and "Today".
 export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
+  const list = Object.values(tracks).sort((a, b) => a.position - b.position);
   return (
-    <Layout
-      title={`Hello from ${siteConfig.title}`}
-      description="Description will go into a meta tag in <head />">
-      <HomepageHeader />
-      <main>
-        <HomepageFeatures />
+    <Layout title={siteConfig.title} description={siteConfig.tagline}>
+      <main className="container margin-vert--xl">
+        <Heading as="h1">{siteConfig.title}</Heading>
+        <p className={styles.tagline}>{siteConfig.tagline}</p>
+        <ul className={styles.grid}>
+          {list.map((t) => (
+            <li key={t.code}>
+              <Link className={styles.card} to={`/learn${t.home}/`}>
+                <strong>{t.label}</strong>
+                <span>{t.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </main>
     </Layout>
   );

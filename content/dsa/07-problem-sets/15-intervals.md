@@ -197,7 +197,7 @@ public int minMeetingRooms(int[][] intervals) {
 
 > **U:** Intervals [l,r] and queries; for each query find smallest interval containing it (by length r-l+1); return -1 if none; queries are offline (can sort them).
 > **M:** "Offline interval queries" → Sort queries + intervals; sweep queries ascending; min-heap by size; add active intervals, remove expired
-> **R:** `intervals=[[1,4],[2,4],[3,6],[4,4]], queries=[2,3,4,5]`: q=2→heap has [1,4](4),[2,4](3); min size=3; q=4→add [4,4](1); min=1 → answers `[3,3,1,4]` ✓
+> **R:** `intervals=[[1,4],[2,4],[3,6],[4,4]], queries=[2,3,4,5]`: q=2→heap has `[1,4](4),[2,4](3)`; min size=3; q=4→add `[4,4](1)`; min=1 → answers `[3,3,1,4]` ✓
 
 **Problem:** You are given a 2D array of intervals and an array of queries. For each query, return the size (end − start + 1) of the smallest interval that contains the query point. If no interval contains the query, return -1.
 

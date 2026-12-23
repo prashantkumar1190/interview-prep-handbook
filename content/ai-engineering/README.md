@@ -18,15 +18,15 @@ Design, build, and operate AI-powered systems for enterprise use — from core L
 
 | # | Module | Core Focus |
 |---|--------|------------|
-| 01 | [Core Concepts](01-core-concepts/) | Transformers, embeddings, fine-tune vs RAG vs prompting |
-| 02 | [RAG](02-rag/) | Chunking, retrieval, re-ranking, vector DBs |
-| 03 | [Agents & Tool Use](03-agents-tool-use/) | ReAct, function calling, multi-agent patterns |
-| 04 | [Evals](04-evals/) | Offline/online evals, LLM-as-judge, eval pipelines |
-| 05 | [Guardrails & Safety](05-guardrails/) | Prompt injection, PII, output filtering |
-| 06 | [Provider Abstraction](06-provider-abstraction/) | AI gateway, routing, fallbacks — build this |
-| 07 | [Serving Infrastructure](07-serving-infrastructure/) | Inference optimization, batching, KV cache, quantization |
-| 08 | [LLMs vs SLMs](08-llms-vs-slms/) | When to use which, fine-tuning, distillation |
-| 09 | [Enterprise AI](09-enterprise-ai/) | Multi-tenancy, compliance, cost governance, integration |
+| 01 | [Core Concepts](01-core-concepts/README.md) | Transformers, embeddings, fine-tune vs RAG vs prompting |
+| 02 | [RAG](02-rag/README.md) | Chunking, retrieval, re-ranking, vector DBs |
+| 03 | [Agents & Tool Use](03-agents-tool-use/README.md) | ReAct, function calling, multi-agent patterns |
+| 04 | [Evals](04-evals/README.md) | Offline/online evals, LLM-as-judge, eval pipelines |
+| 05 | [Guardrails & Safety](05-guardrails/README.md) | Prompt injection, PII, output filtering |
+| 06 | [Provider Abstraction](06-provider-abstraction/README.md) | AI gateway, routing, fallbacks — build this |
+| 07 | [Serving Infrastructure](07-serving-infrastructure/README.md) | Inference optimization, batching, KV cache, quantization |
+| 08 | [LLMs vs SLMs](08-llms-vs-slms/README.md) | When to use which, fine-tuning, distillation |
+| 09 | [Enterprise AI](09-enterprise-ai/README.md) | Multi-tenancy, compliance, cost governance, integration |
 
 ## Capstone
 

@@ -18,13 +18,13 @@ Build the pattern recognition and problem-solving muscle needed for senior/staff
 
 | # | Module | Core Focus |
 |---|--------|------------|
-| 01 | [Foundations](01-foundations/) | Big O, arrays, strings, hash maps |
-| 02 | [Linear Structures](02-linear-structures/) | Linked lists, stacks, queues, monotonic stack |
-| 03 | [Trees](03-trees/) | Binary trees, BSTs, heaps, tries |
-| 04 | [Graphs](04-graphs/) | BFS, DFS, Union-Find, shortest paths |
-| 05 | [Core Patterns](05-core-patterns/) | Two pointers, sliding window, binary search |
-| 06 | [Dynamic Programming](06-dynamic-programming/) | Memoization, tabulation, classic DP patterns |
-| 07 | [Problem Sets](07-problem-sets/) | Curated problems grouped by pattern |
+| 01 | [Foundations](01-foundations/README.md) | Big O, arrays, strings, hash maps |
+| 02 | [Linear Structures](02-linear-structures/README.md) | Linked lists, stacks, queues, monotonic stack |
+| 03 | [Trees](03-trees/README.md) | Binary trees, BSTs, heaps, tries |
+| 04 | [Graphs](04-graphs/README.md) | BFS, DFS, Union-Find, shortest paths |
+| 05 | [Core Patterns](05-core-patterns/README.md) | Two pointers, sliding window, binary search |
+| 06 | [Dynamic Programming](06-dynamic-programming/README.md) | Memoization, tabulation, classic DP patterns |
+| 07 | [Problem Sets](07-problem-sets/README.md) | Curated problems grouped by pattern |
 
 ## Approach
 

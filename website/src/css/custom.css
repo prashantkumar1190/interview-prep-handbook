@@ -28,3 +28,13 @@
   --ifm-color-primary-lightest: #4fddbf;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+/* Phone widths: wide tables and long code lines scroll inside their box, never the page. */
+.theme-doc-markdown table {
+  display: block;
+  overflow-x: auto;
+}
+
+pre {
+  overflow-x: auto;
+}
