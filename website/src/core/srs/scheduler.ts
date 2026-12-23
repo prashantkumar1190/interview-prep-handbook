@@ -54,3 +54,16 @@ export function formatInterval(ms: number): string {
 /** Probability of recall now (0 for a card never reviewed); the basis of mastery (spec §6). */
 export const retrievability = (card: StoredCard, now: number): number =>
   card.fsrs.state === 0 ? 0 : engine(0.9).get_retrievability(toCard(card.fsrs), new Date(now), false);
+
+/** formatInterval spelled out, for grade-button labels read by screen readers ("Good, next in 4 days"). */
+export function describeInterval(ms: number): string {
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const min = ms / 60e3;
+  if (min < 1) return 'less than a minute';
+  if (min < 60) return unit(Math.round(min), 'minute');
+  if (min < 1440) return unit(Math.round(min / 60), 'hour');
+  const days = min / 1440;
+  if (days < 30) return unit(Math.round(days), 'day');
+  if (days < 365) return unit(Math.round(days / 30), 'month');
+  return `${(days / 365).toFixed(1)} years`;
+}

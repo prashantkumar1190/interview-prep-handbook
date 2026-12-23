@@ -67,6 +67,7 @@ const config: Config = {
       logo: {alt: 'Prep Handbook', src: 'img/logo.svg'},
       items: [
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
+        {to: '/today', label: 'Today', position: 'left'},
         {href: REPO, label: 'GitHub', position: 'right'},
       ],
     },

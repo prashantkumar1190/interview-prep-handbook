@@ -1,6 +1,6 @@
 process.env.TZ = 'America/New_York'; // daily limits are per local day
 import {test, expect} from 'vitest';
-import {newCard, gradeCard, previews, formatInterval, retrievability} from '../../src/core/srs/scheduler';
+import {newCard, gradeCard, previews, formatInterval, describeInterval, retrievability} from '../../src/core/srs/scheduler';
 import {buildQueue, requeue, type QueueItemRef, type QueueInput} from '../../src/core/srs/queue';
 import {startOfLocalDay} from '../../src/core/srs/day';
 import {DEFAULT_SETTINGS, type ReviewLog, type StoredCard} from '../../src/core/store/types';
@@ -37,6 +37,17 @@ test('formatInterval', () => {
   expect(formatInterval(2 * DAY)).toBe('2d');
   expect(formatInterval(90 * DAY)).toBe('3mo');
   expect(formatInterval(438 * DAY)).toBe('1.2y');
+});
+
+test('describeInterval spells intervals out for screen readers', () => {
+  expect(describeInterval(30e3)).toBe('less than a minute');
+  expect(describeInterval(60e3)).toBe('1 minute');
+  expect(describeInterval(10 * 60e3)).toBe('10 minutes');
+  expect(describeInterval(5 * 3600e3)).toBe('5 hours');
+  expect(describeInterval(DAY)).toBe('1 day');
+  expect(describeInterval(4 * DAY)).toBe('4 days');
+  expect(describeInterval(90 * DAY)).toBe('3 months');
+  expect(describeInterval(438 * DAY)).toBe('1.2 years');
 });
 
 test('retrievability is 0 before the first review and falls with time', () => {
