@@ -2,7 +2,6 @@
 // asking to upgrade makes this connection close itself instead of blocking it.
 import {openDB, type IDBPDatabase, type IDBPTransaction} from 'idb';
 import {DEFAULT_SETTINGS, SCHEMA_VERSION, type ExportFile, type ImportResult, type ProgressStore, type Settings} from './types';
-import {ExportFileSchema} from './schema';
 import {mergeExport} from './merge';
 
 type DB = IDBPDatabase<unknown>;
@@ -67,6 +66,7 @@ export async function openProgressStore(name = 'prep-handbook'): Promise<Progres
       }
       const version = (raw as {schemaVersion?: unknown})?.schemaVersion;
       if (typeof version === 'number' && version > SCHEMA_VERSION) return {ok: false, error: NEWER};
+      const {ExportFileSchema} = await import('./schema'); // zod loads only when someone imports a file
       const parsed = ExportFileSchema.safeParse(raw);
       if (!parsed.success) {
         const i = parsed.error.issues[0];

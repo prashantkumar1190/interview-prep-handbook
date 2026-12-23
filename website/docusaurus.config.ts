@@ -53,7 +53,25 @@ const config: Config = {
     ],
   ],
 
-  plugins: [learningData],
+  plugins: [
+    learningData,
+    [
+      '@docusaurus/plugin-pwa',
+      {
+        // offline only once installed (or ?offlineMode=true), so casual readers don't download the whole site
+        offlineModeActivationStrategies: ['appInstalled', 'standalone', 'queryString'],
+        injectManifestConfig: {
+          globPatterns: ['**/*.{html,js,css,json,svg,png,woff2}'],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        },
+        pwaHead: [
+          {tagName: 'link', rel: 'manifest', href: '/interview-prep-handbook/manifest.json'},
+          {tagName: 'meta', name: 'theme-color', content: '#0969da'},
+          {tagName: 'link', rel: 'apple-touch-icon', href: '/interview-prep-handbook/img/icon-192.png'},
+        ],
+      },
+    ],
+  ],
 
   themes: [
     '@docusaurus/theme-mermaid',
