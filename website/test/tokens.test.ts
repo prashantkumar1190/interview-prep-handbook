@@ -34,3 +34,11 @@ test.each(['light', 'dark'] as const)('%s theme pairs meet AA', (theme) => {
     expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test.each(['light', 'dark'] as const)('%s mastery meter steps have 3:1 against the surface (WCAG 1.4.11)', (theme) => {
+  const t = readTokens(theme);
+  for (const step of ['mastery-1', 'mastery-2', 'mastery-3', 'mastery-4']) {
+    expect(t[step], step).toBeDefined();
+    expect(contrast(t[step], t.surface), step).toBeGreaterThanOrEqual(3);
+  }
+});

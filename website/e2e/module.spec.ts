@@ -1,0 +1,79 @@
+import {test, expect, type Page} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const header = (page: Page) => page.getByTestId('module-header');
+const storedIds = (page: Page, prefix: string) => page.evaluate((p) => new Promise<string[]>((resolve) => {
+  const req = indexedDB.open('prep-handbook');
+  req.onsuccess = () => {
+    const get = req.result.transaction('cards').objectStore('cards').getAllKeys();
+    get.onsuccess = () => { req.result.close(); resolve((get.result as string[]).filter((k) => k.startsWith(p))); };
+  };
+}), prefix);
+
+test('visiting a module unlocks its cards for Today', async ({page}) => {
+  await page.goto('today/');
+  await expect(page.getByText('Open a module in Learn to unlock its cards.')).toBeVisible();
+  await page.goto('learn/system-design/flashcards/');
+  await expect(header(page)).toContainText('Not started');
+  await page.goto('today/');
+  await expect(page.getByTestId('review-progress')).toHaveText('1 / 15');
+});
+
+test('pretest: three cards, then the offer disappears', async ({page}) => {
+  await page.goto('learn/system-design/caching/');
+  const start = page.getByRole('button', {name: 'Take the 3-question pretest'});
+  await expect(start).toBeVisible();
+  await start.click();
+  await expect(page.getByText(/wrong answers are expected/)).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', {name: /^Show answer/}).click();
+    await page.getByRole('button', {name: /^Good, next in/}).click();
+  }
+  await expect(page.getByText(/Pretest done/)).toBeVisible();
+  expect(await storedIds(page, 'sd-caching#')).toHaveLength(3);
+  await page.reload();
+  await expect(header(page)).toBeVisible();
+  await expect(start).toHaveCount(0);
+});
+
+test('explain it in your own words persists', async ({page}) => {
+  await page.goto('learn/system-design/caching/');
+  const box = page.getByLabel('Explain it in your own words');
+  await box.fill('A cache keeps hot data in memory.');
+  await expect(page.getByText('Saved')).toBeVisible();
+  await page.reload();
+  await expect(box).toHaveValue('A cache keeps hot data in memory.');
+});
+
+test('mastery meter reflects recall, not reading', async ({page}) => {
+  await page.goto('learn/system-design/flashcards/');
+  await expect(header(page).getByRole('meter')).toHaveAttribute('aria-valuetext', 'Not started, 0%');
+  await page.goto('today/');
+  await expect(page.getByTestId('review-progress')).toHaveText('1 / 15'); // visiting the page unlocked its cards
+  await page.keyboard.press('Space');
+  await page.keyboard.press('3');
+  await expect(page.getByTestId('review-progress')).toHaveText(/^2 \//);
+  await page.goto('learn/system-design/flashcards/');
+  await expect(header(page).getByRole('meter')).toHaveAttribute('aria-valuetext', /^Learning, \d+%$/);
+  await expect(header(page)).toContainText('Learning');
+});
+
+test('modules without cards invite contributions', async ({page}) => {
+  await page.goto('learn/system-design/observability/');
+  const link = header(page).getByRole('link', {name: /No practice cards yet — contribute/});
+  await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/.*observability\.md$/);
+  await expect(page.getByLabel('Explain it in your own words')).toHaveCount(0);
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(scheme, () => {
+    test.use({colorScheme: scheme});
+    test('module header and open pretest pass axe', async ({page}) => {
+      await page.goto('learn/system-design/caching/');
+      await page.getByRole('button', {name: 'Take the 3-question pretest'}).click();
+      await expect(page.getByRole('button', {name: /^Show answer/})).toBeVisible();
+      const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
+      expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
+    });
+  });
+}

@@ -120,5 +120,5 @@ test('real content parses with no errors', () => {
     errors.push(...[...c.errors, ...q.errors].map((e) => `${path.relative(dir, f)}:${e.line} ${e.message}`));
   }
   expect(errors).toEqual([]);
-  expect(cards).toBe(69);
+  expect(cards).toBe(72);
 });

@@ -10,6 +10,22 @@ tags: []
 
 # Caching
 
+## Pretest
+
+Guess before you read: trying first, even wrongly, makes the answers stick.
+
+**Q:** A read-heavy service puts a cache in front of its database. Which reads get faster, and which don't?
+
+A: Repeated reads of the same hot keys get faster, because they are served from memory. The first read of a key (a miss) gets slightly slower: it checks the cache, then goes to the database anyway. A cache only pays off when data is read again before it expires or is evicted.
+
+**Q:** Two writers update the database and then the cache, in that order, at the same time. What can go wrong?
+
+A: The steps can interleave so the database ends with the newer value while the cache holds the older one. That stale entry stays wrong until it expires. Many systems delete (invalidate) the cache entry on write instead of updating it, and keep a TTL as a safety net.
+
+**Q:** Your cache holds only 10% of your keys. Why might it still serve 90% of reads?
+
+A: Access is usually skewed: a small set of hot keys gets most of the traffic. Keeping those in the cache covers most reads, and the long tail of rarely read keys goes to the database.
+
 ## Why Cache
 
 Reduce latency, reduce load on origin (DB, service), increase throughput.
