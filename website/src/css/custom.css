@@ -97,3 +97,8 @@ html .markdown > h4 {
     --ifm-h1-font-size: 1.875rem;
   }
 }
+
+/* Search plugin's "⌘ K" hint is light grey on light grey (~1.4:1); dark theme already passes */
+html[data-theme='light'] .navbar kbd {
+  color: var(--c-text-muted);
+}

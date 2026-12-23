@@ -1,0 +1,21 @@
+#!/bin/sh
+# Fast checks before every commit (a few seconds). CI runs these plus the full build and browser checks.
+# Installed by `npm install` in website/ (core.hooksPath). Skip once with: git commit --no-verify
+set -e
+cd "$(git rev-parse --show-toplevel)/website"
+
+if [ ! -d node_modules ]; then
+  echo "pre-commit: run 'npm install' in website/ first (or commit with --no-verify)" >&2
+  exit 1
+fi
+
+# New pages need generated frontmatter; fail if the generator changes anything so it gets reviewed and staged
+if ! node scripts/frontmatter.mjs ../content 2>/dev/null | grep -q ', 0 changed'; then
+  echo "pre-commit: frontmatter was added or updated in content/ — review it, 'git add' it, and commit again" >&2
+  exit 1
+fi
+
+npm run --silent typecheck
+npm test --silent
+npm run --silent lint:css
+echo "pre-commit: all checks passed"

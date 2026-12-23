@@ -23,9 +23,20 @@ Spaced-repetition review, quizzes and a code runner are on the way. See the [des
 
 ```bash
 cd website
-npm ci
+npm ci           # also turns on the pre-commit hook
 npm start        # dev server with live reload
 ```
+
+### Checks
+
+| Command (in `website/`) | What it checks | Runs |
+|---|---|---|
+| `npm test` | Unit tests: frontmatter, code tabs, diagram prep, colour contrast | pre-commit hook + CI |
+| `npm run typecheck` / `npm run lint:css` | Types; no hard-coded colours outside `tokens.css` | pre-commit hook + CI |
+| `npm run build` | Full site; fails on any broken link | CI |
+| `npm run build && npm run e2e` | Browser checks: every diagram renders, WCAG 2.1 AA (light/dark, phone/desktop), no sideways scroll, type scale, touch targets, code tabs, search | CI |
+
+First browser run: `npx playwright install chromium`. Skip the hook once with `git commit --no-verify`.
 
 ## Contributing
 
