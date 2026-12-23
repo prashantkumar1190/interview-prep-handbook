@@ -25,12 +25,12 @@
 | [06](06-news-feed.md) | **News Feed** | Push vs pull, hybrid fan-out, celebrity threshold, Redis Sorted Sets |
 | [07](07-search-autocomplete.md) | **Search Autocomplete** | Trie + precomputed top-K, offline Spark pipeline, CDN edge caching, trending |
 | [08](08-web-crawler.md) | **Web Crawler** | URL Frontier two-queue, Bloom filter dedup, robots.txt, URL normalization |
-| [09](09-dropbox.md) | **Dropbox / File Storage** | 4 MB chunking, SHA-256 content addressing, delta sync, global dedup |
-| [10](10-uber-ride-sharing.md) | **Uber / Ride Sharing** | Geohash/S2 geo indexing, Redis GEORADIUS, driver matching, surge pricing |
-| [11](11-ticketmaster.md) | **Ticketmaster** | Redis SETNX seat locking, virtual queue, Lua atomic decrement, QR HMAC |
-| [12](12-youtube.md) | **YouTube / Video Streaming** | HLS/DASH, FFmpeg transcoding, adaptive bitrate, CDN push/pull, chunked upload |
-| [13](13-unique-id-generator.md) | **Unique ID Generator** | Snowflake 64-bit (41+10+12), ZooKeeper machine IDs, clock skew, UUID v7 |
-| [14](14-distributed-job-scheduler.md) | **Distributed Job Scheduler** | Redis sorted set, exactly-once with distributed lock, leader election, missed jobs |
+| [09](09-distributed-file-storage.md) | **Dropbox / File Storage** | 4 MB chunking, SHA-256 content addressing, delta sync, global dedup |
+| [10](10-ride-sharing.md) | **Uber / Ride Sharing** | Geohash/S2 geo indexing, Redis GEORADIUS, driver matching, surge pricing |
+| [11](11-event-ticketing.md) | **Ticketmaster** | Redis SETNX seat locking, virtual queue, Lua atomic decrement, QR HMAC |
+| [12](12-video-streaming.md) | **YouTube / Video Streaming** | HLS/DASH, FFmpeg transcoding, adaptive bitrate, CDN push/pull, chunked upload |
+| [13](13-distributed-id-generator.md) | **Unique ID Generator** | Snowflake 64-bit (41+10+12), ZooKeeper machine IDs, clock skew, UUID v7 |
+| [14](14-job-scheduler.md) | **Distributed Job Scheduler** | Redis sorted set, exactly-once with distributed lock, leader election, missed jobs |
 | [15](15-hotel-reservation.md) | **Hotel Reservation** (Airbnb/Booking.com) | Pre-populated availability table, atomic UPDATE WHERE status='available', Redis hold, Elasticsearch geo+date |
 | [16](16-proximity-service.md) | **Proximity Service** (Yelp/Google Places) | Geohash precision-6, 9-cell neighbor search, Elasticsearch geo_distance, Haversine ranking |
 | [17](17-payment-system.md) | **Payment System** (Stripe/PayPal) | Client-side idempotency key, double-entry accounting, PSP webhook, Kafka reconciliation |
@@ -48,18 +48,18 @@
 
 | Problem | Solution | File |
 |---|---|---|
-| Find nearby users/drivers | Redis GEORADIUS / Geohash cells | [10](10-uber-ride-sharing.md) |
-| Prevent double-booking | Redis SETNX (atomic lock + TTL) | [11](11-ticketmaster.md) |
+| Find nearby users/drivers | Redis GEORADIUS / Geohash cells | [10](10-ride-sharing.md) |
+| Prevent double-booking | Redis SETNX (atomic lock + TTL) | [11](11-event-ticketing.md) |
 | Deduplicate 50B URLs | Bloom filter (60 GB vs 1 TB for exact) | [08](08-web-crawler.md) |
 | Rate limit at API layer | Sliding window counter via Redis Lua | [02](02-rate-limiter.md) |
 | Fan-out notifications | Kafka per-channel + idempotency key | [04](04-notification-system.md) |
 | Write-heavy time-series | Cassandra (partition by entity, cluster by time) | [05](05-chat-system.md) |
 | Feed aggregation at scale | Hybrid push/pull with celebrity threshold | [06](06-news-feed.md) |
 | Typeahead under 100ms | Trie + precomputed top-K at every node | [07](07-search-autocomplete.md) |
-| Distributed unique IDs | Snowflake (time + machine + sequence) | [13](13-unique-id-generator.md) |
-| Scheduled jobs exactly-once | Redis lock + idempotent handlers + DLQ | [14](14-distributed-job-scheduler.md) |
-| Large file storage | Chunked upload → content-addressed S3 | [09](09-dropbox.md) |
-| Video streaming at scale | HLS segments + CDN + ABR | [12](12-youtube.md) |
+| Distributed unique IDs | Snowflake (time + machine + sequence) | [13](13-distributed-id-generator.md) |
+| Scheduled jobs exactly-once | Redis lock + idempotent handlers + DLQ | [14](14-job-scheduler.md) |
+| Large file storage | Chunked upload → content-addressed S3 | [09](09-distributed-file-storage.md) |
+| Video streaming at scale | HLS segments + CDN + ABR | [12](12-video-streaming.md) |
 | Write-heavy DB | LSM Tree (MemTable → WAL → SSTable) | [03](03-key-value-store.md) |
 | Short URL resolution | Base62 + Redis read-through cache | [01](01-url-shortener.md) |
 | Prevent double booking (hotel/ticket) | Pre-populated availability table + atomic UPDATE WHERE status='available' | [15](15-hotel-reservation.md) |

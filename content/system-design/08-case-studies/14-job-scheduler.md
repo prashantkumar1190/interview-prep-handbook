@@ -222,6 +222,110 @@ RECOVER (after scheduler outage):
 
 ## Deep Dives
 
+### Job Storage and Scheduling
+
+**Two-layer approach:**
+
+```
+Layer 1: PostgreSQL (source of truth for all jobs)
+Layer 2: Redis Sorted Set (scheduler's hot-path queue for near-future jobs)
+
+PostgreSQL stores everything:
+  - Full job definition (name, payload, cron, retry policy)
+  - All historical executions
+  - Current status
+
+Redis holds the "next 5 minutes" of pending jobs:
+  Key: scheduler:pending
+  Score: Unix timestamp of next_run_at
+  Member: job_id
+  
+  ZADD scheduler:pending 1700000060 job_uuid_123
+  
+  Every second, scheduler runs:
+    jobs_due = ZRANGEBYSCORE scheduler:pending 0 {now_unix_ms}
+    for each job_id in jobs_due:
+        enqueue to Kafka
+        ZREM scheduler:pending job_id
+        UPDATE jobs SET status='QUEUED', queued_at=NOW() WHERE id=job_id
+```
+
+**Why Redis Sorted Set + PostgreSQL, not just PostgreSQL?**
+
+`SELECT * FROM jobs WHERE next_run_at <= NOW() AND status = 'PENDING'` works but under load creates lock contention and slow scans. Redis ZRANGEBYSCORE is in-memory and O(log N + M) for M results — microsecond range query over millions of pending jobs.
+
+### Exactly-Once Execution — The Hard Problem
+
+In a distributed system, achieving true exactly-once is impossible without consensus. Practical solution: **at-least-once delivery + idempotent job handlers**.
+
+```
+Problem: scheduler fires job → Kafka delivers to Worker A → A crashes after starting but before marking complete
+         → Kafka redelivers to Worker B → job runs twice
+
+Solution: distributed lock before execution
+
+def execute_job(job_id):
+    lock_key = f'job:lock:{job_id}:{execution_id}'
+    
+    # Try to acquire execution lock (10-minute TTL)
+    acquired = redis.set(lock_key, 'worker_B', nx=True, ex=600)
+    if not acquired:
+        logger.info(f"Job {job_id} already being executed, skipping")
+        return  # Another worker has this job
+    
+    try:
+        # Mark as RUNNING in DB
+        db.update_job_status(job_id, execution_id, 'RUNNING', 
+                             started_at=datetime.now())
+        
+        # Execute the actual work
+        result = run_job_handler(job_id)
+        
+        # Mark as SUCCEEDED
+        db.update_job_status(job_id, execution_id, 'SUCCEEDED',
+                             completed_at=datetime.now(), result=result)
+        
+        # Schedule next run if recurring
+        if job.cron:
+            next_run = compute_next_cron(job.cron)
+            db.set_next_run(job_id, next_run)
+            redis.zadd('scheduler:pending', {job_id: next_run.timestamp()})
+    
+    except Exception as e:
+        db.update_job_status(job_id, execution_id, 'FAILED', error=str(e))
+        maybe_retry(job_id, execution_id, e)
+    finally:
+        redis.delete(lock_key)
+```
+
+**Idempotent job requirement:** Even with locking, rare edge cases (Redis split-brain, network partition) can cause two workers to both hold the lock briefly. The ultimate defense is writing job handlers to be idempotent: `send_invoice(order_id)` checks if invoice already sent before sending again.
+
+### Retry Logic
+
+```java
+static final int[] RETRY_DELAYS = {30, 300, 3600, 86400}; // 30s, 5min, 1hr, 1day
+
+void maybeRetry(String jobId, String executionId, Exception error) {
+    Job job = db.getJob(jobId);
+    int attemptsSoFar = db.getAttemptCount(jobId);
+    int maxAttempts = job.getRetryPolicy().getMaxAttempts();
+
+    if (attemptsSoFar >= maxAttempts) {
+        db.updateJobStatus(jobId, executionId, "DEAD_LETTERED");
+        notifyOps(jobId, "Job failed " + maxAttempts + " times: " + error.getMessage());
+        return;
+    }
+
+    int delay = RETRY_DELAYS[Math.min(attemptsSoFar, RETRY_DELAYS.length - 1)];
+    Instant nextRetry = Instant.now().plusSeconds(delay);
+
+    String newExecutionId = createExecution(jobId, attemptsSoFar + 1);
+    db.scheduleRetry(jobId, newExecutionId, nextRetry);
+    jedis.zadd("scheduler:pending", nextRetry.toEpochMilli(), jobId);
+}
+```
+
+
 The hardest constraint: each job must fire exactly once per scheduled interval. With multiple scheduler nodes and unreliable workers, this requires three layers of protection:
 
 **Layer 1: Distributed lock (prevents double scheduling)**
@@ -265,7 +369,7 @@ WHERE execution_id = ?
 
 ---
 
-### 2. Data Model
+### Data Model
 
 ```sql
 jobs
@@ -309,7 +413,7 @@ After a one-shot job fires:
 
 ---
 
-### 3. Scheduler Service — Leader Election
+### Scheduler Service — Leader Election
 
 Multiple scheduler nodes run to avoid SPOF, but we need exactly one to be the "active" scheduler polling the DB at any given time.
 
@@ -340,7 +444,7 @@ Result:
 
 ---
 
-### 4. Handling Missed Jobs (Scheduler Was Down)
+### Handling Missed Jobs (Scheduler Was Down)
 
 If the scheduler was down from 10:00 to 10:45, there are jobs that should have fired but didn't.
 
@@ -386,7 +490,7 @@ for (Job job : getMissedJobs()) {
 
 ---
 
-### 5. Worker Heartbeat and Timeout
+### Worker Heartbeat and Timeout
 
 Workers execute potentially long-running jobs. If a worker dies mid-job, the execution must be recovered.
 
@@ -417,7 +521,7 @@ retry_count=3: mark as 'failed' permanently; alert via PagerDuty/Slack
 
 ---
 
-### 6. Polling Optimization at Scale
+### Polling Optimization at Scale
 
 Naive: `SELECT * FROM jobs WHERE next_run_at <= NOW()` — full table scan every second.
 

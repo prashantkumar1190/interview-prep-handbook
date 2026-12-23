@@ -223,6 +223,100 @@ T=0 (on-sale starts):
 
 ## Deep Dives
 
+### Seat Locking — The Core Problem
+
+The hardest constraint: exactly one user can hold any given seat at any time.
+
+```java
+ReserveResult reserveSeat(String userId, String eventId, String seatId) {
+    String lockKey = "seat:" + eventId + ":" + seatId;
+    int holdSeconds = 600;
+
+    String acquired = jedis.set(lockKey, userId, SetParams.setParams().nx().ex(holdSeconds));
+
+    if (acquired == null) {
+        String currentHolder = jedis.get(lockKey);
+        if (userId.equals(currentHolder)) {
+            jedis.expire(lockKey, holdSeconds);
+            return ReserveResult.alreadyHeld(seatId);
+        }
+        return ReserveResult.unavailable(seatId);
+    }
+
+    reservations.create(new Reservation(
+        userId, eventId, seatId,
+        Instant.now().plusSeconds(holdSeconds)
+    ));
+    return ReserveResult.reserved(seatId, Instant.now().plusSeconds(holdSeconds));
+}
+```
+
+**Why SETNX?**
+`SETNX` (SET if Not eXists) is atomic in Redis — no two clients can both succeed. If two users click the same seat simultaneously:
+- User A: `SETNX seat:evt1:A14 user_A` → returns `1` (success, lock acquired)
+- User B: `SETNX seat:evt1:A14 user_B` → returns `0` (failure, lock already set)
+
+**TTL auto-release:** If user doesn't complete payment in 10 minutes, Redis TTL expires and the seat becomes available again — no manual cleanup needed.
+
+### Oversell Guard — Atomic Counter
+
+For general admission (no assigned seats):
+
+```java
+Map<String, Object> reserveGaTicket(String userId, String eventId, int quantity) {
+    String inventoryKey = "ga_inventory:" + eventId;
+
+    // Lua script for atomic check-and-decrement
+    String luaScript = """
+        local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+        local qty = tonumber(ARGV[1])
+        if current < qty then
+            return 0
+        end
+        redis.call('DECRBY', KEYS[1], qty)
+        return 1
+        """;
+
+    Long result = (Long) jedis.eval(luaScript,
+        List.of(inventoryKey), List.of(String.valueOf(quantity)));
+
+    if (result == 0) return Map.of("status", "SOLD_OUT");
+
+    createReservation(userId, eventId, quantity);
+    return Map.of("status", "RESERVED");
+}
+```
+
+The Lua script runs atomically on Redis — no race condition between checking and decrementing inventory.
+
+**At on-sale start:** `redis.set(f'ga_inventory:{event_id}', total_tickets)`
+
+### Ticket Issuance and QR Code
+
+```
+On payment success:
+  1. Mark seat as SOLD in PostgreSQL (atomic update)
+  2. Release Redis lock: SET seat:evt1:A14 "SOLD" (no TTL — permanent)
+  3. Generate QR code:
+     payload = {
+       'ticket_id': UUID,
+       'event_id': ...,
+       'seat_id': 'Section A, Row 14, Seat 5',
+       'user_id': ...,
+       'valid_until': event_start + 2h,
+       'signature': hmac_sha256(payload, SECRET_KEY)
+     }
+     qr_image = qrcode.make(json.dumps(payload))
+  4. Store QR in S3; send via email + push notification
+  5. Venue scanner validates QR by re-signing and comparing HMAC
+
+For transfers:
+  - Generate new QR with new owner's user_id + new ticket_id
+  - Invalidate old QR: add old ticket_id to Redis set 'invalidated_tickets'
+  - Venue scanner checks Redis before admitting
+```
+
+
 The hardest problem: prevent two users from buying the same seat simultaneously.
 
 **Approach: Redis distributed lock with TTL**
@@ -252,7 +346,7 @@ SET seat:{event_id}:{seat_id} {user_id} NX EX 600
 
 ---
 
-### 2. Waiting Room / Virtual Queue
+### Waiting Room / Virtual Queue
 
 During high-demand on-sales (1M users hit "buy" at the same second), a waiting room prevents thundering herd.
 
@@ -290,7 +384,7 @@ for (String user : admitted) {
 
 ---
 
-### 3. Flash Sale Pattern (Pre-warming)
+### Flash Sale Pattern (Pre-warming)
 
 For on-sales with a known start time:
 
@@ -320,7 +414,7 @@ if result < 0:
 
 ---
 
-### 4. Data Model
+### Data Model
 
 ```sql
 events
@@ -361,7 +455,7 @@ orders
 
 ---
 
-### 5. Resale / Transfer
+### Resale / Transfer
 
 ```
 Transfer flow:

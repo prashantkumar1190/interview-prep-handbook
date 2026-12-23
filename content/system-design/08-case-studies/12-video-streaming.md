@@ -233,6 +233,82 @@ STREAM:
 
 ## Deep Dives
 
+### Upload Pipeline
+
+**Client-side chunked upload:**
+```java
+static final int CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB chunks
+
+void uploadVideo(Path filePath, String videoId) throws Exception {
+    long fileSize = Files.size(filePath);
+
+    UploadSession session = api.createUploadSession(videoId, fileSize);
+    String uploadUrl = session.getUploadUrl();
+
+    List<Part> parts = new ArrayList<>();
+    try (InputStream in = Files.newInputStream(filePath)) {
+        byte[] buffer = new byte[CHUNK_SIZE];
+        int partNum = 1;
+        int bytesRead;
+        while ((bytesRead = in.read(buffer)) != -1) {
+            byte[] chunk = Arrays.copyOf(buffer, bytesRead);
+            HttpResponse response = httpClient.put(uploadUrl + "&partNumber=" + partNum, chunk);
+            parts.add(new Part(partNum, response.getHeader("ETag")));
+            partNum++;
+        }
+    }
+
+    api.completeUpload(videoId, parts);
+    // S3 assembles chunks → one object; triggers Lambda → Kafka event
+}
+```
+
+**Benefits of multipart:**
+- Resume on network failure: resume from last successful part
+- Parallel uploads: upload multiple parts simultaneously (reduces total time)
+- S3 assembles on completion — no server holds the full 10 GB in memory
+
+### Transcoding Pipeline
+
+```
+Raw video (uploaded):
+  720p source, .mov format, 10 GB
+
+Transcoding workers (FFmpeg):
+  Split into 2-minute segments first → enables parallel transcoding
+  
+  For each segment, produce:
+    360p  @ 800 Kbps  → segment_001_360.ts, segment_002_360.ts ...
+    720p  @ 2.5 Mbps  → segment_001_720.ts ...
+    1080p @ 5 Mbps    → segment_001_1080.ts ...
+    4K    @ 15 Mbps   → segment_001_4k.ts ... (only if source is 4K+)
+  
+  Generate HLS manifest (.m3u8):
+    master.m3u8 (lists all quality variants)
+    720p.m3u8   (lists all 720p segments with durations)
+    ...
+
+Output stored in S3:
+  s3://videos/{video_id}/
+    master.m3u8
+    720p/
+      segment_001.ts
+      segment_002.ts
+      ...
+      720p.m3u8
+    360p/
+      ...
+```
+
+**HLS (HTTP Live Streaming):**
+- Industry standard for adaptive streaming
+- Each segment is a small independent file (2–10 seconds of video)
+- Player downloads manifest → picks quality → downloads segments sequentially
+- On bandwidth drop: switch to lower quality at next segment boundary — seamless to viewer
+
+**Parallel segment transcoding:** 10 GB video / 2-min segments = ~300 segments. 300 workers in parallel → transcoding completes in time of one segment, not 300× one segment.
+
+
 Naive approach: transcode the whole video sequentially → 1 hour video at 30 fps takes many minutes of CPU.
 
 **Optimized approach: segment-based parallel transcoding**
@@ -264,7 +340,7 @@ Step 4: Push to CDN origin
 
 ---
 
-### 2. Adaptive Bitrate Streaming (ABR)
+### Adaptive Bitrate Streaming (ABR)
 
 ABR lets the client player seamlessly switch quality in real time based on measured bandwidth.
 
@@ -295,7 +371,7 @@ The client periodically measures download speed and chooses which quality playli
 
 ---
 
-### 3. CDN Strategy: Push vs Pull
+### CDN Strategy: Push vs Pull
 
 | Strategy | How | When to use |
 |---|---|---|
@@ -319,7 +395,7 @@ User in Berlin → DNS resolves to Frankfurt CDN PoP → ~8ms latency
 
 ---
 
-### 4. Data Model
+### Data Model
 
 ```sql
 videos
@@ -357,7 +433,7 @@ video_views
 
 ---
 
-### 5. Resume Playback
+### Resume Playback
 
 ```
 On play:
@@ -375,7 +451,7 @@ Client-side: seek to position → HLS player requests segments starting at times
 
 ---
 
-### 6. Hotspot Videos (Viral Traffic Surge)
+### Hotspot Videos (Viral Traffic Surge)
 
 A celebrity posts a video — instantly millions try to watch.
 

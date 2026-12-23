@@ -222,6 +222,83 @@ DRIVER accepts:
 
 ## Deep Dives
 
+### Driver Location Storage — Geospatial Indexing
+
+**The core challenge:** "Find all available drivers within 5 km of [lat=37.7, lng=-122.4]"
+
+Naive SQL: `SELECT * WHERE lat BETWEEN x1 AND x2 AND lng BETWEEN y1 AND y2` — requires a 2D range scan; indexes don't help efficiently for 2D.
+
+**Solution: Geohash or S2 cells**
+
+**Geohash:**
+```java
+// Encode: (37.7749, -122.4194) → "9q8yy" (5-char precision ≈ 4.9 km × 4.9 km)
+// Key property: nearby points share prefix
+// "9q8yy" and "9q8yz" are adjacent cells
+
+List<String> findNearbyDrivers(double lat, double lng, double radiusKm) {
+    int precision = geohashPrecisionForRadius(radiusKm);
+    String centerCell = GeoHash.encodeHash(lat, lng, precision);
+    List<String> cells = new ArrayList<>(GeoHash.neighbors(centerCell));
+    cells.add(centerCell);
+
+    List<String> drivers = new ArrayList<>();
+    for (String cell : cells) {
+        drivers.addAll(jedis.smembers("drivers:" + cell));
+    }
+
+    return drivers.stream()
+                  .filter(d -> haversine(getDriverLocation(d), lat, lng) <= radiusKm)
+                  .collect(Collectors.toList());
+}
+```
+
+**Redis Geo commands (simpler alternative):**
+```java
+// Store driver location
+jedis.geoadd("drivers:available", lng, lat, driverId);
+
+// Query nearby (returns drivers within 5 km, sorted by distance)
+List<GeoRadiusResponse> nearby = jedis.georadius(
+    "drivers:available", lng, lat, 5, GeoUnit.KM,
+    GeoRadiusParam.geoRadiusParam().withCoord().count(20).sortAscending()
+);
+```
+
+**Driver location TTL:** `redis.expire(f'driver:{id}:location', 30)` — if no heartbeat in 30 seconds, driver is considered offline (auto-removed from geo index).
+
+### Data Model
+
+```sql
+-- Users
+users:
+  id | phone | name | rating | payment_method_id | created_at
+
+-- Drivers  
+drivers:
+  id | user_id | license | vehicle_id | rating | status (available/unavailable/on_trip)
+
+-- Rides
+rides:
+  id              UUID PRIMARY KEY
+  rider_id        UUID REFERENCES users(id)
+  driver_id       UUID REFERENCES drivers(id)
+  status          ENUM('requested','matched','en_route','arrived','in_trip','completed','cancelled')
+  pickup_lat      DOUBLE PRECISION
+  pickup_lng      DOUBLE PRECISION
+  dest_lat        DOUBLE PRECISION
+  dest_lng        DOUBLE PRECISION
+  surge_multiplier DECIMAL(3,2)
+  fare_estimate   DECIMAL(8,2)
+  fare_final      DECIMAL(8,2)
+  requested_at    TIMESTAMPTZ
+  completed_at    TIMESTAMPTZ
+  
+  CONSTRAINT one_active_ride_per_driver 
+    UNIQUE (driver_id) WHERE status NOT IN ('completed', 'cancelled')
+```
+
+
 **The problem:** given a rider at (lat=37.7749, lng=-122.4194), find all available drivers within 2 km. 
 
 **Why naive SQL fails at scale:**

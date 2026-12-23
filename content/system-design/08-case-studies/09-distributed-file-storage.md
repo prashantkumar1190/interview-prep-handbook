@@ -214,6 +214,60 @@ DOWNLOAD (file opened on another device):
 
 ## Deep Dives
 
+### Sharing and Access Control
+
+```sql
+permissions:
+  id              UUID
+  resource_id     UUID         -- file or folder ID
+  resource_type   VARCHAR(20)  -- 'file', 'folder'
+  grantee_id      UUID         -- user or group
+  grantee_type    VARCHAR(20)  -- 'user', 'group'
+  permission      VARCHAR(20)  -- 'viewer', 'editor', 'owner'
+  created_at      TIMESTAMPTZ
+```
+
+**Shared links:**
+```java
+String createSharedLink(String fileId, String permission, long expiresInSeconds) {
+    String token = Base64.getUrlEncoder().withoutPadding().encodeToString(
+        SecureRandom.getInstanceStrong().generateSeed(32)
+    );
+    sharedLinks.insert(new SharedLink(
+        token, fileId, permission,
+        Instant.now().plusSeconds(expiresInSeconds)
+    ));
+    return "https://dropbox.com/sh/" + token;
+}
+
+String resolveSharedLink(String token) {
+    SharedLink link = sharedLinks.get(token);
+    if (link == null || link.expiresAt().isBefore(Instant.now())) {
+        throw new PermissionDeniedException();
+    }
+    // Generate pre-signed S3 URL for direct download
+    return s3.generatePresignedUrl("blocks", link.s3Path(), Duration.ofHours(1));
+}
+```
+
+### File Versioning and Garbage Collection
+
+```
+Keep last 30 versions per file (or configurable per tier):
+
+Retention policy:
+  - Delete version_chunks entries for versions beyond N
+  - Decrement ref_count on each chunk referenced by deleted version
+  - Background GC: DELETE FROM chunks WHERE ref_count = 0
+  - DELETE from S3: chunks with ref_count = 0 → s3.delete_object(key=chunk_hash)
+
+Storage tiers:
+  Recent 3 versions: S3 Standard (fast, $0.023/GB)
+  Versions 4–30: S3 Infrequent Access ($0.0125/GB)
+  Archive (> 30 versions): S3 Glacier ($0.004/GB)
+```
+
+
 **Why chunk files?**
 
 If you edit one sentence in a 10 GB file, you don't want to re-upload 10 GB. Chunking enables delta sync: only the changed chunk is uploaded.

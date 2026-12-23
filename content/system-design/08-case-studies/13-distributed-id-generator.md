@@ -224,6 +224,114 @@ DECODE (for debugging/ops):
 
 ## Deep Dives
 
+### Implementation
+
+```java
+public class SnowflakeIDGenerator {
+    private static final long EPOCH = 1577836800000L; // Jan 1, 2020 UTC
+    
+    private static final int SEQUENCE_BITS  = 12;
+    private static final int MACHINE_BITS   = 5;
+    private static final int DC_BITS        = 5;
+    private static final int TIMESTAMP_BITS = 41;
+    
+    // Bit shifts
+    private static final int SEQUENCE_SHIFT  = 0;
+    private static final int MACHINE_SHIFT   = SEQUENCE_BITS;                    // 12
+    private static final int DC_SHIFT        = SEQUENCE_BITS + MACHINE_BITS;     // 17
+    private static final int TIMESTAMP_SHIFT = SEQUENCE_BITS + MACHINE_BITS + DC_BITS; // 22
+    
+    private static final long MAX_SEQUENCE = (1L << SEQUENCE_BITS) - 1;  // 4095
+    private static final long MAX_MACHINE  = (1L << MACHINE_BITS) - 1;   // 31
+    private static final long MAX_DC       = (1L << DC_BITS) - 1;        // 31
+    
+    private final long datacenterId;
+    private final long machineId;
+    private long lastTimestamp = -1L;
+    private long sequence = 0L;
+    
+    public SnowflakeIDGenerator(long datacenterId, long machineId) {
+        if (datacenterId > MAX_DC || datacenterId < 0)
+            throw new IllegalArgumentException("Datacenter ID out of range");
+        if (machineId > MAX_MACHINE || machineId < 0)
+            throw new IllegalArgumentException("Machine ID out of range");
+        this.datacenterId = datacenterId;
+        this.machineId    = machineId;
+    }
+    
+    public synchronized long nextId() {
+        long now = System.currentTimeMillis() - EPOCH;
+        
+        // Handle clock going backwards (NTP correction, etc.)
+        if (now < lastTimestamp) {
+            long drift = lastTimestamp - now;
+            if (drift <= 5) {
+                // Small drift: wait until clock catches up
+                try { Thread.sleep(drift * 2); } catch (InterruptedException e) {}
+                now = System.currentTimeMillis() - EPOCH;
+            } else {
+                // Large drift: fail fast — data integrity at risk
+                throw new RuntimeException(
+                    "Clock moved backwards by " + drift + "ms. Refusing to generate ID."
+                );
+            }
+        }
+        
+        if (now == lastTimestamp) {
+            // Same millisecond: increment sequence counter
+            sequence = (sequence + 1) & MAX_SEQUENCE;
+            if (sequence == 0) {
+                // Sequence overflow: wait for next millisecond
+                now = waitNextMillis(lastTimestamp);
+            }
+        } else {
+            // New millisecond: reset sequence
+            sequence = 0L;
+        }
+        
+        lastTimestamp = now;
+        
+        return (now << TIMESTAMP_SHIFT)
+             | (datacenterId << DC_SHIFT)
+             | (machineId << MACHINE_SHIFT)
+             | sequence;
+    }
+    
+    private long waitNextMillis(long last) {
+        long now = System.currentTimeMillis() - EPOCH;
+        while (now <= last) {
+            now = System.currentTimeMillis() - EPOCH;
+        }
+        return now;
+    }
+    
+    // Decode: extract timestamp from ID
+    public static long extractTimestamp(long id) {
+        return (id >> TIMESTAMP_SHIFT) + EPOCH;
+    }
+    
+    public static long extractDatacenterId(long id) {
+        return (id >> DC_SHIFT) & MAX_DC;
+    }
+}
+```
+
+**Key properties of the generated ID:**
+- Bits 63–22: timestamp (ms since epoch) → sortable by time
+- Bits 21–17: datacenter ID → extract to know origin
+- Bits 16–12: machine ID → extract to know origin
+- Bits 11–0: sequence counter → up to 4096 IDs in same millisecond on same node
+
+### Sequence overflow within 1ms
+- 4,096 IDs/ms per machine; at 10M writes/sec, need 2,442 machines
+- Alternative: wait for next millisecond (adds up to 1ms latency)
+- Alternative: widen sequence bits (reduce machine bits from 5→4, sequence 5→13 = 8,192/ms)
+
+### Machine ID registration failure (ZooKeeper down)
+- Startup fails → service cannot start until ZooKeeper recovers
+- Alternative: use hostname hash mod 1024 as machine ID (risk of collision if two services have same hostname hash — accept for non-critical use cases)
+
+
 ```
   63      22   21    12  11    0
   ┌────────────┬──────────┬────────┐
@@ -252,7 +360,7 @@ DECODE (for debugging/ops):
 
 ---
 
-### 2. ID Generation Algorithm
+### ID Generation Algorithm
 
 ```java
 public class SnowflakeGenerator {
@@ -315,7 +423,7 @@ sequence   = id & 0xFFF            → 3
 
 ---
 
-### 3. Machine ID Assignment via ZooKeeper
+### Machine ID Assignment via ZooKeeper
 
 The only coordination is at startup: each node must get a unique `machine_id`.
 
@@ -352,7 +460,7 @@ CREATE TABLE machine_registry (
 
 ---
 
-### 4. Clock Skew — The Critical Edge Case
+### Clock Skew — The Critical Edge Case
 
 **The problem:** NTP can move the system clock backward. If `System.currentTimeMillis()` returns a value less than `lastTimestamp`, we'd generate an ID with a smaller timestamp — breaking time-sortability and potentially causing duplicate IDs.
 
@@ -382,7 +490,7 @@ if (now < lastTimestamp) {
 
 ---
 
-### 5. Decoding an ID — Useful for Debugging
+### Decoding an ID — Useful for Debugging
 
 Given an ID, you can extract when it was created and which node created it:
 
@@ -402,7 +510,7 @@ This is enormously useful for ops: given a user complaint about their order ID, 
 
 ---
 
-### 6. Variants and Tradeoffs
+### Variants and Tradeoffs
 
 **What if you need more nodes (> 1024)?**
 - Split machine_id: 5 bits datacenter + 5 bits machine → 32 datacenters × 32 machines = 1024 total
