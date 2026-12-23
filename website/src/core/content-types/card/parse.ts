@@ -10,6 +10,10 @@ export interface ParsedCard { id: string; kind: CardKind; question: PhrasingCont
 const isQ = (n: RootContent): n is Paragraph =>
   n.type === 'paragraph' && n.children[0]?.type === 'strong' && nodeText(n.children[0]).trimStart().startsWith('Q:');
 
+// a quiz block is its own item, so it also ends an answer
+const endsAnswer = (n: RootContent) =>
+  isQ(n) || n.type === 'heading' || n.type === 'thematicBreak' || (n.type === 'code' && n.lang === 'quiz');
+
 const kindOf = (heading: string): CardKind =>
   /^pretest$/i.test(heading) ? 'pretest' : /^check yourself$/i.test(heading) ? 'check' : 'flash';
 
@@ -61,7 +65,7 @@ export function parseCards(root: Root, moduleId: string): {cards: ParsedCard[]; 
     const inline = stripLeading(rest, /^\s*A:\s*/);
     if (inline.length && nodeText({children: inline}).trim()) answer.push({type: 'paragraph', children: inline});
     let j = i + 1;
-    for (; j < nodes.length && !isQ(nodes[j]) && nodes[j].type !== 'heading' && nodes[j].type !== 'thematicBreak'; j++) {
+    for (; j < nodes.length && !endsAnswer(nodes[j]); j++) {
       const s = nodes[j];
       answer.push(answer.length === 0 && s.type === 'paragraph' ? {...s, children: stripLeading(s.children, /^\s*A:\s*/)} : s);
     }

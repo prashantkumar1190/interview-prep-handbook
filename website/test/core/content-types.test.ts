@@ -51,6 +51,12 @@ test('answer stops at heading and ---', () => {
   expect(toSafeHtml(cards[1].answer)).toBe('<p>two</p>');
 });
 
+test('answer stops at a quiz block', () => {
+  const {cards} = parseCards(md('**Q: a?**\nA: one\n\n```quiz\nq: x\n```\n'), 'm');
+  expect(cards[0].length).toBe(1);
+  expect(toSafeHtml(cards[0].answer)).toBe('<p>one</p>');
+});
+
 test('id ignores case and whitespace in the question', () => {
   const a = parseCards(md('**Q: Why   Cache?**\nA: x'), 'm').cards[0].id;
   const b = parseCards(md('**Q:** why cache?\n\nA: y'), 'm').cards[0].id;

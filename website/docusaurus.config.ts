@@ -5,6 +5,7 @@ import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
 import remarkMermaid from './plugins/remark-mermaid/index.mjs';
 import {accessibleTheme} from './plugins/accessiblePrism.mjs';
 import learningData from './plugins/learning-data';
+import remarkCards from './plugins/remark-cards';
 
 const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
 
@@ -42,7 +43,8 @@ const config: Config = {
           routeBasePath: 'learn',
           // must run before Docusaurus turns ```mermaid blocks into components
           beforeDefaultRemarkPlugins: [remarkMermaid],
-          remarkPlugins: [remarkCodeTabs],
+          // cards first, so code inside answers still becomes language tabs
+          remarkPlugins: [remarkCards, remarkCodeTabs],
           editUrl: ({docPath}) => `${REPO}/edit/main/content/${docPath}`,
         },
         blog: false,
