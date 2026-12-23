@@ -1,7 +1,7 @@
 // Build-only. Fenced ```quiz YAML blocks among a document's top-level nodes (spec §4.2).
 import type {Root} from 'mdast';
 import {parse} from 'yaml';
-import {z} from 'zod';
+import * as z from 'zod'; // namespace import: Docusaurus's config loader (jiti) breaks the named one
 import type {ParseError} from '../types';
 import {textHash} from '../hash';
 

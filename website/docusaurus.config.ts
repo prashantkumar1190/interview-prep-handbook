@@ -4,6 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
 import remarkMermaid from './plugins/remark-mermaid/index.mjs';
 import {accessibleTheme} from './plugins/accessiblePrism.mjs';
+import learningData from './plugins/learning-data';
 
 const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
 
@@ -20,6 +21,8 @@ const config: Config = {
   organizationName: 'prashantkumar1190',
   projectName: 'interview-prep-handbook',
   trailingSlash: true,
+  // .learning-data/ is written by the learning-data plugin (practice JSON under /data/)
+  staticDirectories: ['static', '.learning-data'],
 
   onBrokenLinks: 'throw',
   markdown: {
@@ -47,6 +50,8 @@ const config: Config = {
       } satisfies Preset.Options,
     ],
   ],
+
+  plugins: [learningData],
 
   themes: [
     '@docusaurus/theme-mermaid',

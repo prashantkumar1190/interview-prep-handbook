@@ -16,7 +16,8 @@
     "test": "vitest run --dir test",
     "lint:css": "stylelint \"src/**/*.css\"",
     "e2e": "playwright test",
-    "prepare": "git config core.hooksPath .githooks"
+    "prepare": "git config core.hooksPath .githooks",
+    "content:check": "tsx scripts/content-check.ts ../content"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -44,6 +45,7 @@
     "@types/react": "^19.0.0",
     "remark-parse": "^11.0.0",
     "stylelint": "^17.16.0",
+    "tsx": "4.23.16",
     "typescript": "~6.0.2",
     "unified": "^11.0.5",
     "vitest": "^4.1.12",

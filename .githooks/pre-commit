@@ -15,6 +15,7 @@ if ! node scripts/frontmatter.mjs ../content 2>/dev/null | grep -q ', 0 changed'
   exit 1
 fi
 
+npm run --silent content:check
 npm run --silent typecheck
 npm test --silent
 npm run --silent lint:css

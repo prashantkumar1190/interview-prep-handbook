@@ -1,0 +1,68 @@
+import {test, expect} from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {loadContent} from '../scripts/learning/loadContent';
+import {churnReport} from '../scripts/learning/churn';
+
+const fm = (o: Record<string, unknown>) =>
+  '---\n' + Object.entries({prerequisites: [], minutes: 5, tags: [], ...o}).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n') + '\n---\n';
+
+function fixture(files: Record<string, string>): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'content-'));
+  for (const [rel, body] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), {recursive: true});
+    fs.writeFileSync(path.join(dir, rel), body);
+  }
+  return dir;
+}
+
+const QUIZ = (answer: number) => '```quiz\nq: Pick `one`?\noptions: [a, b]\nanswer: ' + answer + '\nexplain: Because **b**.\n```\n';
+
+test('emits a manifest and module JSON with sanitized HTML', () => {
+  const dir = fixture({
+    'system-design/a.md': fm({id: 'sd-a', title: 'A', slug: '/system-design/a', track: 'system-design'}) +
+      '# A\n\n## Check yourself\n\n**Q: Why?**\nA: Because <script>x</script>.\n\n## Quiz\n\n' + QUIZ(1),
+    'dsa/b.md': fm({id: 'dsa-b', title: 'B', slug: '/dsa/b', track: 'dsa', prerequisites: ['sd-a']}) + '# B\n',
+  });
+  const {manifest, modules, errors} = loadContent(dir);
+  expect(errors).toEqual([]);
+  expect(manifest.modules).toEqual([
+    {id: 'dsa-b', title: 'B', track: 'dsa', permalink: '/learn/dsa/b/', cards: 0, quizzes: 0, pretest: 0},
+    {id: 'sd-a', title: 'A', track: 'system-design', permalink: '/learn/system-design/a/', cards: 1, quizzes: 1, pretest: 0},
+  ]);
+  expect(manifest.contentVersion).toMatch(/^\w+$/);
+  const a = modules.find((m) => m.id === 'sd-a')!;
+  expect(a.cards[0]).toMatchObject({type: 'card', moduleId: 'sd-a', kind: 'check', qHtml: '<p>Why?</p>', aHtml: '<p>Because x.</p>'});
+  expect(a.quizzes[0]).toMatchObject({type: 'quiz', moduleId: 'sd-a', qHtml: '<p>Pick <code>one</code>?</p>',
+    options: ['a', 'b'], answer: 1, explainHtml: '<p>Because <strong>b</strong>.</p>'});
+});
+
+test('reports schema, duplicate, prerequisite, track and quiz errors with file and line', () => {
+  const dir = fixture({
+    'system-design/a.md': fm({id: 'sd-a', title: 'A', slug: '/system-design/a', track: 'system-design', prerequisites: ['nope']}) + '# A\n',
+    'system-design/b.md': fm({id: 'sd-a', title: 'B', slug: '/system-design/b', track: 'system-design'}) + '# B\n',
+    'dsa/c.md': fm({id: 'dsa-c', title: 'C', slug: '/dsa/c', track: 'cooking'}) + '# C\n',
+    'dsa/d.md': fm({id: 'dsa-d', title: 'D', slug: '/dsa/d', track: 'dsa', minutes: 0}) + '# D\n\n' + QUIZ(5),
+  });
+  const {errors} = loadContent(dir);
+  expect(errors).toEqual(expect.arrayContaining([
+    expect.stringMatching(/^system-design\/a\.md: unknown prerequisite "nope"$/),
+    expect.stringMatching(/^system-design\/b\.md: duplicate id "sd-a" \(also in system-design\/a\.md\)$/),
+    expect.stringMatching(/^dsa\/c\.md: frontmatter track/),
+    expect.stringMatching(/^dsa\/d\.md: frontmatter minutes/),
+    expect.stringMatching(/^dsa\/d\.md:12 Quiz "Pick `one`\?": answer 5 is out of range/),
+  ]));
+  expect(errors).toHaveLength(5);
+});
+
+test('churnReport lists removed or changed card ids', () => {
+  expect(churnReport(['a#1', 'a#2'], ['a#2', 'a#3'])).toBe('### Card progress will reset\n\nThese card or quiz ids were removed or their question changed:\n\n- `a#1`\n\n1 added.\n');
+  expect(churnReport(['a#1'], ['a#1', 'a#2'])).toBe('');
+});
+
+test('real content has no errors', () => {
+  const {errors, manifest} = loadContent(path.resolve(__dirname, '../../content'));
+  expect(errors).toEqual([]);
+  expect(manifest.modules.find((m) => m.id === 'sd-flashcards')).toMatchObject({cards: 60});
+});
