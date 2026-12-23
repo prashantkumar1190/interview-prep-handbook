@@ -67,6 +67,19 @@ test('real content has no errors', () => {
   expect(manifest.modules.find((m) => m.id === 'sd-flashcards')).toMatchObject({cards: 60});
 });
 
+test('migrated quizzes round-trip', () => {
+  const {modules} = loadContent(path.resolve(__dirname, '../../content'));
+  const counts = Object.fromEntries(modules.filter((m) => m.quizzes.length).map((m) => [m.id, m.quizzes.length]));
+  expect(counts).toEqual({
+    'sd-sql-vs-nosql': 10, 'sd-caching': 8, 'sd-distributed-systems': 8, 'sd-messaging': 8, 'sd-storage': 8,
+    'sd-apis-services-apis': 5, 'sd-estimation-cheat-sheet': 5, 'sd-fundamentals': 5,
+    'ai-enterprise-ai': 8, 'ai-ai-for-small-business': 8,
+  });
+  const q2 = modules.find((m) => m.id === 'sd-sql-vs-nosql')!.quizzes[1];
+  expect(q2.answer).toBe(2);
+  expect(q2.options[2]).toMatch(/^PostgreSQL/);
+});
+
 test('rejects ids that are not safe file names', () => {
   const dir = fixture({'dsa/x.md': fm({id: '../../evil', title: 'X', slug: '/dsa/x', track: 'dsa'}) + '# X\n'});
   expect(loadContent(dir).errors).toEqual([expect.stringMatching(/^dsa\/x\.md: frontmatter id must be lowercase letters, digits and dashes$/)]);

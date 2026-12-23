@@ -207,3 +207,95 @@ One key gets disproportionate traffic (celebrity user, trending item).
 | DB query results | Cache-aside | Varies |
 | Rate limit counter | Redis INCR | Per window (60s) |
 | Leaderboard | Sorted set, background refresh | 1 minute |
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: Your team wants the cache to always reflect the latest database value — when a record is updated in the DB, the cache must be updated simultaneously. Which caching strategy fits?
+options:
+  - Cache-aside — application updates cache after updating DB
+  - Write-through — write to cache and DB simultaneously on every write
+  - Write-behind (write-back) — write to cache only, flush to DB asynchronously
+  - Read-through — cache reads from DB on miss automatically
+answer: 1
+explain: "Write-through writes to both cache and DB on every write, so they are always in sync. The tradeoff: every write has double latency (cache + DB), and you cache data you may never read (write amplification). Cache-aside (lazy load) is the most common, but there's a window between DB update and cache invalidation where stale data can be read. Write-behind risks data loss if the cache crashes before flushing."
+```
+
+```quiz
+q: A popular caching key expires at exactly midnight and 10,000 requests hit simultaneously within 1 second, all missing the cache and hammering the database. This is called what, and what's the best fix?
+options:
+  - Cache penetration — fix with Bloom filter to reject known non-existent keys
+  - "Cache stampede (thundering herd) — fix with mutex lock: only one request rebuilds, others wait"
+  - Cache avalanche — fix with jittered TTL so expirations are spread out
+  - Hot key problem — fix with key replication across multiple cache nodes
+answer: 1
+explain: "Cache stampede (thundering herd): a popular key expires, all concurrent waiters miss and hit the DB simultaneously. Fix: mutex lock — when a miss occurs, one thread acquires a lock to rebuild the cache; others wait and get the rebuilt value. Cache avalanche is different — many different keys expire at the same time (fix: jittered TTLs). Cache penetration is requests for non-existent keys (fix: Bloom filter or cache null)."
+```
+
+```quiz
+q: An attacker floods your API with millions of requests for user IDs that don't exist (e.g., user_id=99999999). Every request misses the cache and hits the database. Best mitigation?
+options:
+  - Increase cache TTL to reduce the miss window
+  - Cache negative results — store a null/404 marker with a short TTL (e.g., 60s)
+  - Use write-through caching to pre-populate all possible user IDs
+  - Switch to a distributed cache to handle higher miss throughput
+answer: 1
+explain: "This is cache penetration — requests for keys that never exist in the DB, so they always miss the cache and hit the DB. Fix: cache negative results with a short TTL. The attacker's repeated requests hit the cache (fast) instead of the DB (slow). A Bloom filter is a more memory-efficient alternative: store all existing user IDs; if the filter says the ID doesn't exist, return 404 immediately without hitting the DB."
+```
+
+```quiz
+q: A news website serves 1M articles. After a full server restart, the cache is empty and the database is overwhelmed. The top 1,000 articles get 90% of all traffic. What problem is this and how do you prevent it?
+options:
+  - Cache stampede — use mutex locks on restart to prevent simultaneous rebuilds
+  - Cache avalanche — pre-warm the cache with the top N articles before routing traffic
+  - Cache penetration — cache null values for articles not found in DB
+  - Hot key problem — shard the cache and replicate the hot keys across all shards
+answer: 1
+explain: "Cache avalanche: a large portion of the cache becomes invalid at once (empty after restart, or many keys expiring simultaneously), overwhelming the DB. Prevention: pre-warm the cache before the instance goes live (seed top N items from a cache-warmer process), jitter TTLs (add random ±10% to TTL so keys don't all expire together), and use circuit breakers to protect the DB during warm-up."
+```
+
+```quiz
+q: A CDN serves static JS/CSS assets for a web app. You just deployed a critical bug fix and need old cached versions to be immediately replaced. Which approach is most reliable?
+options:
+  - "Set Cache-Control: max-age=0 on the fixed files and wait for CDN to expire"
+  - File versioning / content hashing in filenames — app.abc123.js — deploy with new hash
+  - Issue a cache purge API call to the CDN to invalidate all /assets/* paths
+  - "Use Cache-Control: no-store on all static assets to prevent caching entirely"
+answer: 1
+explain: "Content-hashed filenames (app.{contenthash}.js) are the gold standard: each deploy produces a new filename, so old cached files and new files coexist in the CDN harmlessly. No purge needed; old HTML references old JS and new HTML references new JS. CDN purge APIs work but have propagation delay, partial rollouts, and cost per invalidation. no-store defeats the purpose of a CDN entirely for static assets."
+```
+
+```quiz
+q: A Redis cluster has 20 nodes. One key ('leaderboard:global') receives 50,000 reads/second while all others average 500/second. This key is becoming a bottleneck on one node. Best fix?
+options:
+  - Increase the TTL on the hot key to reduce rebuild frequency
+  - Move the hot key to a dedicated Redis node with more memory and CPU
+  - Add a random suffix — leaderboard:global:0 through :9 — and read from a random shard
+  - Use a write-behind strategy so the key is updated asynchronously
+answer: 2
+explain: "Hot key problem: one key overwhelms a single shard. Solution: add a random suffix to distribute reads across multiple shards — leaderboard:global:{random 0-9} spreads 50K req/s across 10 keys on potentially 10 different nodes → 5K req/s each. Write to all 10 replicas on update (or fan-out); reads pick a random one. Moving to a dedicated node helps temporarily but doesn't scale horizontally."
+```
+
+```quiz
+q: An application does GET user → miss → fetch DB → SET cache → return. Concurrently, DELETE user → DELETE DB → DELETE cache. Due to a race, the cache is SET after the DELETE. The deleted user now lives in cache. Best fix?
+options:
+  - Use a distributed lock around all read-modify-write operations on this key
+  - Use versioned cache keys — append the row's updated_at timestamp — stale SET is rejected by TTL
+  - Use write-through — always write cache and DB together, never separately
+  - Use a short TTL (e.g., 5s) so stale data expires quickly even if the race occurs
+answer: 1
+explain: "Version-stamped cache keys: include the row's version/updated_at in the key (e.g., user:42:v1703500000). After deletion, the DB version advances; the stale SET writes an old-version key that future reads won't use. Alternatively: always DELETE cache on write instead of SET — delete is idempotent and safe regardless of race. Short TTL mitigates but doesn't prevent: 5 seconds of stale deleted-user data may still be unacceptable."
+```
+
+```quiz
+q: Which eviction policy should a cache use when it's serving a social media feed where recent posts matter most and old posts are rarely accessed?
+options:
+  - LRU (Least Recently Used) — evict the entry accessed least recently
+  - LFU (Least Frequently Used) — evict the entry with the lowest access count
+  - FIFO (First In, First Out) — evict the oldest entry regardless of access
+  - Random — evict a random entry when space is needed
+answer: 0
+explain: LRU (Least Recently Used) is the right choice for recency-biased workloads. In a social feed, users scroll through recent posts; posts from 2 weeks ago are rarely re-accessed. LRU keeps recently-accessed posts (hot) and evicts posts that haven't been viewed in a while (cold). LFU would retain historically popular posts even if nobody has viewed them recently — wrong for feed use cases. Redis defaults to LRU and also offers LFU (use LFU for content that is globally popular regardless of recency).
+```
