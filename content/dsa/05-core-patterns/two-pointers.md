@@ -1,3 +1,13 @@
+---
+id: dsa-core-patterns-two-pointers
+title: Two Pointers
+slug: /dsa/core-patterns/two-pointers
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Two Pointers
 
 ## What It Is

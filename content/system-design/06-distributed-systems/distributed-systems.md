@@ -1,3 +1,13 @@
+---
+id: sd-distributed-systems
+title: Distributed Systems
+slug: /system-design/distributed-systems
+track: system-design
+prerequisites: []
+minutes: 13
+tags: []
+---
+
 # Distributed Systems
 
 ## Bloom Filters

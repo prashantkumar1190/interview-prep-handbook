@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-linked-list
+title: Linked List
+slug: /dsa/problem-sets/linked-list
+track: dsa
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # Linked List
 
 ## Core Concepts

@@ -1,3 +1,13 @@
+---
+id: ai-llms-vs-slms-overview
+title: Module 08 — LLMs vs SLMs
+slug: /ai-engineering/llms-vs-slms/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 08 — LLMs vs SLMs
 
 ## The Core Tradeoff

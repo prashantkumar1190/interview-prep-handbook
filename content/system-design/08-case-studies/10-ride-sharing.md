@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-ride-sharing
+title: Ride Sharing Backend (Uber)
+slug: /system-design/case-studies/ride-sharing
+track: system-design
+prerequisites: []
+minutes: 17
+tags: []
+---
+
 # Ride Sharing Backend (Uber)
 
 > **Interview Prompt:** "Design the backend for a ride-sharing app like Uber — riders request rides, drivers are matched in real time, and location is tracked throughout the trip."

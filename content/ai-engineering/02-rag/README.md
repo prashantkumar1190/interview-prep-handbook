@@ -1,3 +1,13 @@
+---
+id: ai-rag-overview
+title: Module 02 — RAG (Retrieval-Augmented Generation)
+slug: /ai-engineering/rag/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 02 — RAG (Retrieval-Augmented Generation)
 
 ## Why RAG

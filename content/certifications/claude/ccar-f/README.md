@@ -1,3 +1,13 @@
+---
+id: cert-claude-ccar-f-overview
+title: "CCAR-F — Claude Certified Architect: Foundations"
+slug: /certifications/claude/ccar-f/overview
+track: certifications
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # CCAR-F — Claude Certified Architect: Foundations
 
 **Cost:** ~$125 · **Duration:** 120 min · **Passing score:** 720/1000

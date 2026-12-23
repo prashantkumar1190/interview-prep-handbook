@@ -1,3 +1,13 @@
+---
+id: dsa-low-level-design-lld-problems
+title: LLD Problems — 10 Canonical Problems
+slug: /dsa/low-level-design/lld-problems
+track: dsa
+prerequisites: []
+minutes: 11
+tags: []
+---
+
 # LLD Problems — 10 Canonical Problems
 
 These are the most common LLD problems in senior engineering interviews.

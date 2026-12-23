@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-backtracking
+title: Backtracking
+slug: /dsa/problem-sets/backtracking
+track: dsa
+prerequisites: []
+minutes: 17
+tags: []
+---
+
 # Backtracking
 
 ## Core Concept

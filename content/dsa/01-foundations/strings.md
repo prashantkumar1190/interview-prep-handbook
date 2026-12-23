@@ -1,3 +1,13 @@
+---
+id: dsa-foundations-strings
+title: Strings
+slug: /dsa/foundations/strings
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Strings
 
 ## What It Is

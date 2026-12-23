@@ -1,3 +1,13 @@
+---
+id: dsa-trees-binary-trees
+title: Binary Trees
+slug: /dsa/trees/binary-trees
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Binary Trees
 
 ## What It Is

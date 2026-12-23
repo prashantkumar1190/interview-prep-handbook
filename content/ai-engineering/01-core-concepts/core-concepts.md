@@ -1,3 +1,13 @@
+---
+id: ai-core-concepts
+title: AI Engineering Core Concepts
+slug: /ai-engineering/core-concepts
+track: ai-engineering
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # AI Engineering Core Concepts
 
 ## Transformers — The Mental Model

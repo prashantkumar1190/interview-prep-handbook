@@ -1,3 +1,13 @@
+---
+id: dsa-dynamic-programming-overview
+title: Module 06 — Dynamic Programming
+slug: /dsa/dynamic-programming/overview
+track: dsa
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 06 — Dynamic Programming
 
 ## What Makes a Problem DP

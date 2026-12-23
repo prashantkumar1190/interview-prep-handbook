@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-notification-system
+title: Notification System
+slug: /system-design/case-studies/notification-system
+track: system-design
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # Notification System
 
 > **Interview Prompt:** "Design a notification system that sends push notifications, SMS, and emails at scale."

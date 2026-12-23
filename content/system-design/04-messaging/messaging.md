@@ -1,3 +1,13 @@
+---
+id: sd-messaging
+title: Messaging & Async Patterns
+slug: /system-design/messaging
+track: system-design
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Messaging & Async Patterns
 
 ## Why Async

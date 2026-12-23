@@ -1,3 +1,13 @@
+---
+id: sd-storage
+title: Storage Deep Dive
+slug: /system-design/storage
+track: system-design
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Storage Deep Dive
 
 ## SQL

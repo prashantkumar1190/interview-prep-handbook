@@ -1,3 +1,13 @@
+---
+id: dsa-graphs-bfs-dfs
+title: BFS & DFS on Graphs
+slug: /dsa/graphs/bfs-dfs
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # BFS & DFS on Graphs
 
 ## What It Is

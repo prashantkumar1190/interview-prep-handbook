@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-ad-click-aggregation
+title: Ad Click Aggregation System (Facebook Ads / Google Ads)
+slug: /system-design/case-studies/ad-click-aggregation
+track: system-design
+prerequisites: []
+minutes: 8
+tags: []
+---
+
 # Ad Click Aggregation System (Facebook Ads / Google Ads)
 
 ## Requirements

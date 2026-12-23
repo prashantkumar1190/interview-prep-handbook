@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-event-ticketing
+title: Event Ticketing System (Ticketmaster)
+slug: /system-design/case-studies/event-ticketing
+track: system-design
+prerequisites: []
+minutes: 15
+tags: []
+---
+
 # Event Ticketing System (Ticketmaster)
 
 > **Interview Prompt:** "Design a ticket booking system like Ticketmaster that handles high-demand on-sale events."

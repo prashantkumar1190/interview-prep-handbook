@@ -1,3 +1,13 @@
+---
+id: staff-performance-engineering-overview
+title: Module 04 — Performance Engineering
+slug: /senior-staff/performance-engineering/overview
+track: senior-staff
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 04 — Performance Engineering
 
 ## Methodology First

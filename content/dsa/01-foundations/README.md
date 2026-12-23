@@ -1,3 +1,13 @@
+---
+id: dsa-foundations-overview
+title: Module 01 — Foundations
+slug: /dsa/foundations/overview
+track: dsa
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 01 — Foundations
 
 ## Concepts

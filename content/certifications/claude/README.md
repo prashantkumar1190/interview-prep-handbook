@@ -1,3 +1,13 @@
+---
+id: cert-claude-overview
+title: Claude Certifications
+slug: /certifications/claude/overview
+track: certifications
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Claude Certifications
 
 ## Overview

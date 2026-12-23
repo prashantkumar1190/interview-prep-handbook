@@ -1,3 +1,13 @@
+---
+id: dsa-core-patterns-binary-search
+title: Binary Search
+slug: /dsa/core-patterns/binary-search
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Binary Search
 
 ## What It Is

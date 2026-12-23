@@ -1,3 +1,13 @@
+---
+id: beh-story-bank
+title: Behavioral Story Bank
+slug: /behavioral/story-bank
+track: behavioral
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Behavioral Story Bank
 
 12 stories mapped to the most common senior/staff behavioral themes.

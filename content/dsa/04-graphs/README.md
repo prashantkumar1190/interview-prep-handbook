@@ -1,3 +1,13 @@
+---
+id: dsa-graphs-overview
+title: Module 04 — Graphs
+slug: /dsa/graphs/overview
+track: dsa
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 04 — Graphs
 
 ## Concepts

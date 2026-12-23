@@ -1,3 +1,13 @@
+---
+id: dsa-linear-structures-stacks
+title: Stacks
+slug: /dsa/linear-structures/stacks
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Stacks
 
 ## What It Is

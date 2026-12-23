@@ -1,3 +1,13 @@
+---
+id: beh-google-leadership
+title: Google / General Leadership Behavioral Prep
+slug: /behavioral/google-leadership
+track: behavioral
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Google / General Leadership Behavioral Prep
 
 Covers Google's interview signals, and applies broadly to any company that runs

@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-trees
+title: Trees
+slug: /dsa/problem-sets/trees
+track: dsa
+prerequisites: []
+minutes: 21
+tags: []
+---
+
 # Trees
 
 ## Core Concepts

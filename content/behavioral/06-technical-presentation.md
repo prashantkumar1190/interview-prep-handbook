@@ -1,3 +1,13 @@
+---
+id: beh-technical-presentation
+title: Technical Presentation — Staff-Level Loops
+slug: /behavioral/technical-presentation
+track: behavioral
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Technical Presentation — Staff-Level Loops
 
 Staff-level (L6/E6+) interview loops at Google, Apple, Stripe, LinkedIn, and some smaller companies

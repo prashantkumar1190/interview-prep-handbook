@@ -1,3 +1,13 @@
+---
+id: ai-serving-infrastructure-serving
+title: Serving Infrastructure
+slug: /ai-engineering/serving-infrastructure/serving
+track: ai-engineering
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Serving Infrastructure
 
 ## The Inference Stack

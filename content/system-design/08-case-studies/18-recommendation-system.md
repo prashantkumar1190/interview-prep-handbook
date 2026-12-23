@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-recommendation-system
+title: Recommendation System (Netflix / Spotify / Amazon)
+slug: /system-design/case-studies/recommendation-system
+track: system-design
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Recommendation System (Netflix / Spotify / Amazon)
 
 ## Requirements

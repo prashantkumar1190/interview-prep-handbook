@@ -1,3 +1,13 @@
+---
+id: dsa-foundations-hash-maps
+title: Hash Maps & Hash Sets
+slug: /dsa/foundations/hash-maps
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Hash Maps & Hash Sets
 
 ## What It Is

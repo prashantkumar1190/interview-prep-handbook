@@ -1,3 +1,13 @@
+---
+id: beh-meta-pillars
+title: Meta Behavioral Framework — 4 Pillars
+slug: /behavioral/meta-pillars
+track: behavioral
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Meta Behavioral Framework — 4 Pillars
 
 Meta's behavioral interviews are structured around 4 pillars evaluated at every level.

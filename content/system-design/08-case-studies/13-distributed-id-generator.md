@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-distributed-id-generator
+title: Distributed Unique ID Generator (Snowflake)
+slug: /system-design/case-studies/distributed-id-generator
+track: system-design
+prerequisites: []
+minutes: 19
+tags: []
+---
+
 # Distributed Unique ID Generator (Snowflake)
 
 > **Interview Prompt:** "Design a distributed system that generates unique IDs at 100K+ per second across many nodes — IDs should be roughly time-sortable and not require coordination between nodes."

@@ -1,3 +1,13 @@
+---
+id: dsa-dynamic-programming-interval-dp
+title: Interval DP
+slug: /dsa/dynamic-programming/interval-dp
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Interval DP
 
 ## What It Is

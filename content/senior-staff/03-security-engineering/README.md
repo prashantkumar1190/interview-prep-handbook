@@ -1,3 +1,13 @@
+---
+id: staff-security-engineering-overview
+title: Module 03 — Security Engineering
+slug: /senior-staff/security-engineering/overview
+track: senior-staff
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Module 03 — Security Engineering
 
 ## Security Mindset

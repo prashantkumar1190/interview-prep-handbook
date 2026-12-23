@@ -1,3 +1,13 @@
+---
+id: dsa-core-patterns-overview
+title: Module 05 — Core Patterns
+slug: /dsa/core-patterns/overview
+track: dsa
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 05 — Core Patterns
 
 ## Two Pointers

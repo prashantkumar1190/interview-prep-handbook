@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-distributed-file-storage
+title: Distributed File Storage (Dropbox)
+slug: /system-design/case-studies/distributed-file-storage
+track: system-design
+prerequisites: []
+minutes: 16
+tags: []
+---
+
 # Distributed File Storage (Dropbox)
 
 > **Interview Prompt:** "Design a distributed file storage system like Dropbox — users upload files from any device, see them synced across all their devices, and can share with others."

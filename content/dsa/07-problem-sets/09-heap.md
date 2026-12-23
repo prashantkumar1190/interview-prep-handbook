@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-heap
+title: Heap / Priority Queue
+slug: /dsa/problem-sets/heap
+track: dsa
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # Heap / Priority Queue
 
 ## Core Concept

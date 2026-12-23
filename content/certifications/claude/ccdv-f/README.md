@@ -1,3 +1,13 @@
+---
+id: cert-claude-ccdv-f-overview
+title: "CCDV-F — Claude Certified Developer: Foundations"
+slug: /certifications/claude/ccdv-f/overview
+track: certifications
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # CCDV-F — Claude Certified Developer: Foundations
 
 **Cost:** ~$125 · **Duration:** 120 min · **Passing score:** 720/1000

@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-chat-system
+title: Chat System (Facebook Messenger / WhatsApp)
+slug: /system-design/case-studies/chat-system
+track: system-design
+prerequisites: []
+minutes: 15
+tags: []
+---
+
 # Chat System (Facebook Messenger / WhatsApp)
 
 > **Interview Prompt:** "Design a real-time chat system that supports 1-on-1 messaging and group chats."

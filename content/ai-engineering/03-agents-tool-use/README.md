@@ -1,3 +1,13 @@
+---
+id: ai-agents-tool-use-overview
+title: Module 03 — Agents & Tool Use
+slug: /ai-engineering/agents-tool-use/overview
+track: ai-engineering
+prerequisites: []
+minutes: 8
+tags: []
+---
+
 # Module 03 — Agents & Tool Use
 
 ## What Is an Agent

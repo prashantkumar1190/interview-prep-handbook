@@ -1,3 +1,13 @@
+---
+id: sd-db-deep-dive
+title: DB Deep Dive — PostgreSQL vs DynamoDB vs Cassandra
+slug: /system-design/db-deep-dive
+track: system-design
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # DB Deep Dive — PostgreSQL vs DynamoDB vs Cassandra
 
 ## At a Glance

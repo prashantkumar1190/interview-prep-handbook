@@ -1,3 +1,13 @@
+---
+id: dsa-linear-structures-overview
+title: Module 02 — Linear Structures
+slug: /dsa/linear-structures/overview
+track: dsa
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 02 — Linear Structures
 
 ## Concepts

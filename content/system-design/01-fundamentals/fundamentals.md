@@ -1,3 +1,13 @@
+---
+id: sd-fundamentals
+title: System Design Fundamentals
+slug: /system-design/fundamentals
+track: system-design
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # System Design Fundamentals
 
 ## Scalability

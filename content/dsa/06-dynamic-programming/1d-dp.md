@@ -1,3 +1,13 @@
+---
+id: dsa-dynamic-programming-1d-dp
+title: 1D Dynamic Programming
+slug: /dsa/dynamic-programming/1d-dp
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # 1D Dynamic Programming
 
 ## What It Is

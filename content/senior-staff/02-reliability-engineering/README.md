@@ -1,3 +1,13 @@
+---
+id: staff-reliability-engineering-overview
+title: Module 02 — Reliability Engineering
+slug: /senior-staff/reliability-engineering/overview
+track: senior-staff
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 02 — Reliability Engineering
 
 ## SLOs, SLIs, SLAs (Revisited for Practice)

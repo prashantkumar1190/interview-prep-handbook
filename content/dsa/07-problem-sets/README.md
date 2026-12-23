@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-overview
+title: Module 07 — Problem Sets
+slug: /dsa/problem-sets/overview
+track: dsa
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Module 07 — Problem Sets
 
 This is the full Blind 75 list (the standard prep benchmark) plus selected extras per pattern. Do these after completing each module. Mark status as you go.

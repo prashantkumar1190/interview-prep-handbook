@@ -1,3 +1,13 @@
+---
+id: dsa-dynamic-programming-backtracking
+title: Backtracking
+slug: /dsa/dynamic-programming/backtracking
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Backtracking
 
 ## What It Is

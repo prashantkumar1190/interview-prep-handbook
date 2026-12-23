@@ -1,3 +1,13 @@
+---
+id: dsa-low-level-design-design-patterns
+title: Design Patterns — The 8 You Must Know
+slug: /dsa/low-level-design/design-patterns
+track: dsa
+prerequisites: []
+minutes: 7
+tags: []
+---
+
 # Design Patterns — The 8 You Must Know
 
 A pattern is a named solution to a recurring design problem.

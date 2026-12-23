@@ -1,3 +1,13 @@
+---
+id: staff-technical-leadership-overview
+title: Module 01 — Technical Leadership
+slug: /senior-staff/technical-leadership/overview
+track: senior-staff
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 01 — Technical Leadership
 
 ## Writing RFCs / Design Docs

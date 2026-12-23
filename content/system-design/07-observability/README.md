@@ -1,3 +1,13 @@
+---
+id: sd-observability-overview
+title: Module 07 — Observability
+slug: /system-design/observability/overview
+track: system-design
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 07 — Observability
 
 ## The Three Pillars

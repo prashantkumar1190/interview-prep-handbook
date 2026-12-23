@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-search-engine
+title: Search Engine (Google / Elasticsearch)
+slug: /system-design/case-studies/search-engine
+track: system-design
+prerequisites: []
+minutes: 8
+tags: []
+---
+
 # Search Engine (Google / Elasticsearch)
 
 ## Requirements

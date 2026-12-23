@@ -1,3 +1,13 @@
+---
+id: dsa-core-patterns-sliding-window
+title: Sliding Window
+slug: /dsa/core-patterns/sliding-window
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Sliding Window
 
 ## What It Is

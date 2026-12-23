@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-metrics-monitoring
+title: Metrics & Monitoring System (Prometheus / Datadog)
+slug: /system-design/case-studies/metrics-monitoring
+track: system-design
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Metrics & Monitoring System (Prometheus / Datadog)
 
 ## Requirements

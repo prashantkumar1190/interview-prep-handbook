@@ -1,3 +1,13 @@
+---
+id: staff-api-design-overview
+title: Module 05 — API Design
+slug: /senior-staff/api-design/overview
+track: senior-staff
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 05 — API Design
 
 ## API Design is Product Design

@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-overview
+title: System Design Case Studies
+slug: /system-design/case-studies/overview
+track: system-design
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # System Design Case Studies
 
 24 production-scale system design case studies, each with:

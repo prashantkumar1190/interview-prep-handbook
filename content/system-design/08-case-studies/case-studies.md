@@ -1,3 +1,13 @@
+---
+id: sd-case-studies
+title: System Design Case Studies
+slug: /system-design/case-studies
+track: system-design
+prerequisites: []
+minutes: 28
+tags: []
+---
+
 # System Design Case Studies
 
 ---

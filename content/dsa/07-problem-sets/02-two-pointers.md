@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-two-pointers
+title: Two Pointers
+slug: /dsa/problem-sets/two-pointers
+track: dsa
+prerequisites: []
+minutes: 10
+tags: []
+---
+
 # Two Pointers
 
 ## Core Idea

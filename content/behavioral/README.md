@@ -1,3 +1,13 @@
+---
+id: beh-overview
+title: Behavioral Prep
+slug: /behavioral
+track: behavioral
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Behavioral Prep
 
 ## Why this matters at senior/staff level

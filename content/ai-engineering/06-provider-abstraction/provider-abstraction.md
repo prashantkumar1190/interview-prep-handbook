@@ -1,3 +1,13 @@
+---
+id: ai-provider-abstraction
+title: Provider Abstraction — AI Gateway
+slug: /ai-engineering/provider-abstraction
+track: ai-engineering
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Provider Abstraction — AI Gateway
 
 ## The Problem

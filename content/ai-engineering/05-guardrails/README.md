@@ -1,3 +1,13 @@
+---
+id: ai-guardrails-overview
+title: Module 05 — Guardrails & Safety
+slug: /ai-engineering/guardrails/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 05 — Guardrails & Safety
 
 ## Why This Matters for Enterprise

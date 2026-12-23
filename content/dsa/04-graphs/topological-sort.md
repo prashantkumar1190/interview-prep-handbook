@@ -1,3 +1,13 @@
+---
+id: dsa-graphs-topological-sort
+title: Topological Sort
+slug: /dsa/graphs/topological-sort
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Topological Sort
 
 ## What It Is

@@ -1,3 +1,13 @@
+---
+id: ai-llms-vs-slms
+title: LLMs vs SLMs
+slug: /ai-engineering/llms-vs-slms
+track: ai-engineering
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # LLMs vs SLMs
 
 ## The Core Tradeoff

@@ -1,3 +1,13 @@
+---
+id: ai-provider-abstraction-overview
+title: Module 06 — Provider Abstraction (AI Gateway)
+slug: /ai-engineering/provider-abstraction/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 06 — Provider Abstraction (AI Gateway)
 
 ## The Problem

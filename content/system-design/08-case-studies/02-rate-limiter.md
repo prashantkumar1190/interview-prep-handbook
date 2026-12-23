@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-rate-limiter
+title: Rate Limiter
+slug: /system-design/case-studies/rate-limiter
+track: system-design
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # Rate Limiter
 
 > **Interview Prompt:** "Design a rate limiter that can be used as middleware in a distributed system."

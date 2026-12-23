@@ -1,3 +1,13 @@
+---
+id: dsa-core-patterns-prefix-sums
+title: Prefix Sums
+slug: /dsa/core-patterns/prefix-sums
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Prefix Sums
 
 ## What It Is

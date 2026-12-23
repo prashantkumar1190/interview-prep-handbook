@@ -1,3 +1,13 @@
+---
+id: beh-amazon-lps
+title: Amazon Leadership Principles
+slug: /behavioral/amazon-lps
+track: behavioral
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Amazon Leadership Principles
 
 Amazon is unique: **every behavioral question maps to one or more of the 14 LPs**.

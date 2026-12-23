@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-video-streaming
+title: Video Streaming System (YouTube / Netflix)
+slug: /system-design/case-studies/video-streaming
+track: system-design
+prerequisites: []
+minutes: 16
+tags: []
+---
+
 # Video Streaming System (YouTube / Netflix)
 
 > **Interview Prompt:** "Design a video streaming platform like YouTube that can handle 500 hours of video uploaded per minute and serve billions of daily views globally."

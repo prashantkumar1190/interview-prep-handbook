@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-news-feed
+title: News Feed System (Twitter / Instagram)
+slug: /system-design/case-studies/news-feed
+track: system-design
+prerequisites: []
+minutes: 13
+tags: []
+---
+
 # News Feed System (Twitter / Instagram)
 
 > **Interview Prompt:** "Design a social media news feed that shows posts from people a user follows."

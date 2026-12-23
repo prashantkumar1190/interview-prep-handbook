@@ -1,3 +1,13 @@
+---
+id: dsa-dynamic-programming-state-machine-dp
+title: State Machine DP
+slug: /dsa/dynamic-programming/state-machine-dp
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # State Machine DP
 
 ## What It Is

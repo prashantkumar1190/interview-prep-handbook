@@ -1,0 +1,8 @@
+{
+  "label": "Caching",
+  "position": 3,
+  "link": {
+    "type": "doc",
+    "id": "system-design/caching/sd-caching-overview"
+  }
+}

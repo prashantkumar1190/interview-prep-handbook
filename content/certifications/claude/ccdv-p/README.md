@@ -1,3 +1,13 @@
+---
+id: cert-claude-ccdv-p-overview
+title: "CCDV-P — Claude Certified Developer: Professional"
+slug: /certifications/claude/ccdv-p/overview
+track: certifications
+prerequisites: []
+minutes: 7
+tags: []
+---
+
 # CCDV-P — Claude Certified Developer: Professional
 
 **Cost:** ~$175 · **Duration:** 120 min · **Passing score:** 720/1000

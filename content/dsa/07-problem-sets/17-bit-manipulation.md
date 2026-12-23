@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-bit-manipulation
+title: Bit Manipulation
+slug: /dsa/problem-sets/bit-manipulation
+track: dsa
+prerequisites: []
+minutes: 12
+tags: []
+---
+
 # Bit Manipulation
 
 ## Core Concepts

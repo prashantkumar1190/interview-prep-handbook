@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-proximity-service
+title: Proximity Service / Nearby Places (Yelp / Google Places)
+slug: /system-design/case-studies/proximity-service
+track: system-design
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Proximity Service / Nearby Places (Yelp / Google Places)
 
 ## Requirements

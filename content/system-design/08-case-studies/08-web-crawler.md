@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-web-crawler
+title: Web Crawler
+slug: /system-design/case-studies/web-crawler
+track: system-design
+prerequisites: []
+minutes: 15
+tags: []
+---
+
 # Web Crawler
 
 > **Interview Prompt:** "Design a scalable web crawler for a search engine."

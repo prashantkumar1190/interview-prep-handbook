@@ -1,3 +1,13 @@
+---
+id: sd-overview
+title: System Design
+slug: /system-design
+track: system-design
+prerequisites: []
+minutes: 1
+tags: []
+---
+
 # System Design
 
 ## Goal

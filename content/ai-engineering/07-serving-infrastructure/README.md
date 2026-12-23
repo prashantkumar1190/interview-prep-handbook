@@ -1,3 +1,13 @@
+---
+id: ai-serving-infrastructure-overview
+title: Module 07 — Serving Infrastructure
+slug: /ai-engineering/serving-infrastructure/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 07 — Serving Infrastructure
 
 ## The Inference Stack

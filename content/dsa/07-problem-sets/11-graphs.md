@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-graphs
+title: Graphs
+slug: /dsa/problem-sets/graphs
+track: dsa
+prerequisites: []
+minutes: 19
+tags: []
+---
+
 # Graphs
 
 ## Core Concepts

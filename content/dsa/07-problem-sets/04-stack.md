@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-stack
+title: Stack
+slug: /dsa/problem-sets/stack
+track: dsa
+prerequisites: []
+minutes: 13
+tags: []
+---
+
 # Stack
 
 ## Core Idea

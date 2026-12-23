@@ -1,3 +1,13 @@
+---
+id: dsa-low-level-design-oop-principles
+title: Low-Level Design (LLD) / Object-Oriented Design
+slug: /dsa/low-level-design/oop-principles
+track: dsa
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Low-Level Design (LLD) / Object-Oriented Design
 
 System design = "design Twitter at 100M users" — distributed systems, components, tradeoffs.

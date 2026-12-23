@@ -1,3 +1,13 @@
+---
+id: sd-distributed-systems-overview
+title: Module 06 — Distributed Systems
+slug: /system-design/distributed-systems/overview
+track: system-design
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 06 — Distributed Systems
 
 ## Consistent Hashing

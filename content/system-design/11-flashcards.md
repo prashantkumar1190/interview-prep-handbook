@@ -1,3 +1,13 @@
+---
+id: sd-flashcards
+title: System Design Flashcards
+slug: /system-design/flashcards
+track: system-design
+prerequisites: []
+minutes: 17
+tags: []
+---
+
 # System Design Flashcards
 
 > Flash through these before an interview. Each card has a question and a crisp answer. For deep dives, see the referenced topic files.

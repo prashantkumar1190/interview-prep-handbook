@@ -1,3 +1,13 @@
+---
+id: ai-rag
+title: RAG — Retrieval-Augmented Generation
+slug: /ai-engineering/rag
+track: ai-engineering
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # RAG — Retrieval-Augmented Generation
 
 ## Why RAG

@@ -1,3 +1,13 @@
+---
+id: ai-agents-tool-use-agents
+title: Agents & Tool Use
+slug: /ai-engineering/agents-tool-use/agents
+track: ai-engineering
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Agents & Tool Use
 
 ## What Is an Agent

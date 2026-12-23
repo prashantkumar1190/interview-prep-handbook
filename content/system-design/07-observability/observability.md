@@ -1,3 +1,13 @@
+---
+id: sd-observability
+title: Observability
+slug: /system-design/observability
+track: system-design
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Observability
 
 ## The Three Pillars

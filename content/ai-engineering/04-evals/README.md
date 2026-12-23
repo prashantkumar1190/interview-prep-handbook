@@ -1,3 +1,13 @@
+---
+id: ai-evals-overview
+title: Module 04 — Evals
+slug: /ai-engineering/evals/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 04 — Evals
 
 ## Why Evals Are Hard

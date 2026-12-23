@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-key-value-store
+title: Key-Value Store
+slug: /system-design/case-studies/key-value-store
+track: system-design
+prerequisites: []
+minutes: 15
+tags: []
+---
+
 # Key-Value Store
 
 > **Interview Prompt:** "Design a distributed key-value store like DynamoDB, Cassandra, or Redis."

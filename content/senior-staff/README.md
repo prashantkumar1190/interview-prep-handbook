@@ -1,3 +1,13 @@
+---
+id: staff-overview
+title: Senior / Staff Engineering
+slug: /senior-staff
+track: senior-staff
+prerequisites: []
+minutes: 1
+tags: []
+---
+
 # Senior / Staff Engineering
 
 ## Goal

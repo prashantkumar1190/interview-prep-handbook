@@ -1,3 +1,13 @@
+---
+id: dsa-foundations-big-o
+title: Big O Notation
+slug: /dsa/foundations/big-o
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Big O Notation
 
 ## What It Is

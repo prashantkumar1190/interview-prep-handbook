@@ -1,3 +1,13 @@
+---
+id: sd-storage-overview
+title: Module 02 — Storage
+slug: /system-design/storage/overview
+track: system-design
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 02 — Storage
 
 ## SQL

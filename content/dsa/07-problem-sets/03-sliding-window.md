@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-sliding-window
+title: Sliding Window
+slug: /dsa/problem-sets/sliding-window
+track: dsa
+prerequisites: []
+minutes: 12
+tags: []
+---
+
 # Sliding Window
 
 ## Core Idea

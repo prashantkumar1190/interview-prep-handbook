@@ -1,3 +1,13 @@
+---
+id: dsa-graphs-shortest-paths
+title: Shortest Paths
+slug: /dsa/graphs/shortest-paths
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Shortest Paths
 
 ## What It Is

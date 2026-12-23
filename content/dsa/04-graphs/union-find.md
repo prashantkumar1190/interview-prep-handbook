@@ -1,3 +1,13 @@
+---
+id: dsa-graphs-union-find
+title: Union-Find (Disjoint Set Union)
+slug: /dsa/graphs/union-find
+track: dsa
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Union-Find (Disjoint Set Union)
 
 ## What It Is

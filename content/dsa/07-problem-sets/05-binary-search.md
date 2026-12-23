@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-binary-search
+title: Binary Search
+slug: /dsa/problem-sets/binary-search
+track: dsa
+prerequisites: []
+minutes: 13
+tags: []
+---
+
 # Binary Search
 
 ## Core Idea

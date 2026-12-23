@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-intervals
+title: Intervals
+slug: /dsa/problem-sets/intervals
+track: dsa
+prerequisites: []
+minutes: 11
+tags: []
+---
+
 # Intervals
 
 ## Core Concept

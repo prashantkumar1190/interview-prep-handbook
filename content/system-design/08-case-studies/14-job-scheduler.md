@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-job-scheduler
+title: Distributed Job Scheduler
+slug: /system-design/case-studies/job-scheduler
+track: system-design
+prerequisites: []
+minutes: 18
+tags: []
+---
+
 # Distributed Job Scheduler
 
 > **Interview Prompt:** "Design a distributed job scheduler that can run millions of scheduled jobs across N workers, guaranteeing each job runs exactly once at its scheduled time — even if individual components fail."

@@ -1,3 +1,13 @@
+---
+id: sd-sql-vs-nosql
+title: SQL vs NoSQL — Decision Guide
+slug: /system-design/sql-vs-nosql
+track: system-design
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # SQL vs NoSQL — Decision Guide
 
 ## Quick Comparison

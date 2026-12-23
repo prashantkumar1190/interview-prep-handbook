@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-arrays-hashing
+title: Arrays & Hashing
+slug: /dsa/problem-sets/arrays-hashing
+track: dsa
+prerequisites: []
+minutes: 16
+tags: []
+---
+
 # Arrays & Hashing
 
 ## Core Idea

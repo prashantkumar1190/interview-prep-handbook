@@ -1,3 +1,13 @@
+---
+id: ai-ai-for-companies
+title: Building AI for a Company — Practical Guide
+slug: /ai-engineering/ai-for-companies
+track: ai-engineering
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # Building AI for a Company — Practical Guide
 
 > This section is about the product engineering decisions: how to actually wire Claude or OpenAI into your company's systems, what to build yourself, what to buy, and how to avoid the common pitfalls.

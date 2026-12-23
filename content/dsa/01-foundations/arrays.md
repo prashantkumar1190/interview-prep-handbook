@@ -1,3 +1,13 @@
+---
+id: dsa-foundations-arrays
+title: Arrays
+slug: /dsa/foundations/arrays
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Arrays
 
 ## What It Is

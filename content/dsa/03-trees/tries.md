@@ -1,3 +1,13 @@
+---
+id: dsa-trees-tries
+title: Tries (Prefix Trees)
+slug: /dsa/trees/tries
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Tries (Prefix Trees)
 
 ## What It Is

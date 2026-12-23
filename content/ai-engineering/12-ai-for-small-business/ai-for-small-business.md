@@ -1,3 +1,13 @@
+---
+id: ai-ai-for-small-business
+title: AI for Small Businesses — System Design Playbook
+slug: /ai-engineering/ai-for-small-business
+track: ai-engineering
+prerequisites: []
+minutes: 17
+tags: []
+---
+
 # AI for Small Businesses — System Design Playbook
 
 > Small businesses need results in **hours, not months**. No PhD, no dev team, no $500K ML budget. This guide maps the right tools to real use cases — with the actual prompts, architecture, and cost you need.

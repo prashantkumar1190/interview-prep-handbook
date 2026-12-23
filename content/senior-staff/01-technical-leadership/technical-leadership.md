@@ -1,3 +1,13 @@
+---
+id: staff-technical-leadership
+title: Technical Leadership
+slug: /senior-staff/technical-leadership
+track: senior-staff
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Technical Leadership
 
 ## The Senior/Staff Engineer's Job

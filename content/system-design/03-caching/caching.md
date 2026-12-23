@@ -1,3 +1,13 @@
+---
+id: sd-caching
+title: Caching
+slug: /system-design/caching
+track: system-design
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Caching
 
 ## Why Cache

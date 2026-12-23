@@ -1,3 +1,13 @@
+---
+id: dsa-trees-bst
+title: Binary Search Trees (BST)
+slug: /dsa/trees/bst
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Binary Search Trees (BST)
 
 ## What It Is

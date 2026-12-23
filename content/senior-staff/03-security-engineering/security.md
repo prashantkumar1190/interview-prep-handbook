@@ -1,3 +1,13 @@
+---
+id: staff-security-engineering-security
+title: Security Engineering
+slug: /senior-staff/security-engineering/security
+track: senior-staff
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Security Engineering
 
 ## Security Mindset

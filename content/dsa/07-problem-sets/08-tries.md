@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-tries
+title: Tries
+slug: /dsa/problem-sets/tries
+track: dsa
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Tries
 
 ## Core Concept

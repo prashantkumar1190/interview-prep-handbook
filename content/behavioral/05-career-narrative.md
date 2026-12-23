@@ -1,3 +1,13 @@
+---
+id: beh-career-narrative
+title: Career Narrative — "Tell Me About Yourself"
+slug: /behavioral/career-narrative
+track: behavioral
+prerequisites: []
+minutes: 4
+tags: []
+---
+
 # Career Narrative — "Tell Me About Yourself"
 
 This is asked in every interview loop, every company, every level.

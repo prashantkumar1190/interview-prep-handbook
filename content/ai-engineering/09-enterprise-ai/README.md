@@ -1,3 +1,13 @@
+---
+id: ai-enterprise-ai-overview
+title: Module 09 — Enterprise AI
+slug: /ai-engineering/enterprise-ai/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 09 — Enterprise AI
 
 ## What Changes at Enterprise Scale

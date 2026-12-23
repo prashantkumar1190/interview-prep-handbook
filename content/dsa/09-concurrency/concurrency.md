@@ -1,3 +1,13 @@
+---
+id: dsa-concurrency
+title: Concurrency — Thread Safety, Locks, and Patterns
+slug: /dsa/concurrency
+track: dsa
+prerequisites: []
+minutes: 7
+tags: []
+---
+
 # Concurrency — Thread Safety, Locks, and Patterns
 
 Concurrency is tested at ~40% of senior backend loops. The focus is not on knowing every API —

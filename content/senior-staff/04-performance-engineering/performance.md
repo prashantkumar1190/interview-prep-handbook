@@ -1,3 +1,13 @@
+---
+id: staff-performance-engineering-performance
+title: Performance Engineering
+slug: /senior-staff/performance-engineering/performance
+track: senior-staff
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Performance Engineering
 
 ## Methodology

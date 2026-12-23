@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-collaborative-editor
+title: Collaborative Real-time Editor (Google Docs / Figma)
+slug: /system-design/case-studies/collaborative-editor
+track: system-design
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Collaborative Real-time Editor (Google Docs / Figma)
 
 ## Requirements

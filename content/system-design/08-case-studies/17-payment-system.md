@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-payment-system
+title: Payment System (Stripe / PayPal / Digital Wallet)
+slug: /system-design/case-studies/payment-system
+track: system-design
+prerequisites: []
+minutes: 9
+tags: []
+---
+
 # Payment System (Stripe / PayPal / Digital Wallet)
 
 ## Requirements

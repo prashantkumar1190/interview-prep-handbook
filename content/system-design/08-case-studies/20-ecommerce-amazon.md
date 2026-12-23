@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-ecommerce-amazon
+title: E-commerce Platform (Amazon / Shopify)
+slug: /system-design/case-studies/ecommerce-amazon
+track: system-design
+prerequisites: []
+minutes: 8
+tags: []
+---
+
 # E-commerce Platform (Amazon / Shopify)
 
 ## Requirements

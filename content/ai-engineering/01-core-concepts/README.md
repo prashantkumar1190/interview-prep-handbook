@@ -1,3 +1,13 @@
+---
+id: ai-core-concepts-overview
+title: Module 01 — Core Concepts
+slug: /ai-engineering/core-concepts/overview
+track: ai-engineering
+prerequisites: []
+minutes: 3
+tags: []
+---
+
 # Module 01 — Core Concepts
 
 ## Transformers (Intuition, Not Math)

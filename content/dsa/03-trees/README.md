@@ -1,3 +1,13 @@
+---
+id: dsa-trees-overview
+title: Module 03 — Trees
+slug: /dsa/trees/overview
+track: dsa
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 03 — Trees
 
 ## Concepts

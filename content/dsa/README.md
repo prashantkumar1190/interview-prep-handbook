@@ -1,3 +1,13 @@
+---
+id: dsa-overview
+title: DSA — Data Structures & Algorithms
+slug: /dsa
+track: dsa
+prerequisites: []
+minutes: 1
+tags: []
+---
+
 # DSA — Data Structures & Algorithms
 
 ## Goal

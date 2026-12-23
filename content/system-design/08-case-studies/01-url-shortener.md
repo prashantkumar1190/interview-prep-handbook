@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-url-shortener
+title: URL Shortener
+slug: /system-design/case-studies/url-shortener
+track: system-design
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # URL Shortener
 
 > **Interview Prompt:** "Design a URL shortening service like bit.ly or TinyURL."

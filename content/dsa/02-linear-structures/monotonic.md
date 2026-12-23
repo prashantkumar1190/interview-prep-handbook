@@ -1,3 +1,13 @@
+---
+id: dsa-linear-structures-monotonic
+title: Monotonic Stack & Queue
+slug: /dsa/linear-structures/monotonic
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Monotonic Stack & Queue
 
 ## What It Is

@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-distributed-message-queue
+title: Distributed Message Queue (Design Kafka / RabbitMQ)
+slug: /system-design/case-studies/distributed-message-queue
+track: system-design
+prerequisites: []
+minutes: 8
+tags: []
+---
+
 # Distributed Message Queue (Design Kafka / RabbitMQ)
 
 ## Requirements

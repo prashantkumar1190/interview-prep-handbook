@@ -1,3 +1,13 @@
+---
+id: dsa-linear-structures-linked-lists
+title: Linked Lists
+slug: /dsa/linear-structures/linked-lists
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Linked Lists
 
 ## What It Is

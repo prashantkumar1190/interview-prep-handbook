@@ -1,3 +1,13 @@
+---
+id: dsa-trees-heaps
+title: Heaps & Priority Queues
+slug: /dsa/trees/heaps
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Heaps & Priority Queues
 
 ## What It Is

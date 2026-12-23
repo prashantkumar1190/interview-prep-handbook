@@ -1,3 +1,13 @@
+---
+id: dsa-linear-structures-queues
+title: Queues & Deques
+slug: /dsa/linear-structures/queues
+track: dsa
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # Queues & Deques
 
 ## What It Is

@@ -1,3 +1,13 @@
+---
+id: sd-messaging-overview
+title: Module 04 — Messaging & Async
+slug: /system-design/messaging/overview
+track: system-design
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 04 — Messaging & Async
 
 ## Why Async

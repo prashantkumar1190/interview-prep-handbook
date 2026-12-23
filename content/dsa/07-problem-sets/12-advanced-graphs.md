@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-advanced-graphs
+title: Advanced Graphs
+slug: /dsa/problem-sets/advanced-graphs
+track: dsa
+prerequisites: []
+minutes: 14
+tags: []
+---
+
 # Advanced Graphs
 
 ## Core Concepts

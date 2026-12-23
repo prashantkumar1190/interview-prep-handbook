@@ -1,3 +1,13 @@
+---
+id: cert-claude-ccar-p-overview
+title: "CCAR-P — Claude Certified Architect: Professional"
+slug: /certifications/claude/ccar-p/overview
+track: certifications
+prerequisites: []
+minutes: 7
+tags: []
+---
+
 # CCAR-P — Claude Certified Architect: Professional
 
 **Cost:** ~$175 · **Duration:** 120 min · **Passing score:** 720/1000

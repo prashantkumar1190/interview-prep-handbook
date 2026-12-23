@@ -1,3 +1,13 @@
+---
+id: sd-fundamentals-overview
+title: Module 01 — Fundamentals
+slug: /system-design/fundamentals/overview
+track: system-design
+prerequisites: []
+minutes: 2
+tags: []
+---
+
 # Module 01 — Fundamentals
 
 ## Scalability

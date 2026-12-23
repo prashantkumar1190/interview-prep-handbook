@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-search-autocomplete
+title: Search Autocomplete
+slug: /system-design/case-studies/search-autocomplete
+track: system-design
+prerequisites: []
+minutes: 15
+tags: []
+---
+
 # Search Autocomplete
 
 > **Interview Prompt:** "Design the autocomplete (typeahead) suggestion system for a search engine."

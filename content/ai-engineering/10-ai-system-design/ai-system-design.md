@@ -1,3 +1,13 @@
+---
+id: ai-ai-system-design
+title: AI Engineering System Design — Case Studies
+slug: /ai-engineering/ai-system-design
+track: ai-engineering
+prerequisites: []
+minutes: 26
+tags: []
+---
+
 # AI Engineering System Design — Case Studies
 
 Interview-style case studies for AI-native system design questions.

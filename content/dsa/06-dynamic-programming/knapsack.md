@@ -1,3 +1,13 @@
+---
+id: dsa-dynamic-programming-knapsack
+title: Knapsack DP
+slug: /dsa/dynamic-programming/knapsack
+track: dsa
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Knapsack DP
 
 ## What It Is

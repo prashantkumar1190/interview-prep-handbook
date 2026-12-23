@@ -1,3 +1,13 @@
+---
+id: sd-case-studies-hotel-reservation
+title: Hotel Reservation System (Airbnb / Booking.com)
+slug: /system-design/case-studies/hotel-reservation
+track: system-design
+prerequisites: []
+minutes: 10
+tags: []
+---
+
 # Hotel Reservation System (Airbnb / Booking.com)
 
 ## Requirements

@@ -1,3 +1,13 @@
+---
+id: sd-estimation-cheat-sheet
+title: Back-of-the-Envelope Estimation Cheat Sheet
+slug: /system-design/estimation-cheat-sheet
+track: system-design
+prerequisites: []
+minutes: 7
+tags: []
+---
+
 # Back-of-the-Envelope Estimation Cheat Sheet
 
 Interviewers use estimation to check if you can reason about scale before diving into design.

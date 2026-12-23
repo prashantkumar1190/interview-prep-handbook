@@ -1,3 +1,13 @@
+---
+id: staff-api-design
+title: API Design
+slug: /senior-staff/api-design
+track: senior-staff
+prerequisites: []
+minutes: 6
+tags: []
+---
+
 # API Design
 
 ## API Design is Product Design

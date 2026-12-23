@@ -1,3 +1,13 @@
+---
+id: dsa-problem-sets-live-coding-strategy
+title: Live Coding Interview Strategy
+slug: /dsa/problem-sets/live-coding-strategy
+track: dsa
+prerequisites: []
+minutes: 10
+tags: []
+---
+
 # Live Coding Interview Strategy
 
 ## The UMPIRE Framework

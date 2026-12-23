@@ -1,3 +1,13 @@
+---
+id: ai-evals
+title: Evals — Measuring LLM System Quality
+slug: /ai-engineering/evals
+track: ai-engineering
+prerequisites: []
+minutes: 5
+tags: []
+---
+
 # Evals — Measuring LLM System Quality
 
 ## Why Evals Are Hard (and Essential)
