@@ -4,6 +4,8 @@ import type * as Preset from '@docusaurus/preset-classic';
 import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
 import remarkMermaid from './plugins/remark-mermaid/index.mjs';
 import {accessibleTheme} from './plugins/accessiblePrism.mjs';
+import learningData from './plugins/learning-data';
+import remarkCards from './plugins/remark-cards';
 
 const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
 
@@ -20,6 +22,8 @@ const config: Config = {
   organizationName: 'prashantkumar1190',
   projectName: 'interview-prep-handbook',
   trailingSlash: true,
+  // .learning-data/ is written by the learning-data plugin (practice JSON under /data/)
+  staticDirectories: ['static', '.learning-data'],
 
   onBrokenLinks: 'throw',
   markdown: {
@@ -39,12 +43,33 @@ const config: Config = {
           routeBasePath: 'learn',
           // must run before Docusaurus turns ```mermaid blocks into components
           beforeDefaultRemarkPlugins: [remarkMermaid],
-          remarkPlugins: [remarkCodeTabs],
+          // cards first, so code inside answers still becomes language tabs
+          remarkPlugins: [remarkCards, remarkCodeTabs],
           editUrl: ({docPath}) => `${REPO}/edit/main/content/${docPath}`,
         },
         blog: false,
         theme: {customCss: './src/css/custom.css'},
       } satisfies Preset.Options,
+    ],
+  ],
+
+  plugins: [
+    learningData,
+    [
+      '@docusaurus/plugin-pwa',
+      {
+        // offline only once installed (or ?offlineMode=true), so casual readers don't download the whole site
+        offlineModeActivationStrategies: ['appInstalled', 'standalone', 'queryString'],
+        injectManifestConfig: {
+          globPatterns: ['**/*.{html,js,css,json,svg,png,woff2}'],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        },
+        pwaHead: [
+          {tagName: 'link', rel: 'manifest', href: '/interview-prep-handbook/manifest.json'},
+          {tagName: 'meta', name: 'theme-color', content: '#0969da'},
+          {tagName: 'link', rel: 'apple-touch-icon', href: '/interview-prep-handbook/img/icon-192.png'},
+        ],
+      },
     ],
   ],
 
@@ -60,6 +85,8 @@ const config: Config = {
       logo: {alt: 'Prep Handbook', src: 'img/logo.svg'},
       items: [
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
+        {to: '/today', label: 'Today', position: 'left'},
+        {to: '/progress', label: 'Progress', position: 'left'},
         {href: REPO, label: 'GitHub', position: 'right'},
       ],
     },

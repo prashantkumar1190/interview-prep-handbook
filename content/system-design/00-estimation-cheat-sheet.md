@@ -295,3 +295,62 @@ Bloom filter for dedup: 1B × 10 bits / 8 = 1.25GB in memory
 > "I don't remember the exact latency for SSD random reads — I'll use 1ms as a conservative estimate."
 
 That's fine. The structure matters more than the exact number.
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: Twitter has 300M daily active users. Each user sends 2 tweets/day on average. What's the approximate write QPS for tweets?
+options:
+  - ~70 tweets/sec
+  - ~700 tweets/sec
+  - ~7,000 tweets/sec
+  - ~70,000 tweets/sec
+answer: 2
+explain: "300M users × 2 tweets/day = 600M tweets/day. 1 day ≈ 86,400 seconds (use 100,000 for estimation). 600M / 100,000 ≈ 6,000 tweets/sec ≈ ~7,000 tweets/sec. Add 2–3× peak factor = ~15,000–20,000 writes/sec at peak. The estimation pattern: (users × events/day) / seconds/day. Remember: 1 day ≈ 10^5 seconds. Rule of thumb: 1M events/day ≈ 11 events/sec."
+```
+
+```quiz
+q: YouTube has 500 hours of video uploaded per minute. At 100 MB/hour of compressed storage per video, how much new storage is consumed per day?
+options:
+  - ~720 GB/day
+  - ~72 TB/day
+  - ~720 TB/day
+  - ~7.2 PB/day
+answer: 1
+explain: "500 hours/min × 60 min/hr × 24 hr/day = 720,000 hours of video/day. At 100 MB/hour = 72,000,000 MB = 72,000 GB = 72 TB/day. Add encoding into multiple resolutions (3 resolutions × some overhead) ≈ 72 TB × 2 ≈ ~150 TB/day net. The estimation: hours/day × MB/hour = MB, convert to TB (÷ 10^6). YouTube's actual storage growth is massive — this ~72 TB/day is just for new uploads at compressed quality before transcoding."
+```
+
+```quiz
+q: "A system stores user activity events: 100M users, each generates 50 events/day, each event is 200 bytes. How much storage is needed for 1 year?"
+options:
+  - ~36 GB
+  - ~365 GB
+  - ~36 TB
+  - ~365 TB
+answer: 3
+explain: "100M users × 50 events/day × 200 bytes = 10^8 × 50 × 200 = 10^12 bytes = 1 TB/day. 1 TB/day × 365 days = 365 TB/year. The pattern: (users × events/day × bytes/event) gives bytes/day, then multiply by retention period. Convert: 10^9 bytes = 1 GB, 10^12 bytes = 1 TB, 10^15 = 1 PB. At 365 TB, you're looking at a distributed storage system (HDFS, S3, Cassandra cluster) — well beyond a single disk."
+```
+
+```quiz
+q: A Redis cache holds the 'hot' 20% of a user database. The database has 50M users, each user's cached representation is 1 KB. How much RAM does the Redis cluster need?
+options:
+  - ~1 GB
+  - ~10 GB
+  - ~100 GB
+  - ~1 TB
+answer: 1
+explain: "20% of 50M users = 10M users cached. 10M users × 1 KB/user = 10M KB = 10 GB. Redis overhead adds ~20–40 bytes per key for metadata, so actual RAM ≈ 10 GB × 1.3 ≈ ~13 GB. A Redis cluster with 3 nodes × 8 GB each handles this easily. The pattern: (number of items) × (bytes per item) = total bytes, convert to GB (÷ 10^9). Rule of thumb: 1M items × 1KB = 1 GB."
+```
+
+```quiz
+q: A streaming platform has 50M daily active users, each watching 2 hours/day on average at 4 Mbps bitrate. What average outbound bandwidth does the platform need?
+options:
+  - ~1 Tbps
+  - ~13 Tbps
+  - ~130 Tbps
+  - ~1,300 Tbps
+answer: 1
+explain: "50M users × 2 h/day × 3600 s/h = 360B user-seconds/day. Divide by 86,400 s/day ≈ 4.17M average concurrent viewers. 4.17M × 4 Mbps = 16.7 million Mbps = 16.7 Tbps ≈ ~13–17 Tbps. Quick formula: (DAU × hours_per_day / 24) × bitrate_Mbps → divide by 10^6 for Tbps. Netflix's actual bandwidth is ~200+ Tbps at peak; this estimate is in the right ballpark for a mid-size streaming platform."
+```

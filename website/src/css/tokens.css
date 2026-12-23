@@ -8,6 +8,11 @@
   --c-text: #1f2328;
   --c-text-muted: #57606a;
   --c-accent: #0969da;
+  /* mastery meter: Learning → Mastered, each ≥3:1 on --c-surface */
+  --c-mastery-1: #6e7781;
+  --c-mastery-2: #0969da;
+  --c-mastery-3: #0550ae;
+  --c-mastery-4: #033d8b;
   --c-success: #1a7f37;
   --c-success-bg: #dafbe1;
   --c-warning: #9a6700;
@@ -57,6 +62,10 @@
   --c-text: #e6edf3;
   --c-text-muted: #9198a1;
   --c-accent: #4493f8;
+  --c-mastery-1: #8c959f;
+  --c-mastery-2: #4493f8;
+  --c-mastery-3: #79c0ff;
+  --c-mastery-4: #cae8ff;
   --c-success: #3fb950;
   --c-success-bg: #12261e;
   --c-warning: #d29922;

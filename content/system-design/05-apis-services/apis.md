@@ -331,3 +331,62 @@ Idempotency-Key: uuid-abc-123
 ```
 
 Server stores key → result mapping. If same key arrives again, return stored result without re-executing.
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: A client creates an order via POST /orders. Due to a network timeout, the client doesn't know if the order was created. It retries and might create a duplicate order. Standard solution?
+options:
+  - Make POST /orders idempotent by design — same request body always returns the same result
+  - Use PUT instead of POST — PUT is idempotent and safe to retry
+  - The client includes an idempotency key (UUID) in the request header; server deduplicates on that key
+  - Implement a separate GET /orders/check endpoint that the client calls before retrying
+answer: 2
+explain: "Idempotency keys are the standard solution (used by Stripe, Braintree, etc.): the client generates a UUID for each logical operation and sends it as a header (Idempotency-Key: uuid). The server stores the key with the result; on retry, it returns the same result without re-executing. Making POST idempotent by body (option A) doesn't work because two identical orders might be legitimately different (buy same product twice). PUT (option B) semantically means 'replace the resource at this URL' — not create."
+```
+
+```quiz
+q: "An API endpoint returns paginated results: GET /posts?offset=1000&limit=50. At scale with 10M posts and many concurrent users, this query is slow. What's the better approach?"
+options:
+  - Add a database index on the offset column to speed up OFFSET queries
+  - "Switch to cursor-based pagination: GET /posts?cursor=<opaque_cursor>&limit=50"
+  - Increase the limit to 500 per page to reduce total number of pages
+  - Cache all paginated results in Redis with a TTL to avoid repeated DB queries
+answer: 1
+explain: "OFFSET-based pagination has an O(n) problem: OFFSET 1000 tells the DB to scan and discard 1000 rows before returning the next 50. At offset 1,000,000, it scans 1M rows — terrible at scale. Cursor-based pagination encodes the last seen row's sort key as an opaque cursor: `WHERE postId > <cursor> ORDER BY postId LIMIT 50` — this is an O(1) index seek regardless of page number. It's also consistent under concurrent inserts (OFFSET can skip/duplicate rows when new items arrive)."
+```
+
+```quiz
+q: You need to deprecate the /v1/users endpoint in favor of /v2/users (different response shape). How do you handle versioning for a public API?
+options:
+  - URL path versioning (/v1/, /v2/) — explicit, easy to route at the LB, visible in browser/logs
+  - "Header versioning (Accept: application/vnd.api.v2+json) — cleaner URLs, version in content negotiation"
+  - Query parameter versioning (/users?version=2) — backward compatible, doesn't require URL changes
+  - "Date-based versioning (API-Version: 2024-01-01 header) — Stripe's approach"
+answer: 0
+explain: "URL path versioning (/v1/, /v2/) is the most practical choice for public APIs: it's immediately visible in every log, easy to route in LBs and API gateways without header inspection, works with every HTTP client including browsers, and makes old-version documentation URLs stable. Header versioning (option B) is cleaner but invisible in browser address bars and harder to route. URL versioning is the most widely adopted convention (GitHub, Twitter, Stripe for major versions)."
+```
+
+```quiz
+q: "A mobile client needs to load a user's profile page: user data + their last 5 posts + follower count. Currently this requires 3 separate REST API calls causing 3 network round trips on mobile. Best solution?"
+options:
+  - Create a composite endpoint GET /users/{id}/profile-page that returns all 3 in one response
+  - Use GraphQL — the client specifies exactly what fields it needs across all 3 entities in one query
+  - Use HTTP/2 multiplexing — 3 requests happen over one TCP connection, reducing round trip overhead
+  - Cache the 3 responses aggressively on the client — the second page load will be fast
+answer: 1
+explain: "GraphQL solves the N+1 request problem: a single GraphQL query can fetch user + posts + followerCount in one network round trip, with the client specifying exactly which fields it needs (avoiding over-fetching). Option A (composite endpoint) also works and is simpler but doesn't scale — you'll end up creating a new endpoint for every screen's data requirements. HTTP/2 (option C) reduces TCP overhead but doesn't reduce the number of network round trips — mobile latency is still paid 3×."
+```
+
+```quiz
+q: An internal microservice-to-microservice API has strict latency requirements (<10ms) and exchanges binary data with millions of small calls per second. Which protocol is most appropriate?
+options:
+  - REST over HTTP/1.1 — simple, universally understood, easy to debug with curl
+  - REST over HTTP/2 — header compression and multiplexing reduce overhead vs HTTP/1.1
+  - gRPC — binary framing (Protobuf), HTTP/2 multiplexing, generated client/server stubs, low latency
+  - WebSocket — bidirectional, low overhead per message after initial handshake
+answer: 2
+explain: "gRPC is designed for high-performance internal service communication: Protobuf encoding is 2–10× smaller and 5–10× faster to serialize than JSON, HTTP/2 multiplexing allows many concurrent requests over one connection, and generated client/server stubs eliminate boilerplate and type mismatches. For millions of small calls/sec with <10ms latency, gRPC beats REST significantly. HTTP/1.1 REST creates a new TCP connection per request (slow). WebSocket is better for streaming/event-driven communication than request-reply RPC."
+```

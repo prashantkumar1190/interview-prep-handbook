@@ -485,3 +485,95 @@ Allows detecting causal relationships and concurrent events.
 See [## Circuit Breaker](#circuit-breaker) above for the full section (states, config numbers, implementation, interview talking points).
 
 **TL;DR:** `CLOSED → OPEN (fail fast) → HALF-OPEN (probe) → CLOSED`. Prevents cascading failures when a downstream service is slow or down.
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: Your bank's transfer service detects a network partition between two data centers. The service cannot verify consistent account balances. What should it do?
+options:
+  - Return 503 Service Unavailable — refuse to process transfers during the partition (CP)
+  - Process the transfer on the available DC and sync when the partition heals (AP)
+  - Process the transfer but mark it 'tentative' and require manual confirmation afterward
+  - Route all traffic to the primary DC and use eventual consistency for balance reads
+answer: 0
+explain: "For payments, choose CP: refuse to serve rather than risk double-spend or incorrect balances. The cost of incorrect money movement far exceeds the cost of a temporary service outage. This is why payment systems (Stripe, Visa) return errors during infrastructure issues. AP (option B) risks both DCs processing the same transfer independently, destroying balance integrity."
+```
+
+```quiz
+q: Instagram's 'Like' counter shows 10,042 likes. Due to a network partition, some users see 10,042 and others see 10,038 for 2 minutes. What's the right design choice?
+options:
+  - CP — return an error rather than show inconsistent like counts during the partition
+  - AP — show possibly stale counts; a 4-like discrepancy for 2 minutes is acceptable
+  - Block writes to like counters globally until the partition resolves
+  - Use strong consistency for reads while allowing eventual consistency for writes
+answer: 1
+explain: "Like counts are a classic AP use case: a 4-like difference for 2 minutes has zero business impact. The alternative — refusing to show photos or like counts during a DC partition — is a terrible user experience. Social metrics (likes, view counts, follower counts) are always eventually consistent in real systems (Instagram, Twitter, YouTube). The business cost of a brief inconsistency is negligible vs. a service outage."
+```
+
+```quiz
+q: An e-commerce site has 1 unit left of a limited-edition product. During a network partition, two users simultaneously try to purchase. What's the right design choice?
+options:
+  - AP — allow both purchases optimistically; handle the oversell in customer service after the fact
+  - CP — use a distributed lock or serializable transaction; refuse the second purchase if consistency can't be guaranteed
+  - Use eventual consistency with a compensation saga — issue a refund if oversell is detected
+  - Implement client-side retry to ensure at-least-once purchase delivery
+answer: 1
+explain: "Inventory is a CP scenario: overselling a last-unit product is worse than refusing one sale. Implement this with a database-level serializable transaction (SELECT FOR UPDATE on the inventory row) or an optimistic lock (version column; second update fails if version changed). During a network partition, fail the transaction with an error rather than risk both purchases going through."
+```
+
+```quiz
+q: A user updates their profile picture. For the next 60 seconds, some API servers still return the old picture while others return the new one. What is this and is it acceptable?
+options:
+  - Linearizability violation — unacceptable, must be fixed with synchronous replication
+  - Eventual consistency — typically acceptable for profile data; fix with monotonic read sessions if needed
+  - Read-your-writes violation — unacceptable, the user themselves will see stale data
+  - Causality violation — the system must implement vector clocks to detect this
+answer: 1
+explain: Different users seeing slightly different profile pictures for 60 seconds is eventual consistency — acceptable for social profile data. Eventual consistency is the default model for read replicas (async replication from primary). Read-your-writes (option C) is a stronger guarantee that matters for the person who just updated their own profile — route their requests to the primary or sticky session. But other users seeing a briefly stale picture is a non-issue.
+```
+
+```quiz
+q: A distributed cron job scheduler must ensure that a job fires exactly once across a 10-node cluster. During a network partition, node A and node B both believe they should fire the job. What prevents this?
+options:
+  - Use Zookeeper/etcd for leader election — only the elected leader fires jobs
+  - Use a database with optimistic locking — first update wins, second fails
+  - Use AP replication and deduplicate job executions idempotently
+  - Set a random jitter on each node so they don't fire at the same time
+answer: 0
+explain: Zookeeper and etcd are strongly consistent CP systems built for exactly this — distributed coordination and leader election. Only one leader can hold the lock at a time; during a partition, the minority partition cannot acquire the lock (quorum is on the other side). Optimistic locking in a CP database (option B) also works. AP replication with idempotency (option C) only works if the job execution is truly idempotent — many jobs aren't (e.g., sending an email, charging a customer).
+```
+
+```quiz
+q: "A patient's allergy record is requested by a doctor during a network outage. The system can either: (a) show the last known allergy list (possibly 2 days old), or (b) refuse to show anything until connectivity restores. Which is safer?"
+options:
+  - Always refuse (b) — a doctor acting on a 2-day-old allergy list could cause patient harm
+  - Always show cached (a) — a doctor with potentially stale data is safer than a doctor with no data
+  - Show cached with a prominent warning that data may be stale — best of both
+  - Block writes but always allow reads from any available replica
+answer: 2
+explain: "Medical systems typically choose option C: show stale data prominently labeled 'last updated 2 days ago — may not reflect recent changes.' A doctor with partial information can at least see known allergies and is better prepared than having no information. The warning allows them to exercise extra caution. Pure option A is dangerous without a warning (doctor assumes data is current). Pure option B creates dangerous information blackouts where doctors proceed blind."
+```
+
+```quiz
+q: "Two replicas process writes independently during a partition. When it heals, replica A has {score: 10} and replica B has {score: 15} for the same user. How should the conflict be resolved?"
+options:
+  - Last-writer-wins (LWW) — take the value with the latest timestamp
+  - First-writer-wins — keep the value that was written first
+  - Multi-value — keep both values and show a conflict to the user to resolve
+  - The answer depends on the semantic meaning — LWW for some fields, merge for others
+answer: 3
+explain: Conflict resolution is semantic — there's no universal answer. If the score incremented independently on both replicas (each user clicked 'like'), the right resolution is to merge (10 + 5 net increment = 15 total). For a 'last address you entered,' LWW is correct. For a shopping cart (Dynamo paper), merging both carts makes sense. CRDTs encode the semantics into the data structure to allow automatic conflict-free merging. Knowing the right answer requires understanding what the data represents.
+```
+
+```quiz
+q: You need a consistent snapshot of data across 3 database shards for a financial report. All 3 shards must reflect data as of exactly the same point in time. Which approach achieves this?
+options:
+  - Read from all 3 shards simultaneously — data written in the same second is consistent enough
+  - Implement a distributed snapshot using a global logical timestamp (MVCC across shards)
+  - Use strong consistency reads (quorum reads) on each shard independently
+  - Drain writes for 5 seconds before the report runs — no new writes = consistent snapshot
+answer: 1
+explain: Cross-shard consistent snapshots require a global logical timestamp / MVCC. Google Spanner uses TrueTime (GPS clocks) to assign globally ordered timestamps; reads at a specific timestamp return a consistent cross-shard view. CockroachDB and YugabyteDB implement similar global MVCC. Reading shards simultaneously (option A) doesn't work — a write could land on shard 1 after you read it but before you read shard 3, creating an inconsistent snapshot.
+```

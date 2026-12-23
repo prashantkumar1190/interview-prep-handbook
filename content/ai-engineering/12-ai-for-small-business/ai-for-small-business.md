@@ -663,3 +663,95 @@ Do this once a month manually — no automation needed for a monthly batch:
 
 **Q: How do you decide between Tier 1, 2, and 3?**
 > Tier 1 if there's a no-code tool that fits. Tier 2 if it needs to connect two or more external systems. Tier 3 if it's a one-time batch job or needs custom logic that no-code can't express.
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: A local bakery owner wants a chatbot on their website to answer 'What flavors do you have?', 'What are your hours?', and 'How do I order a custom cake?'. They have no technical staff and a $30/month budget. What is the simplest approach that actually works?
+options:
+  - Build a custom Python RAG system with Pinecone, deploy to AWS, connect to website
+  - Use a no-code chatbot builder (Tidio/Typebot) connected to an LLM API, with the menu and FAQ pasted directly into the system prompt — no backend, deploy in 2 hours
+  - Fine-tune a 7B model on bakery conversations
+  - Use keyword-matching decision trees — no AI needed
+answer: 1
+explain: No-code + system prompt is the right choice for small businesses. A full menu + FAQ fits in a system prompt (~500 tokens). No RAG, no backend, no infra needed. No-code builders (Tidio, Typebot) handle the UI and have native LLM API integrations — set up in 2 hours, $5–15/month API cost at typical small business volume. RAG and fine-tuning add months of work and hundreds of dollars of cost for a problem a good system prompt already solves.
+```
+
+```quiz
+q: A small restaurant gets 30 Google reviews per week and wants to respond to all of them. Each response should reference the specific review. The owner has 5 minutes/day for this. Best architecture?
+options:
+  - The owner manually writes each response — AI quality isn't good enough for public replies
+  - "Automation pipeline: new review triggers Zapier, LLM drafts a personalized response referencing the specific review text, draft is emailed to owner for 1-click review and approval, owner posts"
+  - Auto-post LLM responses directly without review to save time
+  - Fine-tune a model on past responses
+answer: 1
+explain: Draft → human approve → post is the correct pattern for public-facing AI content. Never auto-post LLM output to public platforms — a single bad response damages the brand. The pipeline takes 10 seconds per review for the owner (skim draft → approve or tweak → post), vs 5–10 minutes per response manually. Zapier + GPT-4o-mini makes this cost about $2–5/month. Fine-tuning is massive overkill for 30 responses/week.
+```
+
+```quiz
+q: A solo attorney wants to use AI to draft standard NDAs faster. They handle about 8 contracts per week. What is the safest and most practical setup?
+options:
+  - Use consumer ChatGPT (free tier) — fastest and cheapest
+  - Deploy Mistral 7B on a laptop via Ollama (no data leaves the device), load a system prompt with the firm's standard NDA clauses, always review every output before sending
+  - Submit raw client information to any cloud LLM — attorney-client privilege doesn't apply to AI tools
+  - Fine-tune GPT-4o on 1,000 past contracts
+answer: 1
+explain: "Client data is privileged — it must not go to uncontrolled third-party services. Consumer ChatGPT's terms do not provide attorney-client privilege protection. For a solo practitioner, Ollama (free) running Mistral 7B or Llama 3 on their own laptop is the safest path: zero data leaves the device, no subscription needed, works offline. Load the firm's template clauses into the system prompt. Always have the attorney review every output before sending — AI drafts, attorney approves. Fine-tuning at 8 contracts/week is completely unnecessary."
+```
+
+```quiz
+q: A small dental practice wants to use AI to transcribe doctor's voice notes and format them as clinical SOAP notes. The notes contain patient names, dates of birth, and diagnoses. What is the critical architectural constraint?
+options:
+  - The AI must respond within 2 seconds for good UX
+  - The transcription must be 99%+ accurate before it can be used
+  - "The system must be HIPAA-compliant: PHI (patient name, DOB, diagnosis) can only be sent to services with a signed Business Associate Agreement (BAA), such as Azure OpenAI or AWS Bedrock — never to standard ChatGPT or the standard Anthropic API"
+  - The doctor must type the notes instead of using voice
+answer: 2
+explain: "HIPAA compliance is non-negotiable for any PHI processing. Standard OpenAI API, standard Anthropic API, and consumer ChatGPT do not offer BAAs by default and cannot legally process PHI. Compliant options: Azure OpenAI (Microsoft offers BAA, data stays in your Azure region), AWS Bedrock (BAA available), or on-prem Ollama (safest — no external transmission at all). The latency and accuracy requirements are secondary to compliance. A HIPAA violation for a small practice can result in fines of $100K–$2M."
+```
+
+```quiz
+q: "A small e-commerce store owner needs to write product descriptions for 400 new items. They have a spreadsheet with: product name, category, dimensions, materials, and color for each. They want to do this once and have results within a day. Best approach?"
+options:
+  - Manually write each description — AI output requires too much editing
+  - "A one-time Python batch script: loop over spreadsheet rows, call Claude Haiku or GPT-4o-mini per row with a prompt template, write results back to the spreadsheet, then import to Shopify"
+  - Build a production RAG system to retrieve similar product descriptions before generating each one
+  - Subscribe to a $200/month AI copywriting SaaS platform
+answer: 1
+explain: "A one-time batch script is perfect for this: it's cheap (400 descriptions × ~200 output tokens = 80K tokens → $0.02 on Haiku), fast (runs in 15 minutes), and doesn't need infrastructure. No RAG needed — the product data in the prompt IS the context. The script writes results to a new spreadsheet column, the owner reviews a sample, then imports the CSV. A $200/month SaaS platform for a one-time batch job is wasteful. RAG adds complexity without benefit here."
+```
+
+```quiz
+q: "A freelance web designer wants to cut proposal writing time from 3 hours to 20 minutes. They write about 6 proposals per month and always follow the same structure: Executive Summary, Scope, Deliverables, Timeline, Investment. Best approach?"
+options:
+  - Subscribe to an AI proposal tool at $80/month
+  - Create a reusable system prompt containing their proposal structure, rate card, 2-3 past project examples as style reference, and brand voice — use Claude.ai or ChatGPT.com for free — just describe the client and project each time
+  - Build a custom web app with a database of past proposals and RAG retrieval
+  - Fine-tune a model on past proposals
+answer: 1
+explain: For 6 proposals/month, a well-crafted system prompt saved in a doc is enough — no code, no subscriptions, no complexity. The designer pastes their saved prompt into Claude.ai (free tier handles this), describes the new client and project in a few sentences, and gets a solid draft in 30 seconds. Claude.ai free tier is sufficient for 6 short sessions/month. A $80/month tool for 6 uses is $13/proposal. A custom RAG app is engineering overkill for a solo freelancer. Fine-tuning requires hundreds of examples and training time.
+```
+
+```quiz
+q: "An HVAC technician wants to convert 30-second voice notes recorded in the truck into professional job invoices sent to customers automatically. The note is: 'Replaced capacitor, cleaned coils, 1.5 hours labor, parts $65, labor $150, total $215'. What is the simplest full pipeline?"
+options:
+  - Manually type up each invoice from the voice note
+  - iPhone Shortcut records voice → Whisper API transcribes → GPT-4o formats into invoice → Zapier emails PDF to customer — entire flow automated, runs in 60 seconds
+  - Deploy a custom mobile app with a speech recognition model and invoice generator
+  - Use a dictation app and copy-paste into an invoice template manually
+answer: 1
+explain: "Voice → transcription → LLM formatting → automated delivery is the full pipeline. iPhone Shortcuts (free) records and sends audio to Whisper API (OpenAI, ~$0.006/minute). The transcript goes to GPT-4o-mini with a prompt to structure it as a professional invoice. Zapier emails the formatted invoice to the customer. Total cost per invoice: ~$0.01. The tech saves 10–15 minutes per job × 8 jobs/day = 80–120 minutes saved daily. This is Tier 2 (no-code automation) in action — no custom app needed."
+```
+
+```quiz
+q: "A small business owner has a $50/month total AI budget and wants to automate three things: website FAQ chat, email draft replies, and monthly social media content. What's the most cost-effective architecture?"
+options:
+  - Subscribe to three specialized SaaS tools — one per workflow — at $30-60/month each
+  - Use one LLM API (GPT-4o-mini or Claude Haiku, ~$5–15/month at small business volume) + Zapier free/starter tier ($0–20/month) for email drafts + a no-code chatbot free tier for the website — total $20–35/month
+  - Use only open-source free tools to avoid any cost
+  - Use Claude Pro ($20/month) for everything manually
+answer: 1
+explain: One LLM API + one automation tool handles all three workflows under budget. GPT-4o-mini at $0.15/1M input tokens costs ~$5/month for a small business FAQ bot + email drafts combined. Zapier free tier (100 tasks/month) handles email automation. Typebot free tier handles the website chatbot. For monthly social content, do it manually with Claude.ai free tier — no automation needed for a monthly batch task. Three specialized SaaS tools at $30–60 each = $90–180/month, 2–4× over budget. Claude Pro is great but doesn't automate the email or chatbot workflows without additional tools.
+```

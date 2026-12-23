@@ -141,3 +141,62 @@ Design principle: SLO should be tighter than SLA to leave a buffer.
 Layer 4 (transport) vs Layer 7 (application):
 - L4: faster, can't inspect content
 - L7: can route by URL/header, SSL termination, smarter routing
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: A fintech startup CTO says 'we should use microservices from day 1 to be ready to scale.' You have 3 engineers and no live customers. What's your recommendation?
+options:
+  - Agree — microservices allow each service to be developed independently and scale separately
+  - Recommend a modular monolith — simpler to develop, debug, and deploy with a small team; refactor to microservices when scale demands it
+  - Recommend serverless functions — zero infrastructure management, pay per request
+  - Recommend a 3-service split (API, background jobs, DB) — minimal microservices without full complexity
+answer: 1
+explain: "'Start with a monolith, extract microservices when you have specific scaling bottlenecks' is the consensus advice from engineering leaders at Shopify, Stack Overflow, and others who survived premature microservices. The cost of microservices with 3 engineers: distributed tracing, service discovery, network serialization, independent deployments, authentication between services, testing complexity. A modular monolith (clear internal module boundaries) gives fast iteration now and can be split later when you know which parts need independent scaling. Martin Fowler calls premature microservices an 'antipattern.'"
+```
+
+```quiz
+q: A checkout service must call an external payment processor (PSP). The PSP takes 2–8 seconds to respond. Should the checkout service call the PSP synchronously or asynchronously?
+options:
+  - Synchronously — the user expects to know immediately if their payment succeeded
+  - Asynchronously — publish to a queue, return HTTP 202 Accepted immediately; notify the user when payment completes
+  - Synchronously with a 10-second timeout — if PSP doesn't respond, return an error
+  - Asynchronously only for payments above $1,000; synchronously below $1,000
+answer: 1
+explain: "Async is the right pattern for 2–8 second external calls: return 202 Accepted immediately with an order ID, enqueue the payment processing job, then notify the user via webhook/email/push when done. This prevents: (1) holding HTTP connections open for 8 seconds × many concurrent checkouts, (2) cascading timeouts if the PSP is slow. Modern checkout flows (Amazon, Shopify) use this pattern. Synchronous (option A) ties up server threads for 2–8 seconds and fails badly under load."
+```
+
+```quiz
+q: "A news feed reads 100 posts from 500 people a user follows. 1% of accounts have 10M+ followers. Fan-out on write (pre-compute) vs fan-out on read (compute at read time): which approach suits this system?"
+options:
+  - Fan-out on write exclusively — pre-computed feeds are always O(1) to read
+  - Fan-out on read exclusively — avoids the write amplification of writing to 10M feeds
+  - Hybrid — fan-out on write for regular users (<10K followers), fan-out on read for celebrity accounts
+  - Fan-out on write with debouncing — batch writes for high-follower accounts into 1-minute windows
+answer: 2
+explain: "Instagram, Twitter, and Facebook use a hybrid approach: pre-compute (fan-out on write) for regular users (fast reads, manageable write amplification), but for celebrities (10M+ followers), writing to 10M user feeds on each post is too expensive. Celebrity posts are fetched on read (fan-out on read) and merged with the pre-computed feed of non-celebrity follows. Pure fan-out on write for a 10M-follower account = 10M writes per post — unacceptable write amplification."
+```
+
+```quiz
+q: A database primary replicates to 5 read replicas. Synchronous replication waits for all 5 replicas to confirm before acking. Asynchronous replication acks immediately and replicates in the background. Which should a financial ledger use?
+options:
+  - Synchronous to all 5 — a committed write must be durable on all replicas; losing data is unacceptable
+  - Asynchronous — the write latency improvement (eliminating 5 round trips) outweighs the risk
+  - Semi-synchronous — wait for 1 replica to confirm, then async for the other 4 (MySQL semi-sync replication)
+  - Synchronous for writes over $10,000; asynchronous for smaller transactions
+answer: 2
+explain: "Semi-synchronous (option C) is the production answer for financial ledgers: wait for at least 1 replica to confirm (data exists in 2 places even if primary crashes), then replicate asynchronously to the other 4. Pure synchronous to 5 replicas means every write waits for the slowest replica — terrible latency and availability (if any replica is slow, all writes slow down). Pure async risks losing the primary's last N uncommitted writes if it crashes. MySQL semi-sync and PostgreSQL's synchronous_standby_names = '1' implement this."
+```
+
+```quiz
+q: An e-commerce platform stores user addresses in a Users table. An order confirmation email should show the shipping address at the time of ordering, not the user's current address. How do you handle this?
+options:
+  - Look up the address from Users table at email-send time — always use latest data
+  - Normalize the data — orders should reference Users and show current address
+  - Denormalize — copy the address into the Orders table at order creation time; it's immutable per order
+  - Use event sourcing — reconstruct the address from the event log at the time the order was placed
+answer: 2
+explain: "Denormalization is correct here: an order's shipping address is an immutable fact at the time of purchase — it shouldn't change if the user later moves. Copy the full address (street, city, zip, country) into the Orders table at creation. This is not a 'bug' — it's intentional domain modeling: orders have their own shipping address entity, not a reference to the current user address. This is the standard approach used by every e-commerce platform."
+```

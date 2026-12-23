@@ -40,6 +40,9 @@ Focus areas:
 - Every page starts with generated frontmatter (`id`, `slug`, …). **Never change an existing `id` or `slug`**: progress and links key off them. New pages: run `node scripts/frontmatter.mjs ../content` from `website/`.
 - Code examples: Python and Java as adjacent fenced blocks (rendered as synced tabs); add TS/JS/C++/Go when available.
 - Link to other pages by relative `.md` path (folders: link their `README.md`). The build fails on broken links.
+- Practice content lives in the page markdown (formats in `CONTRIBUTING.md`): cards are a paragraph starting `**Q:**` followed by the answer; a `## Pretest` or `## Check yourself` heading sets their kind; quizzes are ```` ```quiz ```` YAML blocks (`q`, `options`, 0-based `answer`, `explain`) under `## Quiz`.
+- A card's or quiz's id is a hash of its question text: rewording a question resets everyone's progress on it. Fix typos freely; avoid gratuitous rewording.
+- Run `npm run content:check` from `website/` after editing content (the pre-commit hook and CI run it too).
 
 ## Style
 

@@ -169,3 +169,95 @@ Large binary files?
 Need full-text search?
   → Elasticsearch alongside primary DB
 ```
+
+## Quiz
+
+Scenario questions: pick an answer, then read why.
+
+```quiz
+q: A PostgreSQL database handles 10K reads/sec and 200 writes/sec. CPU on the primary is at 85%. Adding more read replicas would help, but only temporarily. What's the root cause and long-term fix?
+options:
+  - The primary is overwhelmed by both reads and writes — add read replicas to offload reads
+  - Likely CPU-bound on complex queries — analyze slow query log, add indexes, optimize queries before scaling hardware
+  - The write volume is too high for a single-primary setup — shard the database
+  - The database needs more memory — increase RAM to allow a larger buffer pool
+answer: 1
+explain: "Before adding hardware, always analyze: 10K reads/sec + 200 writes/sec with 85% CPU suggests queries are inefficient (missing indexes, N+1 queries, or cartesian joins). Read replicas help offload reads but won't fix slow queries — they'll be just as slow on replicas. The right sequence: (1) run EXPLAIN ANALYZE on slow queries, (2) add missing indexes, (3) fix query patterns, (4) if still CPU-bound after optimization, then add read replicas."
+```
+
+```quiz
+q: An API service has a database bottleneck. Write QPS is 20,000/sec — far too high for a single primary to handle. What's the right scaling approach?
+options:
+  - Add read replicas — replicas can share the write load
+  - Vertical scaling — upgrade to a bigger database server with more cores
+  - Horizontal sharding — partition data across multiple database primaries by a shard key
+  - Add a caching layer — reduce reads to the database, reducing write contention
+answer: 2
+explain: "At 20K writes/sec, the write path is the bottleneck — read replicas only offload reads and don't help with writes (all writes still go to the primary). Vertical scaling buys headroom but has a ceiling (single-node limits). Caching reduces reads but doesn't help write throughput. Horizontal sharding splits write load across multiple primaries: each primary handles a fraction of the total write QPS. This is the standard solution once writes outgrow a single node."
+```
+
+```quiz
+q: A stateless API service runs on 10 servers behind a load balancer. During peak hours, all 10 CPUs hit 95%. How should you approach this?
+options:
+  - Add more servers behind the load balancer — stateless services scale horizontally trivially
+  - Optimize the code to reduce CPU usage per request before adding servers
+  - Add a caching layer to reduce the number of requests hitting the service
+  - Cache first, then optimize, then scale horizontally if still needed
+answer: 3
+explain: "In practice, the right answer depends on cost and urgency. For an emergency, add servers (option A) is fastest — stateless services scale horizontally trivially. For long-term efficiency: first add caching to reduce request volume (option C), then profile and optimize hot paths (option B), then if still needed, add servers. Option D captures the full sequence correctly. In a system design interview, acknowledge that horizontal scaling is straightforward for stateless services, but always check if caching or optimization can reduce the problem first."
+```
+
+```quiz
+q: You chose userId as your shard key for a social network. After deploying, 70% of all traffic goes to one shard — the shard containing an influencer with 100M followers. How do you fix this?
+options:
+  - The shard key has low cardinality — switch to a UUID-based shard key with higher cardinality
+  - Celebrity/hot shard problem — celebrities need special treatment (dedicated shard, fan-out on read)
+  - The consistent hashing ring is misconfigured — rebalance the token ring
+  - userId is a poor shard key — use a hash of userId to distribute evenly
+answer: 1
+explain: "UserId is actually a fine shard key (high cardinality, stable), but it can't help when one user's data is 10,000× more active than others. The issue is 'data hotness' not 'key distribution.' Fix: treat celebrities differently at the application layer — shard their fan data separately, use fan-out on read (don't precompute their feed for 100M followers), replicate their popular content across all shards. Hashing userIds (option D) distributes users evenly but doesn't solve the fact that celebrity A generates 1,000× more queries than a typical user."
+```
+
+```quiz
+q: A news site experiences a 100× traffic spike every morning at 9am from the daily newsletter. 23 hours a day, 10 servers are enough. During the spike, 500 would be needed. Most cost-efficient solution?
+options:
+  - Always provision 500 servers — availability is non-negotiable
+  - Use auto-scaling with pre-scheduled scale-out triggered at 8:50am, scale-in at 9:30am
+  - Add a caching layer to absorb the newsletter traffic without adding servers
+  - Stagger the newsletter to send to 10% of users every 6 minutes to smooth the load
+answer: 1
+explain: Pre-scheduled auto-scaling is ideal for predictable, known traffic patterns. Configure the auto-scaling group to scale out to 500 servers at 8:50am (10 min before the spike) and scale back to 10 at 9:30am. This costs ~40 minutes of 500-server capacity instead of 24 hours × 500 servers. Option C (caching) is a great complementary measure — if newsletter-linked articles are cached, you need far fewer servers even at peak.
+```
+
+```quiz
+q: A REST endpoint GET /users/{id}/activity-feed runs 15 database queries internally (800ms). Users refresh this feed every 30 seconds. How should this be optimized?
+options:
+  - Add database indexes to speed up the 15 queries
+  - Pre-compute the activity feed asynchronously and cache the result; serve from cache with 30s TTL
+  - Rewrite the 15 queries as a single complex JOIN to reduce round trips
+  - Scale out the database with more read replicas to handle the query load
+answer: 1
+explain: Pre-computation + caching is the right answer for fan-out read endpoints. The activity feed is refreshed every 30s but the content changes infrequently — compute it once on write (when new activity is added), cache the serialized result, and serve it in <10ms without touching the DB. This decouples read latency from query complexity entirely. Adding indexes helps but won't get 15 queries under 100ms reliably. Read replicas add capacity but don't address the per-request 15-query overhead.
+```
+
+```quiz
+q: A system writes time-series logs at 500K events/sec. Data is never updated, only appended. After 90 days, it's never queried. Best storage architecture?
+options:
+  - PostgreSQL with table partitioning by day — BRIN index for time range queries, drop old partitions
+  - Cassandra with TTL column — append-only LSM tree writes, automatic expiry after 90 days
+  - S3 with time-partitioned prefixes + Athena for queries — object storage at $0.023/GB
+  - Elasticsearch with ILM — auto-rollover and delete old indexes
+answer: 1
+explain: "Cassandra is designed for exactly this: LSM-tree write path sustains 500K appends/sec across a cluster, TTL auto-expires data after 90 days (no manual cleanup), and partition-key-based reads are fast for time-range queries. S3+Athena (option C) is cheapest for cold data but has higher query latency (minutes). PostgreSQL can work but sustaining 500K writes/sec requires significant sharding. Cassandra is the standard answer for high-volume append-only time-series with TTL."
+```
+
+```quiz
+q: "A UUID shard key distributes a user database evenly across 10 shards. You need a report: 'List all users who signed up between Jan 1 and Jan 31.' How is this query affected?"
+options:
+  - Runs efficiently — the UUID includes a time component so DB can route to the right shard
+  - Requires a scatter-gather — it must fan out to all 10 shards and merge results
+  - The query fails — sharded databases don't support range queries across shard keys
+  - Runs on the shard primary — shards replicate all data to a master that handles cross-shard queries
+answer: 1
+explain: "Scatter-gather: when a query's filter column is not the shard key, the query must run on all shards in parallel and merge results in the application or query coordinator. Users who signed up Jan 1–31 are distributed randomly across all 10 shards (UUID shard key has no time component). This is an inherent trade-off of sharding: queries by shard key are fast (single shard); cross-shard queries are slow and expensive. Mitigate by maintaining a secondary index in an analytics DB (Redshift, BigQuery) for reporting queries."
+```
