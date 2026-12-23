@@ -4,7 +4,7 @@ title: Two Pointers
 slug: /dsa/problem-sets/two-pointers
 track: dsa
 prerequisites: []
-minutes: 10
+minutes: 3
 tags: []
 ---
 

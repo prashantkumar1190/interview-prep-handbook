@@ -98,7 +98,10 @@ class Solution {
     public static void main(String[] args) {
         Solution s = new Solution();
         ListNode h = new ListNode(1); h.next = new ListNode(2); h.next.next = new ListNode(3);
-        System.out.println(listToStr(s.reverseList(h))); // [3,2,1]
+        h.next.next.next = new ListNode(4); h.next.next.next.next = new ListNode(5);
+        System.out.println(listToStr(s.reverseList(h)));  // [5,4,3,2,1]
+        ListNode h2 = new ListNode(1); h2.next = new ListNode(2);
+        System.out.println(listToStr(s.reverseList(h2))); // [2,1]
     }
 }
 ```

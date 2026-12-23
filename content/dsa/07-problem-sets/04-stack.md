@@ -4,7 +4,7 @@ title: Stack
 slug: /dsa/problem-sets/stack
 track: dsa
 prerequisites: []
-minutes: 13
+minutes: 3
 tags: []
 ---
 

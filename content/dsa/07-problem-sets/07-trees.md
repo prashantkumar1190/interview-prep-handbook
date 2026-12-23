@@ -4,7 +4,7 @@ title: Trees
 slug: /dsa/problem-sets/trees
 track: dsa
 prerequisites: []
-minutes: 21
+minutes: 4
 tags: []
 ---
 

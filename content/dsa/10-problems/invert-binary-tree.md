@@ -81,13 +81,27 @@ class Solution {
     }
 
     public static void main(String[] args) {
-        // Build tree: [4,2,7,1,3,6,9]
+        // Example 1: [4,2,7,1,3,6,9]
         TreeNode root = new TreeNode(4);
         root.left = new TreeNode(2); root.right = new TreeNode(7);
         root.left.left = new TreeNode(1); root.left.right = new TreeNode(3);
         root.right.left = new TreeNode(6); root.right.right = new TreeNode(9);
-        new Solution().invertTree(root);
-        System.out.println("root.left.val = " + root.left.val); // 7
+        // Example 2: [2,1,3]
+        TreeNode root2 = new TreeNode(2);
+        root2.left = new TreeNode(1); root2.right = new TreeNode(3);
+        for (TreeNode r : new TreeNode[]{root, root2}) {
+            // print the inverted tree level by level (both examples are complete trees)
+            StringBuilder sb = new StringBuilder("[");
+            java.util.Queue<TreeNode> q = new java.util.LinkedList<>();
+            q.offer(new Solution().invertTree(r));
+            while (!q.isEmpty()) {
+                TreeNode n = q.poll();
+                if (n == null) continue;
+                sb.append(sb.length() > 1 ? "," : "").append(n.val);
+                q.offer(n.left); q.offer(n.right);
+            }
+            System.out.println(sb.append("]")); // [4,7,2,9,6,3,1] then [2,3,1]
+        }
     }
 }
 ```

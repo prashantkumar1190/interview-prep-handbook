@@ -84,7 +84,20 @@ class Solution {
 
     public static void main(String[] args) {
         Solution s = new Solution();
-        System.out.println(s.groupAnagrams(new String[]{"eat","tea","tan","ate","nat","bat"}));
+        // groups may come back in any order: sort each group, then order groups by size and first word
+        for (String[] strs : new String[][]{{"eat","tea","tan","ate","nat","bat"}, {""}}) {
+            List<List<String>> groups = new ArrayList<>();
+            for (List<String> g : s.groupAnagrams(strs)) { List<String> c = new ArrayList<>(g); Collections.sort(c); groups.add(c); }
+            groups.sort(Comparator.comparingInt((List<String> g) -> g.size()).thenComparing(g -> g.get(0)));
+            StringBuilder sb = new StringBuilder("[");
+            for (List<String> g : groups) {
+                if (sb.length() > 1) sb.append(",");
+                sb.append("[");
+                for (int i = 0; i < g.size(); i++) sb.append(i > 0 ? "," : "").append('"').append(g.get(i)).append('"');
+                sb.append("]");
+            }
+            System.out.println(sb.append("]")); // [["bat"],["nat","tan"],["ate","eat","tea"]] then [[""]]
+        }
     }
 }
 ```

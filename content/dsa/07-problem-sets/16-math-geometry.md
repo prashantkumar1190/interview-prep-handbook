@@ -4,7 +4,7 @@ title: Math & Geometry
 slug: /dsa/problem-sets/math-geometry
 track: dsa
 prerequisites: []
-minutes: 14
+minutes: 3
 tags: []
 ---
 

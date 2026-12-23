@@ -4,7 +4,7 @@ title: Sliding Window
 slug: /dsa/problem-sets/sliding-window
 track: dsa
 prerequisites: []
-minutes: 12
+minutes: 3
 tags: []
 ---
 

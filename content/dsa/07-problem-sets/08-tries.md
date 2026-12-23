@@ -4,7 +4,7 @@ title: Tries
 slug: /dsa/problem-sets/tries
 track: dsa
 prerequisites: []
-minutes: 9
+minutes: 3
 tags: []
 ---
 

@@ -94,6 +94,9 @@ class Solution {
         Solution s = new Solution();
         TreeNode r1 = new TreeNode(2); r1.left = new TreeNode(1); r1.right = new TreeNode(3);
         System.out.println(s.isValidBST(r1)); // true
+        TreeNode r2 = new TreeNode(5); r2.left = new TreeNode(1); r2.right = new TreeNode(4);
+        r2.right.left = new TreeNode(3); r2.right.right = new TreeNode(6);
+        System.out.println(s.isValidBST(r2)); // false
     }
 }
 ```

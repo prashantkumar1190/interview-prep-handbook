@@ -102,9 +102,9 @@ class Solution {
 
     public static void main(String[] args) {
         Solution sol = new Solution();
+        System.out.println(sol.isValid("()"));      // true
         System.out.println(sol.isValid("()[]{}"));  // true
-        System.out.println(sol.isValid("(]"));       // false
-        System.out.println(sol.isValid("{[]}"));     // true
+        System.out.println(sol.isValid("(]"));      // false
     }
 }
 ```

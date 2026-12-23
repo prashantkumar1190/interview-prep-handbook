@@ -4,7 +4,7 @@ title: Arrays & Hashing
 slug: /dsa/problem-sets/arrays-hashing
 track: dsa
 prerequisites: []
-minutes: 16
+minutes: 3
 tags: []
 ---
 

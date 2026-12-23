@@ -83,7 +83,10 @@ class Solution {
         root.right = new TreeNode(20);
         root.right.left = new TreeNode(15);
         root.right.right = new TreeNode(7);
-        System.out.println(new Solution().maxDepth(root)); // 3
+        System.out.println(new Solution().maxDepth(root));  // 3
+        TreeNode root2 = new TreeNode(1);
+        root2.right = new TreeNode(2);
+        System.out.println(new Solution().maxDepth(root2)); // 2
     }
 }
 ```

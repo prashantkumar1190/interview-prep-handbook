@@ -4,7 +4,7 @@ title: Graphs
 slug: /dsa/problem-sets/graphs
 track: dsa
 prerequisites: []
-minutes: 19
+minutes: 4
 tags: []
 ---
 

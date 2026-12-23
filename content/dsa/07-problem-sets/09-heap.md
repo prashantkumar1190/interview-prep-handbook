@@ -4,7 +4,7 @@ title: Heap / Priority Queue
 slug: /dsa/problem-sets/heap
 track: dsa
 prerequisites: []
-minutes: 14
+minutes: 4
 tags: []
 ---
 

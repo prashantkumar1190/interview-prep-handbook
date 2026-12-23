@@ -4,7 +4,7 @@ title: Advanced Graphs
 slug: /dsa/problem-sets/advanced-graphs
 track: dsa
 prerequisites: []
-minutes: 14
+minutes: 4
 tags: []
 ---
 

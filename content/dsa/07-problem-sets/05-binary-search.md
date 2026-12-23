@@ -4,7 +4,7 @@ title: Binary Search
 slug: /dsa/problem-sets/binary-search
 track: dsa
 prerequisites: []
-minutes: 13
+minutes: 4
 tags: []
 ---
 

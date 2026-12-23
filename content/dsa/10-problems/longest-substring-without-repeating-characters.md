@@ -106,6 +106,7 @@ class Solution {
     public static void main(String[] args) {
         Solution sol = new Solution();
         System.out.println(sol.lengthOfLongestSubstring("abcabcbb")); // 3
+        System.out.println(sol.lengthOfLongestSubstring("bbbbb"));    // 1
         System.out.println(sol.lengthOfLongestSubstring("pwwkew"));   // 3
     }
 }

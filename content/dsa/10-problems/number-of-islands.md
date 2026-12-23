@@ -116,8 +116,18 @@ class Solution {
 
     public static void main(String[] args) {
         Solution s = new Solution();
-        char[][] grid = {{'1','1','0'},{'1','0','0'},{'0','0','1'}};
-        System.out.println(s.numIslands(grid)); // 2
+        char[][] grid1 = {
+            {'1','1','1','1','0'},
+            {'1','1','0','1','0'},
+            {'1','1','0','0','0'},
+            {'0','0','0','0','0'}};
+        System.out.println(s.numIslands(grid1)); // 1
+        char[][] grid2 = {
+            {'1','1','0','0','0'},
+            {'1','1','0','0','0'},
+            {'0','0','1','0','0'},
+            {'0','0','0','1','1'}};
+        System.out.println(s.numIslands(grid2)); // 3
     }
 }
 ```

@@ -4,7 +4,7 @@ title: Intervals
 slug: /dsa/problem-sets/intervals
 track: dsa
 prerequisites: []
-minutes: 11
+minutes: 4
 tags: []
 ---
 

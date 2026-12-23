@@ -4,7 +4,7 @@ title: Backtracking
 slug: /dsa/problem-sets/backtracking
 track: dsa
 prerequisites: []
-minutes: 17
+minutes: 4
 tags: []
 ---
 

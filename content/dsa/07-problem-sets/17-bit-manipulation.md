@@ -4,7 +4,7 @@ title: Bit Manipulation
 slug: /dsa/problem-sets/bit-manipulation
 track: dsa
 prerequisites: []
-minutes: 12
+minutes: 4
 tags: []
 ---
 

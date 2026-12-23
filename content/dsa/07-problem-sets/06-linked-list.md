@@ -4,7 +4,7 @@ title: Linked List
 slug: /dsa/problem-sets/linked-list
 track: dsa
 prerequisites: []
-minutes: 14
+minutes: 4
 tags: []
 ---
 
