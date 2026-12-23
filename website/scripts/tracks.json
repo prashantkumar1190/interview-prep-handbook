@@ -1,6 +1,6 @@
 {
-  "system-design": { "code": "sd", "label": "System Design", "position": 1, "home": "/system-design", "blurb": "Fundamentals, storage, caching, messaging, distributed systems, 24 case studies." },
-  "dsa": { "code": "dsa", "label": "DSA", "position": 2, "home": "/dsa", "blurb": "Data structures, core patterns, dynamic programming, problem sets, LLD, concurrency." },
+  "system-design": { "code": "sd", "label": "System Design", "position": 2, "home": "/system-design", "blurb": "Fundamentals, storage, caching, messaging, distributed systems, 24 case studies." },
+  "dsa": { "code": "dsa", "label": "DSA", "position": 1, "home": "/dsa", "blurb": "Data structures, core patterns, dynamic programming, problem sets, LLD, concurrency." },
   "ai-engineering": { "code": "ai", "label": "AI Engineering", "position": 3, "home": "/ai-engineering", "blurb": "RAG, agents, evals, guardrails, provider abstraction, serving, enterprise AI." },
   "senior-staff": { "code": "staff", "label": "Senior & Staff", "position": 4, "home": "/senior-staff", "blurb": "Technical leadership, reliability, security, performance, API design." },
   "behavioral": { "code": "beh", "label": "Behavioral", "position": 5, "home": "/behavioral", "blurb": "Story bank, leadership principles, career narrative, technical presentations." },

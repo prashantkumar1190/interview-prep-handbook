@@ -13,6 +13,17 @@ const KEY_ORDER = ['id', 'title', 'slug', 'track', 'prerequisites', 'minutes', '
 const FM = /^---\n([\s\S]*?)\n---\n/;
 const strip = (seg) => seg.replace(/^\d+-/, '');
 const titleCase = (s) => s.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+const WORDS = { ai: 'AI', api: 'API', apis: 'APIs', llms: 'LLMs', slms: 'SLMs', rag: 'RAG', for: 'for', vs: 'vs', and: 'and' };
+
+/** Sidebar label for a folder: its README title (minus "Module NN —", subtitle and track name), else the folder name. */
+export function categoryLabel(folder, readmeTitle, trackLabel) {
+  if (readmeTitle) {
+    let t = readmeTitle.replace(/^Module \d+\s*—\s*/, '').split(' — ')[0].replace(/\s*\(.*\)$/, '');
+    if (trackLabel && t.startsWith(`${trackLabel} `)) t = t.slice(trackLabel.length + 1);
+    return t;
+  }
+  return strip(folder).split('-').map((w, i) => WORDS[w] && (i > 0 || !/^[a-z]/.test(WORDS[w])) ? WORDS[w] : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 
 export function deriveMeta(relPath, markdown) {
   const segs = relPath.replace(/\.md$/, '').split('/').map(strip);
@@ -81,10 +92,11 @@ function main(contentDir) {
     const segs = d.split('/');
     const name = segs[segs.length - 1];
     const track = segs.length === 1 ? TRACKS[name] : null;
-    const cat = { label: track ? track.label : titleCase(strip(name)) };
+    const readme = results.find((r) => r.rel === `${d}/README.md`);
+    const trackLabel = TRACKS[segs[0]]?.label;
+    const cat = { label: track ? track.label : categoryLabel(name, readme?.fm.title, trackLabel) };
     const pos = track ? track.position : parseInt(name, 10);
     if (!Number.isNaN(pos)) cat.position = pos;
-    const readme = results.find((r) => r.rel === `${d}/README.md`);
     // Docusaurus doc id = number-prefix-stripped dir + "/" + frontmatter id
     if (readme) cat.link = { type: 'doc', id: `${segs.map(strip).join('/')}/${readme.fm.id}` };
     fs.writeFileSync(path.join(contentDir, d, '_category_.json'), JSON.stringify(cat, null, 2) + '\n');

@@ -82,6 +82,7 @@ test('each meter names what it measures, once', async ({page}) => {
 
 test('export and import buttons line up', async ({page}) => {
   await page.goto('progress/');
+  await expect(page.getByRole('button', {name: 'Export progress'})).toBeVisible();
   // compare where the label text sits, not just the boxes (a <label> styled as a button can top-align its text)
   const textTop = (name: string) => page.locator('main').evaluate((main, n) => {
     const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
