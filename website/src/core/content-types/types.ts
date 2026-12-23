@@ -1,3 +1,4 @@
+import type {ManifestProblem} from './problem/types';
 // Shared by the build (JSON emission) and the browser (Today, progress). No Node or React imports.
 export type CardKind = 'pretest' | 'check' | 'flash';
 export interface CardItem { type: 'card'; id: string; moduleId: string; kind: CardKind; qHtml: string; aHtml: string }
@@ -5,7 +6,7 @@ export interface QuizItem { type: 'quiz'; id: string; moduleId: string; qHtml: s
 export type PracticeItem = CardItem | QuizItem;
 export interface ModuleData { id: string; title: string; track: string; cards: CardItem[]; quizzes: QuizItem[] }
 export interface ManifestModule { id: string; title: string; track: string; permalink: string; cards: number; quizzes: number; pretest: number }
-export interface Manifest { contentVersion: string; modules: ManifestModule[] }
+export interface Manifest { contentVersion: string; modules: ManifestModule[]; problems: ManifestProblem[] }
 export interface ParseError { line: number; message: string }
 
 /** Item ids are `<moduleId>#<hash>`; module ids never contain '#'. */

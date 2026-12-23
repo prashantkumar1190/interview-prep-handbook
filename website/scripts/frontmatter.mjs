@@ -36,7 +36,9 @@ export function deriveMeta(relPath, markdown) {
   else if (rest.length && base === parent) slugSegs = dir;
   else slugSegs = [...dir, base];
   const after = slugSegs.slice(1);
-  const id = `${TRACKS[track].code}-${after.length ? after.join('-') : 'overview'}`;
+  // problems are keyed by file name alone (ids never carry the track code)
+  const isProblem = relPath.startsWith('dsa/10-problems/') && base !== 'README';
+  const id = isProblem ? base : `${TRACKS[track].code}-${after.length ? after.join('-') : 'overview'}`;
   const heading = markdown.replace(FM, '').match(/^# (.+)$/m);
   const words = markdown.split(/\s+/).filter(Boolean).length;
   return {

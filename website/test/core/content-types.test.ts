@@ -122,3 +122,43 @@ test('real content parses with no errors', () => {
   expect(errors).toEqual([]);
   expect(cards).toBe(72);
 });
+
+// ---- problems ----
+import {parseProblem} from '../../src/core/content-types/problem/parse';
+
+const FMP = {id: 'two-sum', title: 'Two Sum', slug: '/dsa/problems/two-sum', difficulty: 'easy', patterns: ['arrays-hashing']};
+const PROB = [
+  '# Two Sum', '', '## Problem', '', 'Find two indices.', '', '## Examples', '',
+  '```input', 'nums = [2,7], target = 9', '```', '', '```output', '[0,1]', '```', '',
+  '```input', 'nums = [3,3], target = 6', '```', '', '```output', '[0,1]', '```', '',
+  '## Solution', '', '```python', 'print(1)', '```', '', '```java', 'class A {}', '```', '',
+  '## Starter code', '', '```java', 'public class Main {}', '```', '',
+].join('\n');
+const pp = (s: string, fm: Record<string, unknown> = FMP) => parseProblem(md(s), fm as any);
+const without = (s: string, from: string, to: string) => s.replace(new RegExp(from + '[\\s\\S]*?(?=' + to + ')'), '');
+
+test('problem: examples in order and starters by language', () => {
+  const {data, errors} = pp(PROB);
+  expect(errors).toEqual([]);
+  expect(data).toEqual({
+    id: 'two-sum', title: 'Two Sum', difficulty: 'easy', patterns: ['arrays-hashing'], permalink: '/learn/dsa/problems/two-sum/',
+    examples: [{input: 'nums = [2,7], target = 9', output: '[0,1]'}, {input: 'nums = [3,3], target = 6', output: '[0,1]'}],
+    starters: {java: 'public class Main {}'},
+  });
+});
+
+test('problem: missing Problem and Solution sections', () => {
+  expect(pp(without(PROB, '## Problem', '## Examples')).errors).toEqual([{line: 1, message: 'Missing "## Problem" section'}]);
+  expect(pp(without(PROB, '## Solution', '## Starter')).errors).toEqual([{line: 1, message: 'Missing "## Solution" section'}]);
+});
+
+test('problem: input without output, unsupported starter language, bad pattern and difficulty', () => {
+  const noOut = PROB.replace('```output\n[0,1]\n```\n\n```input\nnums = [3,3]', '```input\nnums = [3,3]');
+  expect(pp(noOut).errors).toEqual([{line: 9, message: 'Examples: input block has no output block after it'}]);
+  const rust = PROB.replace('```java\npublic class Main {}', '```rust\nfn main() {}');
+  expect(pp(rust).errors).toEqual([{line: 37, message: 'Starter code: unsupported language "rust" (use python, java, ts, js, cpp, go)'}]);
+  expect(pp(PROB, {...FMP, patterns: ['arrays-hashing', 'nope']}).errors)
+    .toEqual([{line: 1, message: 'Unknown pattern "nope" (see scripts/patterns.json)'}]);
+  expect(pp(PROB, {...FMP, difficulty: 'impossible'}).errors)
+    .toEqual([{line: 1, message: 'difficulty "impossible" must be easy, medium or hard'}]);
+});

@@ -24,4 +24,4 @@ if (errors.length) {
   process.exit(1);
 }
 const count = (k: 'cards' | 'quizzes') => manifest.modules.reduce((n, m) => n + m[k], 0);
-console.log(`content OK: ${manifest.modules.length} files, ${count('cards')} cards, ${count('quizzes')} quizzes`);
+console.log(`content OK: ${manifest.modules.length + manifest.problems.length} files, ${count('cards')} cards, ${count('quizzes')} quizzes, ${manifest.problems.length} problems`);

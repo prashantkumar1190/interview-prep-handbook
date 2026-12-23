@@ -84,3 +84,34 @@ test('rejects ids that are not safe file names', () => {
   const dir = fixture({'dsa/x.md': fm({id: '../../evil', title: 'X', slug: '/dsa/x', track: 'dsa'}) + '# X\n'});
   expect(loadContent(dir).errors).toEqual([expect.stringMatching(/^dsa\/x\.md: frontmatter id must be lowercase letters, digits and dashes$/)]);
 });
+
+const PROBLEM = (extra = '') => '# Two Sum\n\n## Problem\n\nFind two indices.\n\n## Examples\n\n```input\na\n```\n\n```output\nb\n```\n\n## Solution\n\n```java\nSECRET_SOLUTION\n```\n\n## Starter code\n\n```java\nclass Main {}\n```\n' + extra;
+const pfm = (o: Record<string, unknown> = {}) => fm({id: 'two-sum', title: 'Two Sum', slug: '/dsa/problems/two-sum', track: 'dsa',
+  difficulty: 'easy', patterns: ['arrays-hashing'], lists: ['blind-75'], ...o});
+
+test('problem goes to manifest.problems, not modules, and its JSON has no solution', () => {
+  const dir = fixture({'dsa/10-problems/two-sum.md': pfm() + PROBLEM(), 'dsa/b.md': fm({id: 'dsa-b', title: 'B', slug: '/dsa/b', track: 'dsa'}) + '# B\n'});
+  const {manifest, modules, problems, errors} = loadContent(dir);
+  expect(errors).toEqual([]);
+  expect(manifest.modules.map((m) => m.id)).toEqual(['dsa-b']);
+  expect(modules.map((m) => m.id)).toEqual(['dsa-b']);
+  expect(manifest.problems).toEqual([{id: 'two-sum', title: 'Two Sum', difficulty: 'easy', patterns: ['arrays-hashing'],
+    lists: ['blind-75'], permalink: '/learn/dsa/problems/two-sum/', hasStarter: true}]);
+  expect(JSON.stringify(problems)).not.toContain('SECRET_SOLUTION');
+  expect(problems[0].examples).toEqual([{input: 'a', output: 'b'}]);
+});
+
+test('problem errors carry file and line; difficulty is rejected outside the problems folder', () => {
+  const dir = fixture({
+    'dsa/10-problems/two-sum.md': pfm({patterns: ['nope']}) + PROBLEM(),
+    'dsa/c.md': fm({id: 'dsa-c', title: 'C', slug: '/dsa/c', track: 'dsa', difficulty: 'easy'}) + '# C\n',
+  });
+  expect(loadContent(dir).errors).toEqual([
+    'dsa/10-problems/two-sum.md:1 Unknown pattern "nope" (see scripts/patterns.json)',
+    'dsa/c.md: frontmatter difficulty is only allowed on problem pages (dsa/10-problems/)',
+  ]);
+});
+
+test('real content has no problems yet', () => {
+  expect(loadContent(path.resolve(__dirname, '../../content')).manifest.problems).toHaveLength(0);
+});
