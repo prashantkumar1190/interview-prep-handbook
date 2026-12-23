@@ -2,10 +2,11 @@ import React from 'react';
 import Link from '@docusaurus/Link';
 import styles from './styles.module.css';
 
-// Phone-only tab bar on app routes (spec §5). Practice and Progress join as their pages ship.
+// Phone-only tab bar on app routes (spec §5). Practice joins as their pages ship.
 const ITEMS = [
   {key: 'today', label: 'Today', to: '/today'},
   {key: 'learn', label: 'Learn', to: '/'},
+  {key: 'progress', label: 'Progress', to: '/progress'},
 ] as const;
 
 export default function BottomNav({active}: {active: (typeof ITEMS)[number]['key']}) {
