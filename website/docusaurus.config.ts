@@ -10,7 +10,7 @@ const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
 const config: Config = {
   title: 'Prep Handbook',
   tagline: 'Learn the job. Pass the interview.',
-  favicon: 'img/favicon.ico',
+  favicon: 'img/favicon.svg',
 
   future: {v4: true},
 
