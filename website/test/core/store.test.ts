@@ -84,3 +84,28 @@ test('rejects a bad file without writing anything', async () => {
     .toBe('This file is from a newer version of the app — update and try again.');
   expect({...(await s.exportAll('x')), exportedAt: 0}).toEqual({...before, exportedAt: 0});
 });
+
+test('mergeExport: a page visit on another device never wipes notes or first-read times', () => {
+  const laptop = file({modules: [{id: 'sd-caching', readAt: 1, pretestAt: 2, notes: 'my long explanation', updatedAt: 10}]});
+  const phone = file({modules: [{id: 'sd-caching', readAt: 20, updatedAt: 20}]});
+  for (const [local, incoming] of [[laptop, phone], [phone, laptop]]) {
+    const [m] = mergeExport(local, incoming).merged.modules;
+    expect(m).toEqual({id: 'sd-caching', readAt: 1, pretestAt: 2, notes: 'my long explanation', updatedAt: 20});
+  }
+  // when both sides have notes, the newer notes win
+  const edited = file({modules: [{id: 'sd-caching', readAt: 5, notes: 'rewritten', updatedAt: 30}]});
+  expect(mergeExport(laptop, edited).merged.modules[0].notes).toBe('rewritten');
+});
+
+test('getStore opens a new connection after the old one is closed for an upgrade', async () => {
+  const {getStore} = await import('../../src/data/store');
+  const first = getStore();
+  await first;
+  const {openDB} = await import('idb');
+  const newer = await openDB('prep-handbook', SCHEMA_VERSION + 1); // another tab with a newer app version
+  newer.close();
+  const second = getStore();
+  expect(second).not.toBe(first);
+  // reopening at the old version now fails (the newer tab owns the database): the page says storage is unavailable
+  await expect(second).rejects.toThrow(/lower version/);
+});

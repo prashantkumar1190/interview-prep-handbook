@@ -3,7 +3,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import type {ModuleData} from '../core/content-types/types';
-import type {ModuleRecord, ProgressStore, Settings} from '../core/store/types';
+import type {ModuleRecord, ProgressStore, Settings, StoredCard} from '../core/store/types';
 import {moduleMastery, type Mastery} from '../core/mastery/mastery';
 import {getStore, StorageUnavailableError} from './store';
 import {loadManifest, loadModule} from './learningData';
@@ -11,7 +11,7 @@ import {loadManifest, loadModule} from './learningData';
 export type ModulePractice =
   | {kind: 'loading'}
   | {kind: 'unavailable'}
-  | {kind: 'ready'; store: ProgressStore; settings: Settings; record: ModuleRecord; data: ModuleData | null; mastery: Mastery};
+  | {kind: 'ready'; store: ProgressStore; settings: Settings; record: ModuleRecord; data: ModuleData | null; mastery: Mastery; states: Map<string, StoredCard>};
 
 export function useModulePractice(moduleId: string): {practice: ModulePractice; reload: () => void} {
   const {siteConfig} = useDocusaurusContext();
@@ -29,7 +29,7 @@ export function useModulePractice(moduleId: string): {practice: ModulePractice; 
       const data = entry && entry.cards + entry.quizzes > 0 ? await loadModule(siteConfig.baseUrl, moduleId) : null;
       const ids = data ? [...data.cards, ...data.quizzes].map((i) => i.id) : [];
       const [states, settings] = await Promise.all([store.getCards(ids), store.getSettings()]);
-      setPractice({kind: 'ready', store, settings, record, data, mastery: moduleMastery(ids, states, Date.now())});
+      setPractice({kind: 'ready', store, settings, record, data, states, mastery: moduleMastery(ids, states, Date.now())});
     } catch (e) {
       // storage blocked, or data not reachable (offline before caching): the page still reads fine
       setPractice(e instanceof StorageUnavailableError ? {kind: 'unavailable'} : {kind: 'loading'});

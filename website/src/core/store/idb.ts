@@ -21,12 +21,14 @@ const MIGRATIONS: Array<(db: DB, tx: Tx) => void> = [
 const STORES = ['cards', 'reviews', 'modules', 'settings', 'meta'];
 const NEWER = 'This file is from a newer version of the app — update and try again.';
 
-export async function openProgressStore(name = 'prep-handbook'): Promise<ProgressStore> {
+/** `onClose` fires when this connection goes away (another tab upgrading, or the browser dropping it). */
+export async function openProgressStore(name = 'prep-handbook', onClose?: () => void): Promise<ProgressStore> {
   const db: DB = await openDB(name, SCHEMA_VERSION, {
     upgrade(database, oldVersion, _newVersion, tx) {
       for (let v = oldVersion; v < SCHEMA_VERSION; v++) MIGRATIONS[v](database, tx as unknown as Tx);
     },
-    blocking() { db.close(); },
+    blocking() { db.close(); onClose?.(); },
+    terminated() { onClose?.(); },
   });
 
   const getSettings = async (): Promise<Settings> => {

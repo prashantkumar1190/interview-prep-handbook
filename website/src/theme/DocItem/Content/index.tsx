@@ -3,7 +3,6 @@ import Content from '@theme-original/DocItem/Content';
 import type ContentType from '@theme/DocItem/Content';
 import type {WrapperProps} from '@docusaurus/types';
 import {useDoc} from '@docusaurus/plugin-content-docs/client';
-import useIsBrowser from '@docusaurus/useIsBrowser';
 import {useModulePractice} from '@site/src/data/useModulePractice';
 import ModuleHeader from '@site/src/components/ModuleHeader';
 import ExplainIt from '@site/src/components/ExplainIt';
@@ -25,12 +24,11 @@ function Practice({moduleId, props}: {moduleId: string; props: Props}) {
   );
 }
 
-// Wraps every handbook page with its practice header and "explain it" box. Server render and first
-// client render show the plain page, so hydration matches; practice UI appears once the browser loads it.
+// Wraps every handbook page with its practice header and "explain it" box. The header is in the server
+// HTML (minutes only) and fills in after load, so the article never re-mounts or shifts.
 export default function ContentWrapper(props: Props): ReactNode {
   const {frontMatter} = useDoc();
-  const isBrowser = useIsBrowser();
   const id = (frontMatter as {id?: unknown}).id;
-  if (!isBrowser || typeof id !== 'string') return <Content {...props} />;
+  if (typeof id !== 'string') return <Content {...props} />;
   return <Practice moduleId={id} props={props} />;
 }

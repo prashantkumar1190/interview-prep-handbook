@@ -77,3 +77,25 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('practice header does not re-render the article after load', async ({page}) => {
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const w = window as unknown as {__first?: Element | null};
+      w.__first ??= document.querySelector('.theme-doc-markdown');
+    }).observe(document, {childList: true, subtree: true});
+  });
+  await page.goto('learn/system-design/caching/');
+  await expect(header(page).getByRole('meter')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as {__first?: Element}).__first === document.querySelector('.theme-doc-markdown'))).toBe(true);
+});
+
+test('an unfinished pretest only offers the questions not yet answered', async ({page}) => {
+  await page.goto('learn/system-design/caching/');
+  await page.getByRole('button', {name: 'Take the 3-question pretest'}).click();
+  await page.getByRole('button', {name: /^Show answer/}).click();
+  await page.getByRole('button', {name: /^Good, next in /}).click();
+  await expect(page.getByText('2 / 3')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', {name: 'Take the 2-question pretest'})).toBeVisible();
+});

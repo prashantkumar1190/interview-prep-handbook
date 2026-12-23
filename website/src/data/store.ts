@@ -9,7 +9,7 @@ let pending: Promise<ProgressStore> | null = null;
 export function getStore(): Promise<ProgressStore> {
   pending ??= (typeof indexedDB === 'undefined'
     ? Promise.reject(new Error('IndexedDB is not available'))
-    : openProgressStore()
+    : openProgressStore(undefined, () => { pending = null; }) // next call reconnects
   ).catch((e: unknown) => {
     pending = null;
     throw new StorageUnavailableError(e instanceof Error ? e.message : String(e));

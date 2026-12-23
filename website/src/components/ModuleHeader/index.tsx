@@ -40,7 +40,8 @@ export default function ModuleHeader({practice, minutes, editUrl, onChange}:
   {practice: ModulePractice; minutes?: number; editUrl?: string; onChange: () => void}) {
   const [pretestOpen, setPretestOpen] = useState(false);
   const ready = practice.kind === 'ready' ? practice : null;
-  const pretestCards = ready?.data?.cards.filter((c) => c.kind === 'pretest') ?? [];
+  // skip questions already answered (an abandoned pretest, or seen in Today): re-grading would reset them
+  const pretestCards = ready?.data?.cards.filter((c) => c.kind === 'pretest' && !ready.states.has(c.id)) ?? [];
   const offerPretest = ready && pretestCards.length > 0 && !ready.record.pretestAt;
   return (
     <>
