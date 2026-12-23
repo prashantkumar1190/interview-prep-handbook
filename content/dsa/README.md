@@ -25,6 +25,7 @@ Build the pattern recognition and problem-solving muscle needed for senior/staff
 | 05 | [Core Patterns](05-core-patterns/README.md) | Two pointers, sliding window, binary search |
 | 06 | [Dynamic Programming](06-dynamic-programming/README.md) | Memoization, tabulation, classic DP patterns |
 | 07 | [Problem Sets](07-problem-sets/README.md) | Curated problems grouped by pattern |
+| 10 | [Practice problems](10-problems/README.md) | One page per problem: statement, approach, Java solution |
 
 ## Approach
 

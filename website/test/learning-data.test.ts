@@ -112,6 +112,20 @@ test('problem errors carry file and line; difficulty is rejected outside the pro
   ]);
 });
 
-test('real content has no problems yet', () => {
-  expect(loadContent(path.resolve(__dirname, '../../content')).manifest.problems).toHaveLength(0);
+test('migrated problems', () => {
+  const root = path.resolve(__dirname, '../../content');
+  const {manifest, problems, errors} = loadContent(root);
+  expect(errors).toEqual([]);
+  expect(problems).toHaveLength(140);
+  expect(new Set(problems.flatMap((p) => p.patterns)).size).toBe(17);
+  expect(problems.filter((p) => p.starters.java && p.examples.length)).toHaveLength(24);
+  const dir = path.join(root, 'dsa/10-problems');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+  expect(files.filter((s) => s.includes('\n## Hints\n'))).toHaveLength(12);
+  for (const s of files) {
+    expect(s).toMatch(/\n## Problem\n\n\S/);
+    expect(s).toMatch(/\n## Solution\n[\s\S]*?```java\n/);
+  }
+  const sum = (k: 'cards' | 'quizzes') => manifest.modules.reduce((n, m) => n + m[k], 0);
+  expect([sum('cards'), sum('quizzes')]).toEqual([72, 73]);
 });
