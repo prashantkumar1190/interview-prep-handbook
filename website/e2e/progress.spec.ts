@@ -71,3 +71,27 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('each meter names what it measures, once', async ({page}) => {
+  await page.goto('progress/');
+  await expect(page.getByRole('meter', {name: 'System Design mastery'})).toBeVisible();
+  await expect(page.getByRole('meter', {name: 'System Design Flashcards mastery'})).toBeVisible();
+  // the visible "Not started · 0%" repeats the meter's value, so screen readers skip it
+  await expect(sd(page).getByText('Not started · 0%').first()).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('export and import buttons line up', async ({page}) => {
+  await page.goto('progress/');
+  // compare where the label text sits, not just the boxes (a <label> styled as a button can top-align its text)
+  const textTop = (name: string) => page.locator('main').evaluate((main, n) => {
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      if (walker.currentNode.textContent?.trim() === n) {
+        const r = document.createRange(); r.selectNodeContents(walker.currentNode);
+        return r.getBoundingClientRect().top;
+      }
+    }
+    throw new Error(`text not found: ${n}`);
+  }, name);
+  expect(Math.abs((await textTop('Export progress')) - (await textTop('Import a progress file')))).toBeLessThan(1);
+});

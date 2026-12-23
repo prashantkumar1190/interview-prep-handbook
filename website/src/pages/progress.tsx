@@ -79,12 +79,12 @@ function Progress(): ReactNode {
           <section key={row.key} aria-labelledby={`track-${row.key}`} className={styles.track}>
             <div className={styles.trackHead}>
               <h2 id={`track-${row.key}`}>{row.label}</h2>
-              {track.level !== 'no-cards' && <MasteryMeter level={track.level} pct={track.pct} />}
+              {track.level !== 'no-cards' && <MasteryMeter level={track.level} pct={track.pct} name={row.label} />}
             </div>
             {row.modules.length > 0 && (
               <ul className={styles.modules}>
                 {row.modules.map(({m, mastery}) => (
-                  <li key={m.id}><Link to={m.permalink}>{m.title}</Link><MasteryMeter level={mastery.level} pct={mastery.pct} /></li>
+                  <li key={m.id}><Link to={m.permalink}>{m.title}</Link><MasteryMeter level={mastery.level} pct={mastery.pct} name={m.title} /></li>
                 ))}
               </ul>
             )}
