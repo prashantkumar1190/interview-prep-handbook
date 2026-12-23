@@ -18,7 +18,8 @@ const TRACKS: Record<string, unknown> = JSON.parse(fs.readFileSync(path.join(__d
 const FM = /^---\n([\s\S]*?)\n---\n/;
 
 const Frontmatter = z.object({
-  id: z.string().regex(/^[^#\s]+$/, 'must be non-empty with no spaces or #'),
+  // ids become file names (/data/modules/<id>.json) and item-id prefixes, so keep them filename-safe
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'must be lowercase letters, digits and dashes'),
   title: z.string().min(1),
   slug: z.string().startsWith('/'),
   track: z.string().refine((t) => t in TRACKS, {message: 'is not a known track (scripts/tracks.json)'}),

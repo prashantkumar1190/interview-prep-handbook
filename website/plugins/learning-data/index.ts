@@ -16,7 +16,12 @@ export default function learningData(context: LoadContext): Plugin {
       fs.rmSync(outDir, {recursive: true, force: true});
       fs.mkdirSync(path.join(outDir, 'modules'), {recursive: true});
       fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest));
-      for (const m of modules) fs.writeFileSync(path.join(outDir, 'modules', `${m.id}.json`), JSON.stringify(m));
+      const modulesDir = path.join(outDir, 'modules');
+      for (const m of modules) {
+        const file = path.resolve(modulesDir, `${m.id}.json`);
+        if (path.dirname(file) !== modulesDir) throw new Error(`Unsafe module id "${m.id}"`); // defence in depth
+        fs.writeFileSync(file, JSON.stringify(m));
+      }
     },
     getPathsToWatch: () => [path.join(contentDir, '**/*.md')],
   };

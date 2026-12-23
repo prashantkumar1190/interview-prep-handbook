@@ -37,12 +37,12 @@ jobs:
           retention-days: 7
 
   # Tells reviewers when a PR resets people's progress on cards (question removed or reworded).
+  # Runs PR code, so it gets a read-only token; the comment is posted by card-churn-comment.
   card-churn:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
     defaults:
       run:
         working-directory: website
@@ -50,6 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -63,12 +64,29 @@ jobs:
           npx tsx scripts/content-check.ts ../content --ids-only --ids-out head.txt
           npx tsx scripts/content-check.ts --churn base.txt head.txt > churn.md
           cat churn.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: card-churn
+          path: website/churn.md
+          retention-days: 1
+
+  # No checkout and no PR code: only posts the report produced above (treated as plain text).
+  card-churn-comment:
+    needs: card-churn
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: card-churn
       - name: Comment on the PR
-        continue-on-error: true # fork PRs get a read-only token; the job summary still has the report
+        continue-on-error: true # fork PRs get a read-only token; the card-churn job summary still has the report
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
         run: |
           if [ -s churn.md ]; then
-            gh pr comment "$PR" --body-file churn.md --edit-last || gh pr comment "$PR" --body-file churn.md
+            gh pr comment "$PR" --repo "$REPO" --body-file churn.md --edit-last || gh pr comment "$PR" --repo "$REPO" --body-file churn.md
           fi

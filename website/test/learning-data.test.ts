@@ -66,3 +66,8 @@ test('real content has no errors', () => {
   expect(errors).toEqual([]);
   expect(manifest.modules.find((m) => m.id === 'sd-flashcards')).toMatchObject({cards: 60});
 });
+
+test('rejects ids that are not safe file names', () => {
+  const dir = fixture({'dsa/x.md': fm({id: '../../evil', title: 'X', slug: '/dsa/x', track: 'dsa'}) + '# X\n'});
+  expect(loadContent(dir).errors).toEqual([expect.stringMatching(/^dsa\/x\.md: frontmatter id must be lowercase letters, digits and dashes$/)]);
+});
