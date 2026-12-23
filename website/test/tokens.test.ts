@@ -1,0 +1,36 @@
+import { test, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const css = fs.readFileSync(path.join(__dirname, '../src/css/tokens.css'), 'utf8');
+
+// { 'text': '#1f2328', ... } for the :root (light) or [data-theme='dark'] block
+function readTokens(theme: 'light' | 'dark'): Record<string, string> {
+  const sel = theme === 'light' ? /:root\s*\{([^}]*)\}/ : /\[data-theme=['"]dark['"]\]\s*\{([^}]*)\}/;
+  const block = css.match(sel)![1];
+  return Object.fromEntries([...block.matchAll(/--c-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
+}
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test('contrast helper matches the WCAG reference (black on white = 21)', () =>
+  expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5));
+
+const pairs = [['text', 'bg'], ['text', 'surface'], ['text-muted', 'bg'], ['text-muted', 'surface'], ['accent', 'bg'],
+  ['accent', 'surface'], ['success', 'success-bg'], ['warning', 'warning-bg'], ['danger', 'danger-bg']];
+
+test.each(['light', 'dark'] as const)('%s theme pairs meet AA', (theme) => {
+  const t = readTokens(theme);
+  for (const [fg, bg] of pairs) {
+    expect(t[fg], `--c-${fg} defined`).toBeDefined();
+    expect(t[bg], `--c-${bg} defined`).toBeDefined();
+    expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  }
+});

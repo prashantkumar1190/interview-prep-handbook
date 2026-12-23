@@ -1,0 +1,78 @@
+/* Design tokens: the only file allowed raw color values (stylelint enforces). Spec §7.1. */
+
+:root {
+  --c-bg: #ffffff;
+  --c-surface: #f6f8fa;
+  --c-surface-2: #eaeef2;
+  --c-border: #d0d7de;
+  --c-text: #1f2328;
+  --c-text-muted: #57606a;
+  --c-accent: #0969da;
+  --c-success: #1a7f37;
+  --c-success-bg: #dafbe1;
+  --c-warning: #9a6700;
+  --c-warning-bg: #fff8c5;
+  --c-danger: #cf222e;
+  --c-danger-bg: #ffebe9;
+  --c-grade-easy: var(--c-accent);
+
+  /* accent shades for Infima hover/active states; recomputed per theme because --c-accent changes */
+  --c-accent-dark: color-mix(in srgb, var(--c-accent) 90%, #000000);
+  --c-accent-darker: color-mix(in srgb, var(--c-accent) 85%, #000000);
+  --c-accent-darkest: color-mix(in srgb, var(--c-accent) 70%, #000000);
+  --c-accent-light: color-mix(in srgb, var(--c-accent) 90%, #ffffff);
+  --c-accent-lighter: color-mix(in srgb, var(--c-accent) 85%, #ffffff);
+  --c-accent-lightest: color-mix(in srgb, var(--c-accent) 70%, #ffffff);
+  --c-code-line-highlight: rgb(9 105 218 / 10%);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 3px rgb(31 35 40 / 12%);
+  --shadow-2: 0 8px 24px rgb(31 35 40 / 16%);
+
+  --dur-fast: 120ms;
+  --dur-reveal: 200ms;
+  --ease: ease-out;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
+}
+
+[data-theme='dark'] {
+  --c-bg: #0d1117;
+  --c-surface: #151b23;
+  --c-surface-2: #212830;
+  --c-border: #3d444d;
+  --c-text: #e6edf3;
+  --c-text-muted: #9198a1;
+  --c-accent: #4493f8;
+  --c-success: #3fb950;
+  --c-success-bg: #12261e;
+  --c-warning: #d29922;
+  --c-warning-bg: #272115;
+  --c-danger: #f85149;
+  --c-danger-bg: #25171c;
+  --c-code-line-highlight: rgb(68 147 248 / 18%);
+
+  /* dark mode separates surfaces with borders, not shadows */
+  --shadow-1: none;
+  --shadow-2: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-reveal: 0ms;
+  }
+}

@@ -13,7 +13,8 @@
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint:css": "stylelint \"src/**/*.css\""
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -33,6 +34,7 @@
     "@docusaurus/types": "3.10.2",
     "@types/react": "^19.0.0",
     "remark-parse": "^11.0.0",
+    "stylelint": "^17.16.0",
     "typescript": "~6.0.2",
     "unified": "^11.0.5",
     "vitest": "^4.1.12",
