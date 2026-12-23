@@ -38,6 +38,7 @@ export function deriveMeta(relPath, markdown) {
 }
 
 export function applyFrontmatter(markdown, meta) {
+  markdown = markdown.replace(/\r\n/g, '\n'); // CRLF files would otherwise miss FM and get a second block
   const m = markdown.match(FM);
   const existing = m ? parse(m[1]) ?? {} : {};
   const body = (m ? markdown.slice(m[0].length) : markdown).replace(/^\n+/, '');

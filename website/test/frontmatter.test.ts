@@ -49,3 +49,10 @@ test('body is preserved after frontmatter', () => {
   const out = applyFrontmatter('# T\n\nbody --- text\n', deriveMeta('dsa/t.md', '# T\n'));
   expect(out.endsWith('\n# T\n\nbody --- text\n')).toBe(true);
 });
+
+test('reads frontmatter from CRLF files instead of stacking a second block', () => {
+  const src = '---\r\nid: custom\r\nslug: /x\r\n---\r\n# T\r\nbody\r\n';
+  const out = applyFrontmatter(src, deriveMeta('dsa/t.md', src));
+  expect(parseFrontmatter(out)).toMatchObject({ id: 'custom', slug: '/x' });
+  expect(out.match(/^---$/gm)).toHaveLength(2);
+});

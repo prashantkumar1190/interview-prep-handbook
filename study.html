@@ -2209,7 +2209,7 @@ async function openItem(id, path) {
   try {
     const res = await fetch(path);
     if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
-    const text = await res.text();
+    const text = (await res.text()).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''); // hide frontmatter
     const d = done(id);
     // custom mermaid renderer
     const renderer = new marked.Renderer();

@@ -19,6 +19,8 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci
+      - name: Frontmatter is generated and committed
+        run: node scripts/frontmatter.mjs ../content && git diff --exit-code
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint:css
