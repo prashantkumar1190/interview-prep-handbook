@@ -2,7 +2,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
-import remarkMermaidA11y from './plugins/remark-mermaid-a11y/index.mjs';
+import remarkMermaid from './plugins/remark-mermaid/index.mjs';
 import {accessibleTheme} from './plugins/accessiblePrism.mjs';
 
 const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
@@ -38,7 +38,7 @@ const config: Config = {
           path: '../content',
           routeBasePath: 'learn',
           // must run before Docusaurus turns ```mermaid blocks into components
-          beforeDefaultRemarkPlugins: [remarkMermaidA11y],
+          beforeDefaultRemarkPlugins: [remarkMermaid],
           remarkPlugins: [remarkCodeTabs],
           editUrl: ({docPath}) => `${REPO}/edit/main/content/${docPath}`,
         },
@@ -67,7 +67,16 @@ const config: Config = {
       style: 'light',
       copyright: `Code MIT · Content CC BY-SA 4.0 · <a href="${REPO}">Contribute on GitHub</a>`,
     },
-    mermaid: {theme: {light: 'neutral', dark: 'dark'}, options: {securityLevel: 'strict'}},
+    mermaid: {
+      theme: {light: 'neutral', dark: 'dark'},
+      options: {
+        securityLevel: 'strict',
+        // match the page font and keep labels compact instead of Mermaid's 16px trebuchet default
+        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        themeVariables: {fontSize: '14px'},
+        flowchart: {wrappingWidth: 320},
+      },
+    },
     prism: {
       // token colors raised to WCAG AA against each theme's background
       theme: accessibleTheme(prismThemes.github),
