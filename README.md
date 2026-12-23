@@ -21,8 +21,8 @@ Progress stays in your browser; nothing is sent anywhere. Export it from Progres
 
 | Track | What's inside |
 |---|---|
-| [System Design](content/system-design/README.md) | Fundamentals, storage, caching, messaging, distributed systems, observability, 24 case studies |
 | [DSA](content/dsa/README.md) | Data structures, core patterns, dynamic programming, problem sets, low-level design, concurrency |
+| [System Design](content/system-design/README.md) | Fundamentals, storage, caching, messaging, distributed systems, observability, 24 case studies |
 | [AI Engineering](content/ai-engineering/README.md) | RAG, agents, evals, guardrails, provider abstraction, serving, LLMs vs SLMs, enterprise AI |
 | [Senior & Staff](content/senior-staff/README.md) | Technical leadership, reliability, security, performance, API design |
 | [Behavioral](content/behavioral/README.md) | Story bank, leadership principles, career narrative, technical presentations |

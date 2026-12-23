@@ -30,5 +30,5 @@ test('full review session works offline', async ({page, context, request}) => {
 
   const manifest = await (await request.get('manifest.json')).json();
   expect(manifest.start_url).toBe('/interview-prep-handbook/today/');
-  for (const icon of manifest.icons) expect((await request.get(new URL(icon.src, 'http://127.0.0.1:3300').href)).status()).toBe(200);
+  for (const icon of manifest.icons) expect((await request.get(new URL(icon.src, page.url()).href)).status()).toBe(200);
 });

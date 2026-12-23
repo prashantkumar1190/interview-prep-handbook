@@ -1,6 +1,6 @@
-import { test, expect } from 'vitest';
+import { describe, it, test, expect } from 'vitest';
 import { parse } from 'yaml';
-import { deriveMeta, applyFrontmatter } from '../scripts/frontmatter.mjs';
+import { deriveMeta, applyFrontmatter, categoryLabel } from '../scripts/frontmatter.mjs';
 
 const parseFrontmatter = (md: string) => parse(md.match(/^---\n([\s\S]*?)\n---\n/)![1]);
 
@@ -55,4 +55,18 @@ test('reads frontmatter from CRLF files instead of stacking a second block', () 
   const out = applyFrontmatter(src, deriveMeta('dsa/t.md', src));
   expect(parseFrontmatter(out)).toMatchObject({ id: 'custom', slug: '/x' });
   expect(out.match(/^---$/gm)).toHaveLength(2);
+});
+
+describe('categoryLabel', () => {
+  it('uses the folder README title without the "Module NN —" prefix or a subtitle', () => {
+    expect(categoryLabel('05-apis-services', 'Module 05 — APIs & Services')).toBe('APIs & Services');
+    expect(categoryLabel('02-rag', 'Module 02 — RAG (Retrieval-Augmented Generation)')).toBe('RAG');
+    expect(categoryLabel('ccdv-f', 'CCDV-F — Claude Certified Developer: Foundations')).toBe('CCDV-F');
+    expect(categoryLabel('08-case-studies', 'System Design Case Studies', 'System Design')).toBe('Case Studies');
+  });
+  it('falls back to the folder name, keeping acronyms and small words', () => {
+    expect(categoryLabel('12-ai-for-small-business')).toBe('AI for Small Business');
+    expect(categoryLabel('08-llms-vs-slms')).toBe('LLMs vs SLMs');
+    expect(categoryLabel('08-low-level-design')).toBe('Low Level Design');
+  });
 });
