@@ -1,0 +1,8 @@
+[
+  { "lang": "python", "label": "Python" },
+  { "lang": "java", "label": "Java" },
+  { "lang": "ts", "label": "TypeScript" },
+  { "lang": "js", "label": "JavaScript" },
+  { "lang": "cpp", "label": "C++" },
+  { "lang": "go", "label": "Go" }
+]

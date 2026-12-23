@@ -1,6 +1,7 @@
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
 
 const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
 
@@ -34,6 +35,7 @@ const config: Config = {
         docs: {
           path: '../content',
           routeBasePath: 'learn',
+          remarkPlugins: [remarkCodeTabs],
           editUrl: ({docPath}) => `${REPO}/edit/main/content/${docPath}`,
         },
         blog: false,

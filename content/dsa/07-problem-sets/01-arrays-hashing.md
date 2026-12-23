@@ -44,6 +44,15 @@ public int[] twoSum(int[] nums, int target) {
     return new int[]{};
 }
 ```
+```python
+def two_sum(nums: list[int], target: int) -> list[int]:
+    seen: dict[int, int] = {}
+    for i, n in enumerate(nums):
+        if target - n in seen:
+            return [seen[target - n], i]
+        seen[n] = i
+    return []
+```
 
 **Why it works:** When we reach `nums[i]`, if `target - nums[i]` is in `seen`, we have our pair. Store index because the problem wants indices.
 
