@@ -1,10 +1,15 @@
 import React, {useState} from 'react';
+import {useDoc} from '@docusaurus/plugin-content-docs/client';
+import {usePatternGate} from '../../data/usePatternGate';
 import styles from './styles.module.css';
 
 /** Progressive hints: one more per click, announced politely. `items` is build-sanitized HTML (JSON array). */
 export default function Hints({items}: {items: string}) {
   const hints: string[] = JSON.parse(items);
   const [shown, setShown] = useState(0);
+  const {id, patterns} = useDoc().frontMatter as {id?: string; patterns?: string[]};
+  const gate = usePatternGate(id ?? '', patterns ?? []);
+  if (gate.state === 'locked') return <p>Guess the pattern to unlock hints</p>;
   return (
     <div>
       <div aria-live="polite">
@@ -16,7 +21,7 @@ export default function Hints({items}: {items: string}) {
         ))}
       </div>
       {shown < hints.length && (
-        <button type="button" className={styles.button} onClick={() => setShown(shown + 1)}>
+        <button type="button" className={styles.button} disabled={gate.state === 'loading'} onClick={() => setShown(shown + 1)}>
           Show hint {shown + 1} of {hints.length}
         </button>
       )}

@@ -1,0 +1,93 @@
+.page {
+  max-width: 56rem;
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+
+.toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0 0 var(--space-3);
+  color: var(--c-text-muted);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+}
+
+.filters select,
+.filters input {
+  min-height: 44px;
+}
+
+.difficulty {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pill {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* state is the fill plus a heavier border and weight, never colour alone */
+.pill[aria-pressed="true"] {
+  border: 2px solid var(--c-accent);
+  font-weight: 700;
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.title {
+  display: inline-flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.tags {
+  color: var(--c-text-muted);
+}

@@ -97,6 +97,7 @@ const config: Config = {
       items: [
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
         {to: '/today', label: 'Today', position: 'left'},
+        {to: '/practice', label: 'Practice', position: 'left'},
         {to: '/progress', label: 'Progress', position: 'left'},
         {href: REPO, label: 'GitHub', position: 'right'},
       ],

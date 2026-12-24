@@ -30,7 +30,7 @@ function Practice({moduleId, props}: {moduleId: string; props: Props}) {
 export default function ContentWrapper(props: Props): ReactNode {
   const {frontMatter} = useDoc();
   const {id, difficulty, patterns} = frontMatter as {id?: unknown; difficulty?: string; patterns?: string[]};
-  if (difficulty) return <><ProblemHeader difficulty={difficulty} patterns={patterns ?? []} /><Content {...props} /></>;
+  if (difficulty) return <><ProblemHeader id={typeof id === 'string' ? id : ''} difficulty={difficulty} patterns={patterns ?? []} /><Content {...props} /></>;
   if (typeof id !== 'string') return <Content {...props} />;
   return <Practice moduleId={id} props={props} />;
 }

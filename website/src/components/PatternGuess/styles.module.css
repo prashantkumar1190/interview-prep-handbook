@@ -1,0 +1,12 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.form select,
+.form button {
+  min-height: 44px;
+}
