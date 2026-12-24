@@ -37,8 +37,8 @@ async function load(baseUrl: string): Promise<Data> {
       empty: inTrack.filter((m) => !ids.has(m.id)).length,
     };
   });
-  const recs = await store.allProblems();
   const primary = new Map(manifest.problems.map((p) => [p.id, p.patterns[0]]));
+  const recs = (await store.allProblems()).filter((r) => primary.has(r.id)); // ignore ids no longer in the handbook
   const byPattern = new Map<string, {right: number; total: number}>();
   for (const rec of recs) {
     const pat = primary.get(rec.id);

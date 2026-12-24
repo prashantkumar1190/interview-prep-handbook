@@ -119,3 +119,15 @@ test('problems section: solved count, due, guess accuracy by pattern, and export
   expect(JSON.parse(readFileSync(file, 'utf8')).problems.map((p: {id: string}) => p.id).sort())
     .toEqual(['contains-duplicate', 'longest-consecutive-sequence', 'two-sum', 'valid-anagram']);
 });
+
+test('problems no longer in the handbook are not counted', async ({page}) => {
+  await page.goto('progress/');
+  const section = page.getByRole('region', {name: 'Problems'});
+  await expect(section).toContainText('0 of 140 solved');
+  await seedProblems(page, [
+    {id: 'two-sum', status: 'solved', ladderStep: 1, nextResolveAt: Date.now() - 1e3},
+    {id: 'removed-problem', status: 'solved', ladderStep: 1, nextResolveAt: Date.now() - 1e3},
+  ]);
+  await page.reload();
+  await expect(section).toContainText('1 of 140 solved · 1 due');
+});
