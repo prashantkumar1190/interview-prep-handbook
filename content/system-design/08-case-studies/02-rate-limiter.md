@@ -426,3 +426,77 @@ PostgreSQL (rules config):
 - **"Make rate limiting as fast as possible"** → Move check to edge/CDN layer (Cloudflare Workers); sub-millisecond; global Redis cluster with regional replicas
 - **"Support adaptive rate limiting"** → Dynamically tighten limits based on backend service health (error rate, latency); implement via circuit breaker pattern
 
+## Timed practice
+
+Design a rate limiter that throttles API requests. It should support multiple algorithms and work in a distributed environment.
+
+### Requirements (5 min)
+
+What granularity? Per user? Per IP? Per endpoint? Hard vs soft limits?
+
+- [ ] Limit at user level, IP level, or API key level — clarify which
+- [ ] Hard limit (drop) vs soft limit (delay) — default hard
+- [ ] Algorithms: Token Bucket (burst) vs Sliding Window (accurate)
+- [ ] Distributed: rules must be consistent across app server cluster
+- [ ] Return HTTP 429 on exceed with Retry-After header; add < 5ms latency to hot path
+
+### Estimation (3 min)
+
+Focus on Redis ops per request and counter memory footprint.
+
+- [ ] 1 Redis GET + 1 SET per request at minimum
+- [ ] Redis: single-digit ms latency, 100K+ ops/sec per node
+- [ ] Counter memory: 1 int64 × N active keys — tiny even at 10M active users
+- [ ] Rules config: small (KB), load from DB on start, cache in memory with TTL refresh
+- [ ] No heavy storage — counters are ephemeral; timestamps only for sliding log
+
+### API Design (4 min)
+
+The rate limiter is middleware — not a client-facing API. Focus on response contract and config API.
+
+- [ ] Middleware: intercepts every request before handler; returns 429 or passes through
+- [ ] Response headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset
+- [ ] 429 body: {error: "rate_limit_exceeded", retryAfter: <secs>}
+- [ ] Rules config API: GET/PUT /rules/{userId} for ops to adjust limits
+- [ ] Rules format: {limit: 100, windowSec: 60, algorithm: "sliding_window"}
+
+### Data Model (5 min)
+
+Sketch Redis data structures for each algorithm.
+
+- [ ] Token Bucket: Redis hash {tokens, lastRefill} per user; atomic update with Lua
+- [ ] Fixed Window: INCR key="user:{id}:{window_start}", EXPIRE to window end
+- [ ] Sliding Window Log: ZADD key score=timestamp, ZCOUNT to count in range
+- [ ] Sliding Window Counter: two adjacent fixed-window counters + interpolation
+- [ ] Rules storage: rules DB (Postgres) → pulled at startup, cached in memory, TTL 60s
+
+### High-Level Design (10 min)
+
+Middleware layer, Redis for shared state, rules fetched from config service.
+
+- [ ] Rate limiter middleware: deployed on each app server or as sidecar/API gateway plugin
+- [ ] Redis cluster for shared counters — shard by user_id
+- [ ] Lua script for atomic check-and-increment (single roundtrip, no race)
+- [ ] Rules service: PostgreSQL source → app-local in-memory cache with periodic refresh
+- [ ] Fallback: if Redis is down, fail open (allow) or closed (deny) — explicit policy
+
+### Deep Dive (13 min)
+
+Race conditions, Lua scripts, algorithm internals, cluster mode, failure.
+
+- [ ] Race condition: Lua script on Redis (EVAL) atomically reads and writes in single op
+- [ ] Sliding window math: count = prev_window_count × (1 - elapsed/window) + curr_count
+- [ ] Redis WATCH/MULTI/EXEC alternative — but Lua is simpler and lower-latency
+- [ ] Redis cluster sharding: hash slot on user_id; cross-slot ops impossible (use hash tags)
+- [ ] Multi-tier limits: per-second + per-minute + per-day — middleware checks all
+- [ ] Leaky Bucket for outbound rate limiting: smooths bursts at cost of variable latency
+
+### Bottlenecks & Trade-offs (5 min)
+
+Name the trade-off and your choice.
+
+- [ ] Fail open vs fail closed: fail open for external API (UX); fail closed for financial ops
+- [ ] Accuracy vs performance: Sliding Window Log = exact but memory-heavy; Counter = approximate but fast
+- [ ] Centralized vs distributed: single Redis = consistent but SPOF; cluster = HA at ops cost
+- [ ] Algorithm choice: Token Bucket for burst-tolerant APIs; Sliding Window for exact SLAs
+- [ ] Hard vs soft: hard limit is simpler; soft (queue + delay) adds complexity for marginal UX gain

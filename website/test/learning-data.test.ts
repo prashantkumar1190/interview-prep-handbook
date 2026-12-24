@@ -129,3 +129,20 @@ test('migrated problems', () => {
   const sum = (k: 'cards' | 'quizzes') => manifest.modules.reduce((n, m) => n + m[k], 0);
   expect([sum('cards'), sum('quizzes')]).toEqual([72, 73]);
 });
+
+test('timed practice', () => {
+  const dir = path.resolve(__dirname, '../../content/system-design/08-case-studies');
+  const sections: [string, number][] = [['Requirements', 5], ['Estimation', 3], ['API Design', 4], ['Data Model', 5], ['High-Level Design', 10], ['Deep Dive', 13], ['Bottlenecks & Trade-offs', 5]];
+  for (const f of ['01-url-shortener', '02-rate-limiter', '05-chat-system', '12-video-streaming', '17-payment-system']) {
+    const s = fs.readFileSync(path.join(dir, `${f}.md`), 'utf8');
+    const i = s.indexOf('\n## Timed practice\n');
+    expect(i, f).toBeGreaterThan(-1);
+    const body = s.slice(i + '\n## Timed practice\n'.length).split(/\n## /)[0];
+    expect(body, f).toMatch(/^\n\S[^\n]*\n\n### /); // prompt first
+    const parts = body.split(/\n### /).slice(1);
+    expect(parts.map((p) => p.split('\n')[0]), f).toEqual(sections.map(([n, m]) => `${n} (${m} min)`));
+    for (const p of parts) {
+      expect(p, f).toMatch(/^[^\n]+\n\n\S[^\n]*\n\n- \[ \] \S/); // hint paragraph, then checklist
+    }
+  }
+});

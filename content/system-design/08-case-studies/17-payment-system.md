@@ -281,3 +281,79 @@ WHERE account_id = 'acct_alice' AND currency = 'USD';
 SELECT SUM(amount) FROM ledger_entries WHERE currency = 'USD';
 -- Must always equal 0 (zero-sum: every debit has a matching credit)
 ```
+
+## Timed practice
+
+Design a payment processing system. Handle pay-ins (charge customers) and pay-outs (send money to sellers).
+
+### Requirements (5 min)
+
+Correctness and idempotency over speed. ACID is non-negotiable. Clarify scope upfront.
+
+- [ ] Pay-in: customer charges via card, wallet, or saved payment method
+- [ ] Pay-out: transfer to merchant bank account (T+1 or T+2 settlement)
+- [ ] Idempotency: exactly-once despite network retries or client failures
+- [ ] Reconciliation: nightly ledger match with PSP and bank statements
+- [ ] Compliance: PCI-DSS — no raw card numbers stored; tokenize at collection point
+
+### Estimation (3 min)
+
+Payment volume is modest vs. typical systems — correctness matters more than throughput.
+
+- [ ] 1M transactions/day ≈ 12/sec average, 50/sec peak (much lower than messaging systems)
+- [ ] Each transaction ~1 KB of event data → 1 GB/day — tiny
+- [ ] Ledger rows: 2 rows per transaction (double-entry) → 2M rows/day → 60M/month
+- [ ] PSP webhook: 1M callbacks/day at < 100 KB each
+- [ ] No high-throughput caching needed; correctness over speed — serialize where needed
+
+### API Design (4 min)
+
+Idempotency key in header is the most important design decision. Explain it in the interview.
+
+- [ ] POST /v1/charges  header: Idempotency-Key: {uuid}  body: {amount, currency, paymentMethodId, orderId}
+- [ ] Response: {chargeId, status:enum(pending|succeeded|failed), pspReference}
+- [ ] POST /v1/payouts  {merchantId, amount, bankAccountId}  — same idempotency pattern
+- [ ] GET /v1/charges/{chargeId} — poll status (or rely on webhook)
+- [ ] Webhook endpoint: POST /v1/webhooks/psp — HMAC-signed callbacks from PSP
+
+### Data Model (5 min)
+
+Double-entry ledger is the core. Sketch the tables.
+
+- [ ] payments: (paymentId PK, idempotencyKey UNIQUE, orderId, userId, amountCents, currency, status, pspRef, createdAt)
+- [ ] ledger_entries: (entryId, paymentId FK, accountId, debitCredit:enum, amountCents, createdAt) — append-only
+- [ ] accounts: (accountId, type:enum(user|merchant|escrow|fee), balance — derived, never stored directly)
+- [ ] Balance = SUM of ledger entries for account — never update, always append
+- [ ] audit_log: (eventId, actor, action, entityId, before, after, timestamp) — immutable
+
+### High-Level Design (10 min)
+
+Draw: client → payment service → PSP → webhook handler → ledger. Each component's SLA.
+
+- [ ] Payment service: validate, check idempotency table, call PSP, record result — 3-step atomic-ish
+- [ ] PSP abstraction: one adapter per payment service provider — swap PSP without touching business logic
+- [ ] Async PSP call: send charge request, return pending, listen for webhook to get final status
+- [ ] Kafka: payment.charged event → fulfillment, analytics, notification services
+- [ ] Ledger service: append-only Postgres with serializable isolation for double-entry integrity
+- [ ] Wallet service: Redis in-memory balance cache (read-fast) + Postgres ledger as truth
+
+### Deep Dive (13 min)
+
+The hard part: network failures during PSP call, exactly-once, and reconciliation.
+
+- [ ] Exactly-once PSP charge: check idempotency table first; if exists return cached result; else call PSP
+- [ ] Webhook processing: HMAC-verify signature → upsert payment status → publish Kafka event
+- [ ] Partial failure (payment success, DB write fails): retry → idempotency key returns same PSP result, re-writes OK
+- [ ] Saga for distributed tx: payment → inventory hold → fulfillment; compensate with refund on failure
+- [ ] Circuit breaker on PSP calls: fail fast after threshold → queue charges for retry when PSP recovers
+- [ ] Reconciliation: nightly pull PSP settlement CSV → compare with ledger; alert on amount/count mismatch
+
+### Bottlenecks & Trade-offs (5 min)
+
+Payments have unusual trade-offs — correctness always wins over availability.
+
+- [ ] Sync vs async PSP: sync = simpler but PSP timeout blocks thread; async = better UX but more state machine complexity
+- [ ] Strong vs eventual consistency: strong required for balance and double-entry; eventual fine for analytics
+- [ ] Idempotency key scope: per payment vs per retry — per payment is safer for exact-once guarantees
+- [ ] Monolith vs microservices: start monolith (correctness first); split when compliance scoping demands it
+- [ ] SQL vs NoSQL: SQL wins unconditionally for payments — ACID transactions, complex joins for reconciliation, auditability

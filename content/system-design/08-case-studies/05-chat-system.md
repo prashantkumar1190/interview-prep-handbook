@@ -446,3 +446,79 @@ CREATE TABLE receipts (
 - **"Add voice/video calls"** → WebRTC for peer-to-peer media streams; signaling server (chat backend) for SDP exchange; TURN server for NAT traversal; call metadata stored separately from messages
 - **"Scale to WhatsApp (2B users)"** → Shard WebSocket servers by user geography; regional Cassandra clusters with cross-region replication; local message delivery stays in region; cross-region messages route through global Kafka
 
+## Timed practice
+
+Design a real-time chat system. Support 1-on-1 and group messaging.
+
+### Requirements (5 min)
+
+Distinguish 1:1 vs group, online presence, message history, media. What's out of scope?
+
+- [ ] 1-on-1 messaging and group chat (clarify max group size — 500 members?)
+- [ ] Online presence indicator (online/offline/last seen)
+- [ ] Message history / persistence — how long?
+- [ ] Read receipts (sent / delivered / read)
+- [ ] Push notifications for offline users
+- [ ] Media: text + images; no real-time video/calls for now
+
+### Estimation (3 min)
+
+Connection count is the unique challenge here. Focus on WebSocket scale + message volume.
+
+- [ ] 50M DAU, each sends 40 messages/day → 2B messages/day ≈ 23K msg/sec
+- [ ] Avg message: 100 bytes → 200 GB/day storage
+- [ ] Peak 2× average → 46K msg/sec needs ~100 chat server nodes
+- [ ] WebSocket connections: 50M concurrent long-lived connections (key constraint)
+- [ ] Presence heartbeat: 50M users × 1 pulse/5s = 10M events/sec — dedicate a service
+
+### API Design (4 min)
+
+WebSocket for real-time; REST for history/setup.
+
+- [ ] WS connect: ws://chat-server/{userId} with JWT auth token in header
+- [ ] WS frame: {type:"message", to:userId/groupId, body, clientMsgId, timestamp}
+- [ ] WS ack: {type:"ack", clientMsgId, serverId} — proves delivery to server
+- [ ] REST GET /messages?roomId={id}&before={msgId}&limit=50 — paginated history
+- [ ] REST POST /rooms — create group; PATCH /rooms/{id}/members — add/remove
+
+### Data Model (5 min)
+
+Messages need fast append by room + sequential read; presence is ephemeral.
+
+- [ ] messages table: (msgId BIGINT, roomId, senderId, body, type, createdAt, deletedAt)
+- [ ] Partition key = roomId for Cassandra/HBase; clustering key = msgId DESC for sorted reads
+- [ ] rooms: (roomId, type:1v1|group, name, createdAt)
+- [ ] room_members: (roomId, userId, joinedAt, lastReadMsgId)
+- [ ] Presence: Redis hash user:{id} → {status, lastSeen}; TTL = 10s; heartbeat refreshes
+
+### High-Level Design (10 min)
+
+Draw: client → WebSocket server → Kafka → delivery + storage. Each component's job.
+
+- [ ] Chat gateway: WebSocket servers; each holds map of userId → socket connection
+- [ ] Service discovery: Zookeeper maps userId → which gateway server they're on
+- [ ] Send path: gateway → Kafka topic → consumer fans out to recipients's gateways
+- [ ] Storage consumer: Kafka → write to Cassandra (messages) + update last_read
+- [ ] Offline: gateway checks presence; if offline → push notification service (APNs/FCM)
+- [ ] Sync on reconnect: client sends lastMsgId → server streams missed messages
+
+### Deep Dive (13 min)
+
+Pick: message ordering + exactly-once delivery, group fan-out, E2E encryption.
+
+- [ ] Message ordering: Snowflake ID (monotonic per server) + logical clock per room
+- [ ] Exactly-once delivery: clientMsgId as idempotency key; dedup at consumer level
+- [ ] Group fan-out: for small groups (<100) fan-out on write (push to each gateway); large groups fan-out on read
+- [ ] Media: S3 presigned URL upload → deliver URL in message body; thumbnail generated async
+- [ ] Read receipts: "delivered" = gateway ack; "read" = client event back via WS
+- [ ] E2E encryption (Signal protocol): key exchange at session start; server stores ciphertext only
+
+### Bottlenecks & Trade-offs (5 min)
+
+Name each trade-off and your reasoning.
+
+- [ ] Fan-out on write vs read: write = low read latency but expensive for large groups (1M-member channel → different arch)
+- [ ] Push vs pull for offline: push (APNs) for mobile battery; pull on reconnect for history accuracy
+- [ ] WS vs long-polling: WS wins on latency; long-polling fallback for restrictive proxies
+- [ ] Availability vs consistency: AP for messages — eventual is fine; CP for presence — stale online status is OK
+- [ ] Storage: Cassandra (write-optimized, LSM tree) vs Postgres (ACID, harder to shard) — Cassandra for message volume
