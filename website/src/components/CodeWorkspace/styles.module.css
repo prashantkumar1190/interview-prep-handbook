@@ -52,8 +52,7 @@
 }
 
 .editor :global(.cm-editor) {
-  min-height: 240px;
-  max-height: 60vh;
+  min-height: 240px; /* no max-height: a capped editor becomes a scroll region axe flags as having no tabbable content */
 }
 
 .output {
