@@ -5,6 +5,7 @@ import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
 import remarkMermaid from './plugins/remark-mermaid/index.mjs';
 import {accessibleTheme} from './plugins/accessiblePrism.mjs';
 import learningData from './plugins/learning-data';
+import csp from './plugins/csp'; // listed before the PWA plugin so its precache sees the final HTML
 import remarkCards from './plugins/remark-cards';
 import remarkProblem from './plugins/remark-problem';
 
@@ -66,6 +67,7 @@ const config: Config = {
 
   plugins: [
     learningData,
+    csp,
     [
       '@docusaurus/plugin-pwa',
       {
