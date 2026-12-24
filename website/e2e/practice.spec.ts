@@ -1,5 +1,7 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import fs from 'node:fs';
+import path from 'node:path';
 import PATTERNS from '../scripts/patterns.json';
 
 const count = async (page: Page) => Number(/Showing (\d+) of 140/.exec(await page.getByTestId('practice-count').innerText())![1]);
@@ -93,6 +95,45 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
 test('the server HTML of a problem page has no pattern label', async ({request, baseURL}) => {
   const html = await (await request.get(`${baseURL}learn/dsa/problems/two-sum/`)).text();
   for (const p of PATTERNS) { expect(html, p.label).not.toContain(p.label); expect(html, p.label).not.toContain(p.label.replace('&', '&amp;')); }
+});
+
+test('hidden mode also locks approach and solution', async ({page}) => {
+  await page.goto('practice/');
+  await page.getByLabel('Hide patterns').check();
+  await saved(page, true);
+  await page.goto('learn/dsa/problems/combination-sum/');
+  await expect(page.getByText('Guess the pattern to unlock approach and solution')).toBeVisible();
+  await expect(page.locator('article details')).toHaveCount(0);
+  const text = await page.evaluate(() => {
+    const c = document.body.cloneNode(true) as HTMLElement;
+    c.querySelectorAll('select').forEach((a) => a.remove());
+    return c.textContent ?? '';
+  });
+  expect(text).not.toContain('Backtracking');
+  await page.getByLabel('Which pattern fits?').selectOption({label: 'Backtracking'});
+  await page.getByRole('button', {name: 'Check'}).click();
+  await page.getByText('Show approach and solution').click();
+  await expect(page.locator('article details[open]')).toHaveCount(1);
+});
+
+test('built problem pages keep pattern labels out of title, header and TOC', async () => {
+  const dir = path.resolve('build/learn/dsa/problems');
+  const labels = PATTERNS.map((p) => p.label);
+  let checked = 0;
+  for (const d of fs.readdirSync(dir)) {
+    const f = path.join(dir, d, 'index.html');
+    if (!fs.existsSync(f)) continue;
+    const html = fs.readFileSync(f, 'utf8').replace(/&amp;/g, '&');
+    if (!html.includes('data-testid=problem-header')) continue;
+    checked++;
+    const parts = [/<title>.*?<\/title>/s, /data-testid=problem-header.*?<\/div>/s, /<ul class="?table-of-contents.*?<\/ul>\s*<\/div>/s]
+      .map((re) => re.exec(html)?.[0] ?? '');
+    // the page title and TOC are compared with the problem's own title removed (titles may name a pattern)
+    const title = /<h1[^>]*>(.*?)<\/h1>/s.exec(html)?.[1] ?? '';
+    const scan = parts.join(' ').split(title).join('');
+    for (const l of labels) if (!title.includes(l)) expect(scan, `${d}: ${l}`).not.toContain(l);
+  }
+  expect(checked).toBe(140);
 });
 
 test('a correct guess says so; the setting persists across reload', async ({page}) => {
