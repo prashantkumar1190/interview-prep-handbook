@@ -13,7 +13,8 @@ export interface ReviewLog {
 }
 import type {Lang} from '../content-types/types';
 
-export interface ProblemAttempt { ts: number; outcome: 'solved' | 'failed'; lang: Lang }
+/** `code` is the editor text when the attempt was recorded (the "previous solution"). */
+export interface ProblemAttempt { ts: number; outcome: 'solved' | 'failed'; lang: Lang; code?: string }
 export interface PatternGuessLog { ts: number; guess: string; correct: boolean }
 export interface ProblemRecord {
   id: string; status: 'attempted' | 'solved' | 'mastered'; ladderStep: 0 | 1 | 2 | 3;

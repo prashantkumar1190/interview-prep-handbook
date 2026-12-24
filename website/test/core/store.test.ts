@@ -179,3 +179,14 @@ test('settings without patternHidden read as false', async () => {
   expect((await s.getSettings()).patternHidden).toBe(false);
   expect((await s.exportAll('x')).settings?.patternHidden).toBe(false);
 });
+
+test('an attempt keeps the code that was solved', async () => {
+  const s = await fresh();
+  const rec = prob({attempts: [{ts: 5, outcome: 'solved', lang: 'java', code: 'class A {}'}, {ts: 6, outcome: 'failed', lang: 'java'}]});
+  await s.putProblem(rec);
+  expect(await s.getProblem('two-sum')).toEqual(rec);
+  const out = await s.exportAll('v');
+  const t = await fresh();
+  expect(await t.importMerge(JSON.parse(JSON.stringify(out)))).toMatchObject({ok: true});
+  expect((await t.getProblem('two-sum'))!.attempts[0].code).toBe('class A {}');
+});

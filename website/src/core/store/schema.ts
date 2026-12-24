@@ -25,7 +25,7 @@ export const ExportFileSchema = z.object({
   problems: z.array(z.object({
     id: z.string().min(1), status: z.enum(['attempted', 'solved', 'mastered']),
     ladderStep: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]), nextResolveAt: z.number().optional(),
-    attempts: z.array(z.object({ts: z.number(), outcome: z.enum(['solved', 'failed']), lang})),
+    attempts: z.array(z.object({ts: z.number(), outcome: z.enum(['solved', 'failed']), lang, code: z.string().optional()})),
     code: z.partialRecord(lang, z.string()),
     patternGuesses: z.array(z.object({ts: z.number(), guess: z.string(), correct: z.boolean()})), updatedAt: z.number(),
   })).default([]),
