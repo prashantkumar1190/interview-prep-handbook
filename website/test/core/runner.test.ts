@@ -90,6 +90,46 @@ test("the caller's abort rejects as AbortError, not RunnerError", async () => {
   expect(e.name).toBe('AbortError');
 });
 
+test('a malformed or non-object body is a RunnerError', async () => {
+  for (const body of ['<html>', 'null']) {
+    mockFetch(async () => new Response(body, {status: 200}));
+    const e = await wandbox.run({lang: 'js', code: ''}).catch((x) => x);
+    expect(e).toBeInstanceOf(RunnerError);
+    expect(e.message).toBe('The code runner (wandbox.org) returned an error. Try again in a moment.');
+  }
+});
+
+// headers arrive at once, the body stalls until aborted
+const stallBody = (_: string, init: RequestInit) =>
+  Promise.resolve({
+    ok: true,
+    json: () =>
+      new Promise((_res, rej) =>
+        init.signal!.addEventListener('abort', () => rej(init.signal!.reason ?? new DOMException('x', 'AbortError'))),
+      ),
+  } as unknown as Response);
+
+test('our timeout during the body read is the 30 s RunnerError', async () => {
+  vi.useFakeTimers();
+  mockFetch(stallBody);
+  const p = wandbox.run({lang: 'js', code: ''}).catch((x) => x);
+  await vi.advanceTimersByTimeAsync(30_000);
+  const e = await p;
+  expect(e).toBeInstanceOf(RunnerError);
+  expect(e.message).toBe('The run took longer than 30 seconds and was stopped.');
+});
+
+test('a user abort during the body read is still an AbortError', async () => {
+  mockFetch(stallBody);
+  const ac = new AbortController();
+  const p = wandbox.run({lang: 'js', code: '', signal: ac.signal}).catch((x) => x);
+  await Promise.resolve();
+  ac.abort();
+  const e = await p;
+  expect(e).not.toBeInstanceOf(RunnerError);
+  expect(e.name).toBe('AbortError');
+});
+
 test('compareExamples ignores whitespace, flags missing lines, ignores extras', () => {
   const ex = [{output: '[[3], [9, 20]]'}, {output: 'true'}, {output: '7'}];
   expect(compareExamples('[[3],[9,20]]\n  true \n\n\n', ex)).toEqual([
