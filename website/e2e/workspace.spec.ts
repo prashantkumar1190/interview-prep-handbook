@@ -168,3 +168,76 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test.describe('fix round 1', () => {
+  test('save messages still show after Solved', async ({page}) => {
+    await open(page);
+    await page.getByRole('button', {name: 'Solved', exact: true}).click();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
+    await typeDraft(page, '// again');
+    await expect(page.getByText('Draft saved')).toBeVisible();
+  });
+
+  test('Solved before the autosave fires keeps the attempt and the starter', async ({page}) => {
+    await open(page);
+    await typeDraft(page, '// quick');
+    await page.getByRole('button', {name: 'Solved', exact: true}).click();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await expect(editor(page)).toContainText('class Solution');
+    const prev = page.locator('details', {hasText: 'Your previous solution'});
+    await prev.getByText('Your previous solution').click();
+    await expect(prev.locator('pre')).toHaveText('// quick');
+    await page.getByRole('button', {name: 'Solved', exact: true}).click();
+    await expect(page.getByText('Solved — re-solve in 7 days')).toBeVisible(); // the first attempt's ladder step survived
+  });
+
+  test('switching language keeps each language\'s draft', async ({page}) => {
+    await page.route('**/data/problems/two-sum.json', async (route) => {
+      const j = await (await route.fetch()).json();
+      j.starters.python = '# py starter';
+      await route.fulfill({json: j});
+    });
+    await open(page); // two starters: Python is listed first, so it is the default
+    await typeDraft(page, '# p');
+    await page.getByLabel('Language').selectOption('java');
+    await expect(editor(page)).toContainText('class Solution');
+    await typeDraft(page, '// j');
+    await page.getByLabel('Language').selectOption('python');
+    await expect(editor(page)).toHaveText('# p');
+    await page.getByLabel('Language').selectOption('java');
+    await expect(editor(page)).toHaveText('// j');
+    await page.reload(); // Java is now the reader's language
+    await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded();
+    await expect(editor(page)).toHaveText('// j');
+    await page.getByLabel('Language').selectOption('python');
+    await expect(editor(page)).toHaveText('# p');
+  });
+
+  test('leaving within a second still saves the draft', async ({page}) => {
+    await open(page);
+    await typeDraft(page, '// leaving');
+    await page.locator('.navbar__brand').click(); // client-side navigation unmounts the workspace
+    await expect(page).not.toHaveURL(/two-sum/);
+    await page.goBack();
+    await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded();
+    await expect(editor(page)).toHaveText('// leaving');
+  });
+
+  test('a second tab typing does not wipe the first tab\'s attempt', async ({page, context}) => {
+    await open(page);
+    const b = await context.newPage();
+    await open(b);
+    await typeDraft(page, '// from A');
+    await page.getByRole('button', {name: 'Solved', exact: true}).click();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
+    await typeDraft(b, '// from B');
+    await expect(b.getByText('Draft saved')).toBeVisible();
+    await page.reload();
+    await expect(editor(page)).toHaveText('// from B');
+    const prev = page.locator('details', {hasText: 'Your previous solution'});
+    await prev.getByText('Your previous solution').click();
+    await expect(prev.locator('pre')).toHaveText('// from A');
+  });
+});

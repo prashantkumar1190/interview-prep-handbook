@@ -40,7 +40,9 @@ function useOnline() {
 export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   const {editUrl} = useDoc().metadata;
-  const [preferred, prefSlot] = useStorageSlot('docusaurus.tab.lang');
+  const [stored, prefSlot] = useStorageSlot('docusaurus.tab.lang');
+  const [picked, setPicked] = useState<string | null>(null); // the slot is not reactive; this is the live choice
+  const preferred = picked ?? stored;
   const [data, setData] = useState<ProblemData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [record, setRecord] = useState<ProblemRecord | undefined>();
@@ -58,6 +60,13 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const pending = useRef<{lang: Lang; text: string} | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const abort = useRef<AbortController | null>(null);
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  // One write at a time: each reads the record fresh inside its turn, so none can write back a stale copy.
+  const serial = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
+    const run = chain.current.then(job, job);
+    chain.current = run.catch(() => undefined);
+    return run;
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -75,7 +84,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const starter = (lang && data?.starters[lang]) || '';
 
   // Read fresh before each write so other fields (attempts, ladder) are never clobbered.
-  const saveDraft = useCallback(async (l: Lang, text: string, starterText: string) => {
+  const saveDraft = useCallback((l: Lang, text: string, starterText: string) => serial(async () => {
     try {
       const store = await getStore();
       const rec = (await store.getProblem(id)) ?? blankRecord(id);
@@ -86,7 +95,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     } catch {
       setSaveMsg("Couldn't save your draft in this browser. Copy your code somewhere safe.");
     }
-  }, [id]);
+  }), [id, serial]);
 
   const flush = useCallback(() => {
     clearTimeout(timer.current);
@@ -104,6 +113,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     drafts.current[lang] = text;
     pending.current = {lang, text};
     setSaveMsg('');
+    setOutcome('');
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, DRAFT_DELAY_MS);
   };
@@ -132,21 +142,23 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     const code = text();
     clearTimeout(timer.current);
     pending.current = null;
-    try {
-      const store = await getStore();
-      const next = recordOutcome(await store.getProblem(id), id, o, lang, Date.now());
-      const attempts = next.attempts.map((a, i) => (i === next.attempts.length - 1 ? {...a, code} : a));
-      const {[lang]: _gone, ...rest} = next.code;
-      const saved = {...next, attempts, code: rest};
-      await store.putProblem(saved);
-      delete drafts.current[lang];
-      setRecord(saved);
-      setOutcome(outcomeText(saved, o));
-      setSaveMsg('');
-      setEditorKey((k) => k + 1); // a fresh start from the starter
-    } catch {
-      setOutcome("Couldn't save your result in this browser.");
-    }
+    await serial(async () => {
+      try {
+        const store = await getStore();
+        const next = recordOutcome(await store.getProblem(id), id, o, lang, Date.now());
+        const attempts = next.attempts.map((a, i) => (i === next.attempts.length - 1 ? {...a, code} : a));
+        const {[lang]: _gone, ...rest} = next.code;
+        const saved = {...next, attempts, code: rest};
+        await store.putProblem(saved);
+        delete drafts.current[lang];
+        setRecord(saved);
+        setOutcome(outcomeText(saved, o));
+        setSaveMsg('');
+        setEditorKey((k) => k + 1); // a fresh start from the starter
+      } catch {
+        setOutcome("Couldn't save your result in this browser.");
+      }
+    });
   };
 
   if (loadFailed) return <p role="status">Couldn't load this problem's editor. Reload the page to try again.</p>;
@@ -174,7 +186,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
         {langs.length > 1 ? (
           <label>
             Language{' '}
-            <select value={lang} onChange={(e) => { flush(); prefSlot.set(e.target.value); setEditorKey((k) => k + 1); }}>
+            <select value={lang} onChange={(e) => { flush(); prefSlot.set(e.target.value); setPicked(e.target.value); setEditorKey((k) => k + 1); }}>
               {langs.map((l) => <option key={l.lang} value={l.lang}>{l.label}</option>)}
             </select>
           </label>
@@ -217,7 +229,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
       <div className={styles.toolbar}>
         <button type="button" className="button button--secondary" disabled={!storageOk} onClick={() => void finish('solved')}>Solved</button>
         <button type="button" className="button button--secondary" disabled={!storageOk} onClick={() => void finish('failed')}>Couldn't solve</button>
-        <span role="status">{outcome || saveMsg}</span>
+        <span role="status">{saveMsg || outcome}</span>
       </div>
       {prev && (
         <details className={styles.prev}>
