@@ -51,3 +51,22 @@ export function buildQueue({items, states, openedModules, reviewsToday, settings
 /** After grading: a card due again within 20 minutes (a learning step) comes back this session. */
 export const requeue = (queue: string[], id: string, due: number, now: number): string[] =>
   due <= now + 20 * 60e3 ? [...queue, id] : queue;
+
+/**
+ * Spreads `extras` evenly through `cards` (card order kept). Extra k lands after a seed-chosen card within
+ * its own 1/m slice, so two extras always have a card between them; extras beyond the card count go last.
+ */
+export function interleave<T, U>(cards: T[], extras: U[], seed: number): (T | U)[] {
+  const n = cards.length;
+  const m = Math.min(extras.length, n);
+  const rand = mulberry32(seed);
+  const out: (T | U)[] = [];
+  let at = 0;
+  for (let k = 0; k < m; k++) {
+    const lo = Math.floor((k * n) / m), hi = Math.floor(((k + 1) * n) / m); // slice [lo, hi) is never empty when m <= n
+    const after = lo + 1 + Math.floor(rand() * (hi - lo));
+    out.push(...cards.slice(at, after), extras[k]);
+    at = after;
+  }
+  return [...out, ...cards.slice(at), ...extras.slice(m)];
+}

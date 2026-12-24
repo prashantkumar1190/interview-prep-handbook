@@ -7,12 +7,14 @@ import tracks from '../../scripts/tracks.json';
 import type {PracticeItem} from '../core/content-types/types';
 import {moduleIdOf} from '../core/content-types/types';
 import {quizRating} from '../core/content-types/quiz/review';
-import {buildQueue, requeue, type QueueItemRef} from '../core/srs/queue';
+import {buildQueue, interleave, requeue, type QueueItemRef} from '../core/srs/queue';
 import {gradeCard, newCard, previews, type Rating} from '../core/srs/scheduler';
 import {startOfLocalDay} from '../core/srs/day';
 import type {ProgressStore, Settings, StoredCard} from '../core/store/types';
 import {getStore, StorageUnavailableError} from '../data/store';
 import {loadManifest, loadModule} from '../data/learningData';
+import ResolveCard from '../components/ResolveCard';
+import type {ManifestProblem} from '../core/content-types/problem/types';
 import ReviewCard from '../components/ReviewCard';
 import QuizQuestion from '../components/QuizQuestion';
 import BottomNav from '../components/BottomNav';
@@ -25,14 +27,16 @@ const TRACK_LABEL: Record<string, string> = Object.fromEntries(Object.entries(tr
 interface Session {
   store: ProgressStore; settings: Settings; items: Map<string, PracticeItem & {track: string}>;
   states: Map<string, StoredCard>; queue: string[]; openedAny: boolean;
+  problems: Map<string, ManifestProblem>; cardCount: number;
 }
 type Phase = {kind: 'loading'} | {kind: 'unavailable'} | {kind: 'error'; message: string} | {kind: 'ready'; session: Session};
 
 async function startSession(baseUrl: string): Promise<Session> {
   const store = await getStore();
   const now = Date.now();
-  const [manifest, settings, modules, due, reviewsToday] = await Promise.all([
+  const [manifest, settings, modules, due, reviewsToday, dueRecs] = await Promise.all([
     loadManifest(baseUrl), store.getSettings(), store.allModules(), store.dueCards(now), store.reviewsSince(startOfLocalDay(now)),
+    store.dueProblems(now),
   ]);
   const opened = new Set(modules.filter((m) => m.readAt || m.pretestAt).map((m) => m.id));
   const withItems = new Map(manifest.modules.filter((m) => m.cards + m.quizzes > 0).map((m) => [m.id, m]));
@@ -46,9 +50,15 @@ async function startSession(baseUrl: string): Promise<Session> {
     for (const q of d.quizzes) { items.set(q.id, {...q, track: d.track}); refs.push({id: q.id, moduleId: d.id, track: d.track, kind: 'quiz'}); }
   }
   const states = await store.getCards([...items.keys()]);
-  const queue = buildQueue({items: refs, states, openedModules: opened, reviewsToday, settings, now, seed: startOfLocalDay(now)});
-  return {store, settings, items, states, queue, openedAny: opened.size > 0};
+  const cards = buildQueue({items: refs, states, openedModules: opened, reviewsToday, settings, now, seed: startOfLocalDay(now)});
+  const byId = new Map(manifest.problems.map((p) => [p.id, p]));
+  const problems = new Map(dueRecs.filter((r) => byId.has(r.id)).map((r) => [r.id, byId.get(r.id)!]));
+  // re-solves are not limited by the daily card limits; the day-start seed keeps the order stable within a day
+  const queue = interleave(cards, [...problems.keys()], startOfLocalDay(now));
+  return {store, settings, items, states, queue, openedAny: opened.size > 0, problems, cardCount: cards.length};
 }
+
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 function Today(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
@@ -56,6 +66,8 @@ function Today(): ReactNode {
   const [queue, setQueue] = useState<string[]>([]);
   const [pos, setPos] = useState(0);
   const [reviewed, setReviewed] = useState(0);
+  const [handled, setHandled] = useState<Set<string>>(new Set()); // re-solves opened or deferred this session
+  const [deferred, setDeferred] = useState<Set<string>>(new Set());
   const [quizResult, setQuizResult] = useState<boolean | null>(null);
   const shownAt = useRef(Date.now());
 
@@ -70,7 +82,7 @@ function Today(): ReactNode {
   if (phase.kind === 'loading') return <p>Loading your reviews…</p>;
   if (phase.kind === 'unavailable') return <StorageNotice />;
   if (phase.kind === 'error') return <div className="alert alert--danger" role="alert">Couldn't load practice data: {phase.message}</div>;
-  const {store, settings, items, states} = phase.session;
+  const {store, settings, items, states, problems, cardCount} = phase.session;
 
   async function grade(id: string, rating: Rating, confidence?: Confidence, elapsedMs = Date.now() - shownAt.current) {
     const now = Date.now();
@@ -83,24 +95,36 @@ function Today(): ReactNode {
     setPos((p) => p + 1);
   }
 
+  const later = (id: string) => {
+    // defer once: a second "Later" just moves on, so the session can finish
+    if (!deferred.has(id)) { setDeferred(new Set(deferred).add(id)); setQueue((q) => [...q, id]); }
+    setHandled(new Set(handled).add(id));
+    setPos((p) => p + 1);
+  };
+
   if (!queue.length) {
     return phase.session.openedAny
       ? <div className={styles.empty}><p>Nothing due right now.</p><p>Come back later, or open another module in <Link to="/">Learn</Link>.</p></div>
       : <div className={styles.empty}><p>Open a module in Learn to unlock its cards.</p><p><Link className="button button--primary" to="/">Go to Learn</Link></p></div>;
   }
   if (pos >= queue.length) {
-    return <div className={styles.empty}><p>Done for today — {reviewed} reviewed.</p><p><Link to="/">Back to Learn</Link></p></div>;
+    return <div className={styles.empty}><p>Done for today — {reviewed} reviewed{handled.size > 0 && ` · ${count(handled.size, 're-solve')}`}.</p><p><Link to="/">Back to Learn</Link></p></div>;
   }
 
   const id = queue[pos];
-  const item = items.get(id)!;
+  const problem = problems.get(id);
+  const item = items.get(id)!; // undefined for a re-solve id, which is handled first
   return (
     <>
       <div className={styles.header}>
         <span data-testid="review-progress">{pos + 1} / {queue.length}</span>
-        <span>{TRACK_LABEL[item.track] ?? item.track}</span>
+        {problems.size > 0 && <span data-testid="queue-summary">{count(cardCount, 'card')} · {count(problems.size, 're-solve')}</span>}
+        <span>{problem ? 'Problems' : TRACK_LABEL[item.track] ?? item.track}</span>
       </div>
-      {item.type === 'card' ? (
+      {problem ? (
+        <ResolveCard key={`${pos}-${id}`} title={problem.title} difficulty={problem.difficulty} permalink={problem.permalink}
+          onHandled={() => { setHandled(new Set(handled).add(id)); setPos((p) => p + 1); }} onLater={() => later(id)} />
+      ) : item.type === 'card' ? (
         <ReviewCard key={`${pos}-${id}`} item={item} askConfidence={settings.confidencePrompt}
           previews={previews(states.get(id) ?? newCard(id, Date.now()), Date.now(), settings.retention)}
           onGraded={(r, c, ms) => void grade(id, r, c, ms)} />

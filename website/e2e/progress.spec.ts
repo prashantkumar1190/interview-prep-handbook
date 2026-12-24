@@ -1,6 +1,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {seedProblems} from './seedProblems';
 
 const sd = (page: Page) => page.getByRole('region', {name: 'System Design'});
 const trackMeter = (page: Page) => sd(page).getByRole('meter').first();
@@ -95,4 +96,26 @@ test('export and import buttons line up', async ({page}) => {
     throw new Error(`text not found: ${n}`);
   }, name);
   expect(Math.abs((await textTop('Export progress')) - (await textTop('Import a progress file')))).toBeLessThan(1);
+});
+
+test('problems section: solved count, due, guess accuracy by pattern, and export', async ({page}, info) => {
+  await page.goto('progress/');
+  const section = page.getByRole('region', {name: 'Problems'});
+  await expect(section).toContainText('0 of 140 solved · 0 due');
+  await expect(section).not.toContainText('right'); // no guesses yet
+  const g = (guess: string, correct: boolean) => ({ts: Date.now(), guess, correct});
+  await seedProblems(page, [
+    {id: 'two-sum', status: 'solved', ladderStep: 1, nextResolveAt: Date.now() - 1e3, patternGuesses: [g('arrays-hashing', true), g('stack', false)]},
+    {id: 'contains-duplicate', status: 'mastered', ladderStep: 3, patternGuesses: [g('arrays-hashing', true)]},
+    {id: 'valid-anagram', status: 'solved', ladderStep: 2, nextResolveAt: Date.now() + 5 * 864e5},
+    {id: 'longest-consecutive-sequence', status: 'attempted', ladderStep: 0},
+  ]);
+  await page.reload();
+  await expect(section).toContainText('3 of 140 solved · 1 due');
+  await expect(section).toContainText('Arrays & Hashing: 2 of 3 right');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', {name: 'Export progress'}).click()]);
+  const file = info.outputPath('problems-export.json');
+  await download.saveAs(file);
+  expect(JSON.parse(readFileSync(file, 'utf8')).problems.map((p: {id: string}) => p.id).sort())
+    .toEqual(['contains-duplicate', 'longest-consecutive-sequence', 'two-sum', 'valid-anagram']);
 });
