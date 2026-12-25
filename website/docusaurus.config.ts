@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
@@ -68,6 +69,13 @@ const config: Config = {
   plugins: [
     learningData,
     csp,
+    // Skip the theme's eager Prism registration client module; src/theme/CodeBlock does it for pages with code.
+    (context) => ({
+      name: 'lazy-prism',
+      configureWebpack: () => ({
+        resolve: {alias: {[path.join(context.siteDir, 'node_modules/@docusaurus/theme-classic/lib/prism-include-languages$')]: path.join(context.siteDir, 'src/emptyModule.ts')}},
+      }),
+    }),
     [
       '@docusaurus/plugin-pwa',
       {
