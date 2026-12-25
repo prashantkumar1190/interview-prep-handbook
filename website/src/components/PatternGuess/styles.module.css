@@ -10,3 +10,7 @@
 .form button {
   min-height: 44px;
 }
+
+.form select {
+  font: inherit;
+}

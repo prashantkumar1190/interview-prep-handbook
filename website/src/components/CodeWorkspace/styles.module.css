@@ -32,6 +32,10 @@
   min-width: 44px;
 }
 
+.toolbar select {
+  font: inherit;
+}
+
 .grid {
   display: grid;
   gap: var(--space-4);
@@ -90,10 +94,11 @@
   margin: var(--space-3) 0;
 }
 
+/* padding, not flex: a flex summary loses its disclosure triangle (matches Reveal) */
 .prev summary {
   min-height: 44px;
-  display: flex;
-  align-items: center;
+  padding: var(--space-3) 0;
+  font-weight: 600;
   cursor: pointer;
 }
 

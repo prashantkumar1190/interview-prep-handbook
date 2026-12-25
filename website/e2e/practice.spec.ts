@@ -92,6 +92,38 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
   expect(guesses).toMatchObject([{guess: 'two-pointers', correct: false}]);
 });
 
+test('the guess starts unchosen: Check without a pick logs nothing', async ({page}) => {
+  await page.goto('practice/');
+  await page.getByLabel('Hide patterns').check();
+  await saved(page, true);
+  await page.goto('learn/dsa/problems/two-sum/');
+  const pick = page.getByLabel('Which pattern fits?');
+  await expect(pick).toHaveValue(''); // the first option was Arrays & Hashing, a free right answer here
+  await page.getByRole('button', {name: 'Check'}).click();
+  await expect(pick).toBeVisible();
+  expect(await pick.evaluate((s: HTMLSelectElement) => s.validity.valid)).toBe(false);
+  const rec = await page.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('prep-handbook');
+    req.onsuccess = () => {
+      const g = req.result.transaction('problems').objectStore('problems').get('two-sum');
+      g.onsuccess = () => { req.result.close(); resolve(g.result ?? null); };
+    };
+  }));
+  expect(rec).toBeNull();
+});
+
+test('form controls use the body font size (under 16px, phones zoom on focus)', async ({page}) => {
+  await page.goto('practice/');
+  await expect(rows(page).first()).toBeVisible();
+  const sizes = await page.locator('main').locator('input[type=search], select').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+  expect(sizes.length).toBeGreaterThan(1);
+  for (const s of sizes) expect(s).toBeGreaterThanOrEqual(16);
+  await page.getByLabel('Hide patterns').check();
+  await saved(page, true);
+  await page.goto('learn/dsa/problems/two-sum/');
+  expect(await page.getByLabel('Which pattern fits?').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+});
+
 test('the server HTML of a problem page has no pattern label', async ({request, baseURL}) => {
   const html = await (await request.get(`${baseURL}learn/dsa/problems/two-sum/`)).text();
   for (const p of PATTERNS) { expect(html, p.label).not.toContain(p.label); expect(html, p.label).not.toContain(p.label.replace('&', '&amp;')); }

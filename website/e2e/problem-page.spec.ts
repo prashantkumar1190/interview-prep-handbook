@@ -35,6 +35,14 @@ test('solution is collapsed until revealed, and keeps its language tabs', async 
   await expect(page.getByRole('heading', {name: 'Starter code'})).toHaveCount(0);
 });
 
+test('the workspace has its own heading, in the TOC; pages without a starter get none', async ({page}) => {
+  await page.goto(URL);
+  await expect(page.getByRole('heading', {level: 2, name: 'Workspace'})).toBeVisible();
+  await expect(page.locator('.table-of-contents').getByRole('link', {name: 'Workspace'})).toHaveCount(1);
+  await page.goto('learn/dsa/problems/median-of-two-sorted-arrays/');
+  await expect(page.getByRole('heading', {name: 'Workspace'})).toHaveCount(0);
+});
+
 test('problems are not in the sidebar; the category links to its README', async ({page}) => {
   await page.goto('learn/dsa/problems/overview/');
   const side = page.locator('.theme-doc-sidebar-container');

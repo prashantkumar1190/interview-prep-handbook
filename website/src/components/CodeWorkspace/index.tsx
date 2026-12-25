@@ -202,7 +202,8 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
         </div>
         <div className={styles.output} data-testid="output" tabIndex={0} role="region" aria-label="Output">
           {runError && <p role="alert" className={styles.error}>{runError}</p>}
-          {!result && !runError && <p className={styles.muted}>Run your code to see its output here.</p>}
+          {running && <p className={styles.muted}>Running on wandbox.org…</p>}
+          {!running && !result && !runError && <p className={styles.muted}>Run your code to see its output here.</p>}
           {result && (
             <>
               <p data-testid="run-meta" className={styles.muted}>Finished in {result.ms} ms · exit code {result.exitCode ?? 'unknown'}</p>
@@ -224,7 +225,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
         </div>
       </div>
       <div className={styles.sr} role="status" aria-live="polite">
-        {result && !running ? `Run finished in ${result.ms} milliseconds.${examples.length ? ` ${examples.filter((e) => e.pass).length} of ${examples.length} examples match.` : ''}` : ''}
+        {running ? 'Running…' : result ? `Run finished in ${result.ms} milliseconds.${examples.length ? ` ${examples.filter((e) => e.pass).length} of ${examples.length} examples match.` : ''}` : ''}
       </div>
       <div className={styles.toolbar}>
         <button type="button" className="button button--secondary" disabled={!storageOk} onClick={() => void finish('solved')}>Solved</button>

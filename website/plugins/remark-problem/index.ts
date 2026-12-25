@@ -1,5 +1,6 @@
 // Restructures problem pages (frontmatter `difficulty`): ## Hints list → <Hints>, ## Starter code dropped
-// (the workspace owns it), Approach/Complexity/Solution → <Reveal>, and a <ProblemWorkspace> slot before them.
+// (the workspace owns it), Approach/Complexity/Solution → <Reveal>, and a <ProblemWorkspace> slot before them
+// (under a ## Workspace heading when the page has a starter).
 // Must run before remark-code-tabs so solution blocks inside the Reveal still become language tabs.
 import type {Root, RootContent} from 'mdast';
 import type {VFile} from 'vfile';
@@ -20,9 +21,10 @@ export default function remarkProblem() {
     const revealed: RootContent[] = [];
     let at = -1; // where the Reveal goes: where the first revealed section started
     let section = '';
+    let hasStarter = false;
     for (const n of tree.children) {
       if (n.type === 'heading' && n.depth === 2) section = textOf(n).trim().toLowerCase();
-      if (section === 'starter code') continue;
+      if (section === 'starter code') { hasStarter = true; continue; }
       if (REVEALED.has(section)) {
         if (at < 0) at = out.length;
         revealed.push(n);
@@ -31,9 +33,11 @@ export default function remarkProblem() {
         out.push(el('Hints', [attr('items', JSON.stringify(items))]));
       } else out.push(n);
     }
+    // a heading so the editor is in the TOC and heading navigation, not read as part of Hints
+    const heading = {type: 'heading', depth: 2, children: [{type: 'text', value: 'Workspace'}]} as RootContent;
     const workspace = el('ProblemWorkspace', [attr('id', fm.id)]);
     const reveal = el('Reveal', [attr('label', 'Show approach and solution')], revealed);
-    out.splice(at < 0 ? out.length : at, 0, workspace, ...(revealed.length ? [reveal] : []));
+    out.splice(at < 0 ? out.length : at, 0, ...(hasStarter ? [heading] : []), workspace, ...(revealed.length ? [reveal] : []));
     tree.children = out;
   };
 }

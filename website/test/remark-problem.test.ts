@@ -50,11 +50,16 @@ const P = {id: 'two-sum', difficulty: 'easy'};
 
 test('a problem page is restructured: hints, workspace, revealed solution, no starter', () => {
   const kids: any[] = run(MD, P).children;
-  expect(kids.map(name)).toEqual(['h:Problem', 'paragraph', 'h:Hints', 'Hints', 'ProblemWorkspace', 'Reveal', 'h:Follow-ups', 'list']);
+  expect(kids.map(name)).toEqual(['h:Problem', 'paragraph', 'h:Hints', 'Hints', 'h:Workspace', 'ProblemWorkspace', 'Reveal', 'h:Follow-ups', 'list']);
   expect(JSON.parse(attrs(kids[3]).items)).toEqual(['<p>First <strong>hint</strong></p>', '<p>Second x</p>']);
-  expect(attrs(kids[4])).toEqual({id: 'two-sum'});
-  expect(attrs(kids[5]).label).toBe('Show approach and solution');
-  expect(kids[5].children.map(name)).toEqual(['h:Approach', 'paragraph', 'h:Complexity', 'paragraph', 'h:Solution', 'code']);
+  expect(attrs(kids[5])).toEqual({id: 'two-sum'});
+  expect(attrs(kids[6]).label).toBe('Show approach and solution');
+  expect(kids[6].children.map(name)).toEqual(['h:Approach', 'paragraph', 'h:Complexity', 'paragraph', 'h:Solution', 'code']);
+});
+
+test('no starter, no Workspace heading', () => {
+  const kids: any[] = run(MD.replace(/## Starter code[\s\S]*?(?=## Follow-ups)/, ''), P).children;
+  expect(kids.map(name)).toEqual(['h:Problem', 'paragraph', 'h:Hints', 'Hints', 'ProblemWorkspace', 'Reveal', 'h:Follow-ups', 'list']);
 });
 
 test('other docs are untouched', () => {

@@ -88,6 +88,9 @@ test.describe('runner failure', () => {
     await run(page).click();
     await expect(page.getByRole('button', {name: 'Stop'})).toBeVisible();
     await expect(run(page)).toBeDisabled();
+    // the wait is visible and announced, not just a greyed-out button
+    await expect(page.getByTestId('output')).toContainText('Running on wandbox.org…');
+    await expect(page.getByRole('status').filter({hasText: 'Running'})).toHaveCount(1);
     await page.clock.fastForward(31_000);
     await expect(page.getByRole('alert')).toContainText('longer than 30 seconds');
     await expect(run(page)).toBeEnabled();
@@ -113,6 +116,8 @@ test('drafts survive reload and re-solve starts blank', async ({page}) => {
   await expect(editor(page)).toContainText('class Solution'); // the starter, not the draft
   const prev = page.locator('details', {hasText: 'Your previous solution'});
   await expect(prev).not.toHaveAttribute('open', '');
+  // a flex summary loses its disclosure triangle and reads as plain text
+  expect(await prev.locator('summary').evaluate((s) => getComputedStyle(s).display)).toBe('list-item');
   await prev.getByText('Your previous solution').click();
   await expect(prev.locator('pre')).toHaveText('// my draft');
 });
@@ -201,6 +206,7 @@ test.describe('fix round 1', () => {
     });
     await open(page); // two starters: Python is listed first, so it is the default
     await typeDraft(page, '# p');
+    expect(await page.getByLabel('Language').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
     await page.getByLabel('Language').selectOption('java');
     await expect(editor(page)).toContainText('class Solution');
     await typeDraft(page, '// j');

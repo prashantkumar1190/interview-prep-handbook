@@ -35,6 +35,8 @@
 .filters select,
 .filters input {
   min-height: 44px;
+  font: inherit;
+  font-size: 1rem; /* the labels are small; under 16px, phones zoom in on focus */
 }
 
 .difficulty {
