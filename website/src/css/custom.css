@@ -149,3 +149,40 @@ html {
     padding-left: var(--space-1);
   }
 }
+
+/* Touch screens at any width (a landscape tablet gets the desktop bar): 44px targets fit the 48px bar.
+   Scoped to .navbar__inner so the mobile menu, also inside .navbar, is untouched. */
+@media (pointer: coarse) {
+  html {
+    --ifm-navbar-padding-vertical: 2px;
+  }
+
+  .navbar__inner .navbar__brand,
+  .navbar__inner .navbar__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .navbar__inner .clean-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* the colour toggle sits in a fixed 32px box */
+  .navbar__inner div:not(.navbar__items):has(> .clean-btn) {
+    width: 44px;
+    height: 44px;
+  }
+
+  .navbar__inner .navbar__search-input {
+    height: 44px;
+  }
+}
+
+/* that display rule must not bring the links back into the collapsed bar */
+@media (pointer: coarse) and (max-width: 996px) {
+  .navbar__inner .navbar__link {
+    display: none;
+  }
+}

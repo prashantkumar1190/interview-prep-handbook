@@ -123,3 +123,20 @@ test('counts update as you review, without navigation', async ({page}) => {
   await expect(badge(page)).toHaveText('14');
   await expect(progress(page)).toContainText('Today 1 of 15');
 });
+
+test.describe('touch screen at desktop width', () => {
+  test.use({viewport: {width: 1280, height: 800}, hasTouch: true, isMobile: false});
+  test('top-bar targets are at least 44px tall', async ({page}) => {
+    await seedDue(page, 'two-sum');
+    await page.goto('practice/');
+    await expect(progress(page)).toBeVisible();
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    const targets = bar(page).locator('a:visible, button:visible, input.navbar__search-input');
+    const sizes = await targets.evaluateAll((els) => els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return {name: e.textContent?.trim() || e.getAttribute('aria-label'), height: r.height, top: r.top, bottom: r.bottom};
+    }));
+    expect(sizes.length).toBeGreaterThanOrEqual(8); // brand, four screens, GitHub, colour toggle, search
+    expect(sizes.filter((s) => s.height < 44 || s.top < 0 || s.bottom > 48)).toEqual([]);
+  });
+});
