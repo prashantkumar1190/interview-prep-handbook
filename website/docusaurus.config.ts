@@ -105,10 +105,11 @@ const config: Config = {
       title: 'Prep Handbook',
       logo: {alt: 'Prep Handbook', src: 'img/logo.svg'},
       items: [
+        {type: 'custom-todayLink', position: 'left'},
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
-        {to: '/today', label: 'Today', position: 'left'},
         {to: '/practice', label: 'Practice', position: 'left'},
         {to: '/progress', label: 'Progress', position: 'left'},
+        {type: 'custom-todayProgress', position: 'right'},
         {href: REPO, label: 'GitHub', position: 'right'},
       ],
     },

@@ -117,3 +117,35 @@ html .markdown > h4 {
 html[data-theme='light'] .navbar kbd {
   color: var(--c-text-muted);
 }
+
+/* Workbench top bar: slim, a border instead of a shadow, the active item on a subtle surface. */
+html {
+  --ifm-navbar-height: 48px;
+  --ifm-navbar-padding-vertical: var(--space-2);
+  --ifm-navbar-shadow: none;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--text-md);
+}
+
+@media (min-width: 997px) {
+  .navbar__link {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--c-text-muted);
+  }
+
+  /* surface and weight: the current screen is never shown by colour alone */
+  .navbar__link:hover,
+  .navbar__link--active {
+    background: var(--c-surface-2);
+    color: var(--c-text);
+  }
+
+  .navbar__item {
+    padding-right: var(--space-1);
+    padding-left: var(--space-1);
+  }
+}
