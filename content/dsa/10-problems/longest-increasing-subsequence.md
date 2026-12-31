@@ -75,7 +75,6 @@ public int lengthOfLIS(int[] nums) {
 ```java starter
 class Solution {
     public int lengthOfLIS(int[] nums) {
-        // O(n²) DP or O(n log n) patience sorting
 
         return 0;
     }

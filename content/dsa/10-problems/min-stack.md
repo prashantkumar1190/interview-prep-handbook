@@ -76,8 +76,6 @@ class MinStack {
 import java.util.*;
 
 class MinStack {
-    // Use two stacks: one for values, one for minimums
-
     public MinStack() {}
 
     public void push(int val) {}

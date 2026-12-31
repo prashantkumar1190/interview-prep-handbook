@@ -99,7 +99,6 @@ import java.util.*;
 
 class Solution {
     public int[] twoSum(int[] nums, int target) {
-        // O(n) approach: HashMap<value, index>
 
         return new int[]{};
     }

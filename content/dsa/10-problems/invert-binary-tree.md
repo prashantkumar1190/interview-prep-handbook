@@ -90,7 +90,7 @@ class Solution {
         TreeNode root2 = new TreeNode(2);
         root2.left = new TreeNode(1); root2.right = new TreeNode(3);
         for (TreeNode r : new TreeNode[]{root, root2}) {
-            // print the inverted tree level by level (both examples are complete trees)
+            // print the inverted tree level by level (both examples are complete)
             StringBuilder sb = new StringBuilder("[");
             java.util.Queue<TreeNode> q = new java.util.LinkedList<>();
             q.offer(new Solution().invertTree(r));

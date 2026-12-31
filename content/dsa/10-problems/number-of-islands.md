@@ -110,7 +110,6 @@ class Solution {
     }
 
     private void dfs(char[][] grid, int r, int c) {
-        // Base case + mark visited + 4-directional DFS
 
     }
 

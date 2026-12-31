@@ -8,7 +8,7 @@ export default function Reveal({label, children}: {label: string; children: Reac
   const {id, patterns} = useDoc().frontMatter as {id?: string; patterns?: string[]};
   const gate = usePatternGate(id ?? '', patterns ?? []);
   // the approach names the pattern; SSR/loading keep the closed block, hidden mode drops it from the DOM until a guess
-  if (gate.state === 'locked') return <p>Guess the pattern to unlock approach and solution</p>;
+  if (gate.state === 'locked') return <p>Guess the pattern to unlock the approach and solution</p>;
   return (
     <details className={styles.reveal}>
       <summary className={styles.summary}>{label}</summary>

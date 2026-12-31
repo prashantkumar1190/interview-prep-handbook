@@ -82,7 +82,6 @@ public int climbStairs(int n) {
 ```java starter
 class Solution {
     public int climbStairs(int n) {
-        // Fibonacci pattern: dp[i] = dp[i-1] + dp[i-2]
 
         return 0;
     }

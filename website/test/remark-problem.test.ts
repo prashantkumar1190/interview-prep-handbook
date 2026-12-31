@@ -67,3 +67,9 @@ test('other docs are untouched', () => {
   expect(kids.map(name)).not.toContain('Reveal');
   expect(kids.map(name)).toContain('h:Starter code');
 });
+
+test('similar problems go into the Reveal (their notes name the technique)', () => {
+  const kids: any[] = run(`${MD}\n## Similar problems\n\n- Other — same trick\n`, P).children;
+  expect(kids.map(name)).toEqual(['h:Problem', 'paragraph', 'h:Hints', 'Hints', 'h:Workspace', 'ProblemWorkspace', 'Reveal', 'h:Follow-ups', 'list']);
+  expect(kids[6].children.map(name)).toEqual(['h:Approach', 'paragraph', 'h:Complexity', 'paragraph', 'h:Solution', 'code', 'h:Similar problems', 'list']);
+});

@@ -92,7 +92,6 @@ class Solution {
         if (root == null) return res;
         Queue<TreeNode> queue = new LinkedList<>();
         queue.offer(root);
-        // BFS loop
 
         return res;
     }

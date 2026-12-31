@@ -86,7 +86,6 @@ class Solution {
     }
 
     private boolean validate(TreeNode node, long min, long max) {
-        // Fill in the recursive logic
         return true;
     }
 

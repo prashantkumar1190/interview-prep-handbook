@@ -73,6 +73,15 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
   for (const l of labels) expect(body, `problem page leaks ${l}`).not.toContain(l);
   expect(await page.title()).not.toMatch(new RegExp(labels.join('|').replace(/[()]/g, '\\$&')));
   await expect(page.getByRole('button', {name: /Show hint/})).toHaveCount(0);
+  // starter comments are shown before a guess too
+  const lower = labels.map((l) => l.toLowerCase());
+  for (const id of ['two-sum', 'lru-cache']) {
+    if (id !== 'two-sum') await page.goto(`learn/dsa/problems/${id}/`);
+    await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded();
+    const code = (await page.getByRole('textbox', {name: 'Code editor'}).innerText()).toLowerCase();
+    for (const l of lower) expect(code, `${id} starter names ${l}`).not.toContain(l);
+  }
+  await page.goto('learn/dsa/problems/two-sum/');
 
   await page.getByLabel('Which pattern fits?').selectOption({label: 'Two Pointers'});
   await page.getByRole('button', {name: 'Check'}).click();
@@ -134,7 +143,7 @@ test('hidden mode also locks approach and solution', async ({page}) => {
   await page.getByLabel('Hide patterns').check();
   await saved(page, true);
   await page.goto('learn/dsa/problems/combination-sum/');
-  await expect(page.getByText('Guess the pattern to unlock approach and solution')).toBeVisible();
+  await expect(page.getByText('Guess the pattern to unlock the approach and solution')).toBeVisible();
   await expect(page.locator('article details')).toHaveCount(0);
   const text = await page.evaluate(() => {
     const c = document.body.cloneNode(true) as HTMLElement;
@@ -148,9 +157,9 @@ test('hidden mode also locks approach and solution', async ({page}) => {
   await expect(page.locator('article details[open]')).toHaveCount(1);
 });
 
-test('built problem pages keep pattern labels out of title, header and TOC', async () => {
+test('built problem pages show no own pattern label outside the title, statement and Reveal', async () => {
   const dir = path.resolve('build/learn/dsa/problems');
-  const labels = PATTERNS.map((p) => p.label);
+  const leaks: string[] = [];
   let checked = 0;
   for (const d of fs.readdirSync(dir)) {
     const f = path.join(dir, d, 'index.html');
@@ -158,14 +167,41 @@ test('built problem pages keep pattern labels out of title, header and TOC', asy
     const html = fs.readFileSync(f, 'utf8').replace(/&amp;/g, '&');
     if (!html.includes('data-testid=problem-header')) continue;
     checked++;
-    const parts = [/<title>.*?<\/title>/s, /data-testid=problem-header.*?<\/div>/s, /<ul class="?table-of-contents.*?<\/ul>\s*<\/div>/s]
-      .map((re) => re.exec(html)?.[0] ?? '');
-    // the page title and TOC are compared with the problem's own title removed (titles may name a pattern)
-    const title = /<h1[^>]*>(.*?)<\/h1>/s.exec(html)?.[1] ?? '';
-    const scan = parts.join(' ').split(title).join('');
-    for (const l of labels) if (!title.includes(l)) expect(scan, `${d}: ${l}`).not.toContain(l);
+    const fm = fs.readFileSync(path.resolve(`../content/dsa/10-problems/${d}.md`), 'utf8');
+    const own = /^patterns:\n((?:\s+- .*\n)+)/m.exec(fm)![1];
+    const labels = PATTERNS.filter((p) => own.includes(`- ${p.slug}\n`)).map((p) => p.label.toLowerCase());
+    expect(labels.length, `${d}: no patterns`).toBeGreaterThan(0);
+    const title = /<h1[^>]*>(.*?)<\/h1>/s.exec(html)![1];
+    // the problem's own title and statement (examples and constraints included: they use its class names)
+    // may name a pattern; the Reveal is locked in hidden mode
+    const scan = html
+      .replace(/<script.*?<\/script>/gs, '')
+      .replace(/<meta[^>]*>/g, '')
+      .replace(/<h2[^>]*id=(?:problem|examples|constraints)>.*?(?=<h2|<div data-testid=problem-workspace)/gs, '')
+      .replace(/<details class="?reveal_.*?<\/details>/s, '')
+      .replace(/<[^>]+>/g, ' ')
+      .split(title).join('')
+      .toLowerCase();
+    for (const l of labels) if (scan.includes(l)) leaks.push(`${d}: ${l}`);
   }
   expect(checked).toBe(140);
+  expect(leaks).toEqual([]);
+});
+
+test('starter comments name no technique', () => {
+  const dir = path.resolve('build/data/problems');
+  const TECH = /hash ?(map|set)|two pointers?|sliding window|\b(dfs|bfs|dp)\b|recursi|fibonacci|patience|stacks|backtrack|heap|priority queue|greedy|union find|topolog|prefix sum|sort first/;
+  const leaks: string[] = [];
+  for (const f of fs.readdirSync(dir)) {
+    const p = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const s of Object.values(p.starters ?? {}) as string[]) {
+      const comments = (s.match(/\/\/.*|\/\*[\s\S]*?\*\/|#.*/g) ?? []).join(' ').toLowerCase().replace(/-/g, ' ');
+      const own = PATTERNS.map((x) => x.label.toLowerCase()).filter((l) => !p.title.toLowerCase().includes(l) && comments.includes(l));
+      const tech = comments.match(TECH);
+      if (own.length || tech) leaks.push(`${f}: ${[...own, tech?.[0]].filter(Boolean).join(', ')}`);
+    }
+  }
+  expect(leaks).toEqual([]);
 });
 
 test('a correct guess says so; the setting persists across reload', async ({page}) => {

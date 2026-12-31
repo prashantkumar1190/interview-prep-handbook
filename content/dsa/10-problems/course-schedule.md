@@ -99,7 +99,6 @@ class Solution {
     }
 
     private boolean hasCycle(List<List<Integer>> adj, int[] state, int node) {
-        // DFS cycle detection
         return false;
     }
 

@@ -1,5 +1,5 @@
 // Restructures problem pages (frontmatter `difficulty`): ## Hints list → <Hints>, ## Starter code dropped
-// (the workspace owns it), Approach/Complexity/Solution → <Reveal>, and a <ProblemWorkspace> slot before them
+// (the workspace owns it), Approach/Complexity/Solution/Similar problems → <Reveal>, and a <ProblemWorkspace> slot before them
 // (under a ## Workspace heading when the page has a starter).
 // Must run before remark-code-tabs so solution blocks inside the Reveal still become language tabs.
 import type {Root, RootContent} from 'mdast';
@@ -10,7 +10,8 @@ const attr = (name: string, value: string) => ({type: 'mdxJsxAttribute', name, v
 const el = (name: string, attributes: unknown[], children: unknown[] = []) =>
   ({type: 'mdxJsxFlowElement', name, attributes, children}) as unknown as RootContent;
 const textOf = (n: any): string => n.value ?? (n.children ?? []).map(textOf).join('');
-const REVEALED = new Set(['approach', 'complexity', 'solution']);
+// similar problems' notes name the technique, so hidden mode must lock them with the approach
+const REVEALED = new Set(['approach', 'complexity', 'solution', 'similar problems']);
 
 export default function remarkProblem() {
   return (tree: Root, file: VFile) => {

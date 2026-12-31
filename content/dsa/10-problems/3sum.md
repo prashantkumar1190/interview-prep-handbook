@@ -93,7 +93,6 @@ import java.util.*;
 class Solution {
     public List<List<Integer>> threeSum(int[] nums) {
         List<List<Integer>> res = new ArrayList<>();
-        // Sort first, then two-pointer
 
         return res;
     }

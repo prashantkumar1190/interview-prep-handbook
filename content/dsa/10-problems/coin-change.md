@@ -90,7 +90,6 @@ class Solution {
         int[] dp = new int[amount + 1];
         Arrays.fill(dp, amount + 1);
         dp[0] = 0;
-        // Build up dp
 
         return dp[amount] > amount ? -1 : dp[amount];
     }

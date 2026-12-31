@@ -108,7 +108,6 @@ class LRUCache {
 import java.util.*;
 
 class LRUCache {
-    // Use LinkedHashMap or doubly-linked list + HashMap
 
     public LRUCache(int capacity) {
 
