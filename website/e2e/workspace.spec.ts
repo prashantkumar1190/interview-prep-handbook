@@ -365,19 +365,40 @@ test.describe('workbench right pane', () => {
   });
 });
 
-test('Mod+S marks it solved, shows the platform key and never opens the save dialog', async ({page}) => {
+test('Mod+S saves the draft, never marks it solved, and never opens the save dialog', async ({page}) => {
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.clock.install(); // timers stay frozen: only Mod+S can save the draft, not the 1 s autosave
   await open(page);
   const mac = await page.evaluate(() => /Mac|iP(hone|ad|od)/.test(navigator.platform));
-  const solved = page.getByRole('button', {name: 'Solved', exact: true});
-  await expect(solved.locator('kbd')).toHaveText(mac ? '⌘S' : 'Ctrl+S');
+  await expect(page.getByRole('button', {name: 'Solved', exact: true}).locator('kbd')).toHaveCount(0);
   await expect(run(page).locator('kbd')).toHaveText(mac ? '⌘↵' : 'Ctrl+↵');
-  await page.getByRole('tab', {name: 'Problem'}).focus();
+  await expect(page.getByTestId('workbench')).toContainText(mac ? '⌘S saves' : 'Ctrl+S saves');
+  await typeDraft(page, '// mine');
   await page.keyboard.press('ControlOrMeta+s');
-  await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+s'); // once recorded, a second press does nothing
-  await page.waitForTimeout(300);
-  expect((await problemRecord(page, 'two-sum'))!.attempts).toHaveLength(1);
-  // the browser's Save dialog is suppressed: the keydown is cancelled even when there is nothing to do
+  await expect(page.getByText('Draft saved')).toBeVisible();
+  await page.getByRole('tab', {name: 'Problem'}).focus(); // outside the editor too: nothing is recorded
+  await page.keyboard.press('ControlOrMeta+s');
+  const rec = await problemRecord(page, 'two-sum') as {attempts: unknown[]; code: Record<string, string>} | null;
+  expect(rec!.attempts).toEqual([]);
+  expect(rec!.code.java).toBe('// mine');
+  await expect(page.getByTestId('problem-bar')).not.toContainText('Solved —');
+  await expect(page.getByRole('button', {name: 'Solved', exact: true})).toBeEnabled();
+  // the browser's Save dialog is suppressed: the keydown is cancelled
   const cancelled = await page.evaluate(() => !document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 's', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true})));
   expect(cancelled).toBe(true);
+  expect(downloads).toBe(0);
+  await page.reload();
+  await expect(editor(page)).toHaveText('// mine');
+});
+
+test('Mod+S on a page without an editor does nothing but suppress the dialog', async ({page}) => {
+  await page.goto('learn/dsa/problems/koko-eating-bananas/');
+  await page.getByRole('tab', {name: 'Problem'}).focus();
+  await page.keyboard.press('ControlOrMeta+s');
+  const cancelled = await page.evaluate(() => !document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 's', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true})));
+  expect(cancelled).toBe(true);
+  await page.waitForTimeout(300);
+  expect(await problemRecord(page, 'koko-eating-bananas')).toBeNull();
+  await expect(page.getByTestId('problem-bar')).not.toContainText('Solved —');
 });

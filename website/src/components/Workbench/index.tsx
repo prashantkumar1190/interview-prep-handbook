@@ -46,7 +46,7 @@ function NoStarter() {
 }
 
 function Body({hasStarter, children}: {hasStarter: string; children: ReactNode}) {
-  const {gate, hints, showHint, canFinish, finish} = useProblem();
+  const {gate, hints, showHint} = useProblem();
   const kids = Children.toArray(children);
   const panes = kids.filter((k): k is ReactElement<{tab: string}> => isValidElement(k) && k.type === Pane);
   const workspace = kids.filter((k) => isValidElement(k) && k.type === ProblemWorkspace);
@@ -73,7 +73,6 @@ function Body({hasStarter, children}: {hasStarter: string; children: ReactNode})
   useEffect(scrollPending, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useShortcuts({
-    solve: () => canFinish && void finish('solved'),
     hint: () => showHint() && setSelected('hints'), // a hint revealed in a closed tab would go unseen
   });
   const label = (tab: string) => (tab === 'hints' ? `Hints · ${hints.shown} of ${hints.total}` : TAB_LABEL[tab] ?? tab);

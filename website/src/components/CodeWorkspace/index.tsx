@@ -13,7 +13,7 @@ import {RunnerError, type RunResult} from '../../core/runner/types';
 import {getStore} from '../../data/store';
 import {loadProblem} from '../../data/learningData';
 import {useProblem} from '../Workbench/ProblemContext';
-import {useModKey} from '../Workbench/useShortcuts';
+import {isSaveKey, modKey} from '../Workbench/useShortcuts';
 import {blank} from '../../data/usePatternGate';
 import {Button, Pill} from '../ui';
 import styles from './styles.module.css';
@@ -51,7 +51,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const [result, setResult] = useState<RunResult | null>(null);
   const [runError, setRunError] = useState('');
   const online = useOnline();
-  const mod = useModKey();
+  const mod = modKey();
 
   const drafts = useRef<Partial<Record<Lang, string>>>({}); // latest text per language, in memory
   const pending = useRef<{lang: Lang; text: string} | null>(null);
@@ -108,6 +108,20 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     timer.current = setTimeout(flush, DRAFT_DELAY_MS);
   };
   const text = () => (lang ? drafts.current[lang] ?? starter : '');
+
+  // Mod+S saves now (the page suppresses the browser's dialog); the latest render's values come through a ref
+  const saveNow = useRef(() => {});
+  saveNow.current = () => {
+    if (!lang || !ready) return; // before the saved draft is read, the editor's text is only the starter
+    clearTimeout(timer.current);
+    pending.current = null;
+    void saveDraft(lang, text(), starter);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (isSaveKey(e) && !e.repeat) saveNow.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const doRun = () => {
     if (!lang || running || !online) return;
@@ -185,7 +199,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
         {!storageOk && <p role="status">Progress can't be saved in this browser. You can still run code.</p>}
         {missingPreferred(available, pref) && editUrl && <p>No {prefLabel} starter yet — <a href={editUrl}>contribute</a></p>}
         {due && <p role="status">Due for a re-solve. Start fresh; your last solution is below.</p>}
-        <p>Esc then Tab leaves the editor.</p>
+        <p>{mod}S saves. Esc then Tab leaves the editor.</p>
       </div>
       <div className={styles.editor}>
         <Suspense fallback={<p role="status">Loading editor…</p>}>

@@ -21,7 +21,7 @@ type Problem = {
   /** a failed outcome save; not an outcome, so the buttons stay enabled to retry */
   error: string;
   finishing: boolean;
-  /** the outcome buttons and Mod+S may record now (finish itself has no re-entry guard) */
+  /** the outcome buttons may record now (finish itself has no re-entry guard) */
   canFinish: boolean;
   /** a page with a starter: the outcome waits for the editor, or it would be filed under the wrong language without the code */
   awaitingEditor: boolean;
