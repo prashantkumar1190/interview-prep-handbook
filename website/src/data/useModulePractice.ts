@@ -1,5 +1,5 @@
 // Everything a handbook page needs for practice: opens the module (sets readAt once, which unlocks its
-// cards in Today), loads its items and computes recall-based mastery. Browser only.
+// cards in Today, and stamps lastOpenedAt), loads its items and computes recall-based mastery. Browser only.
 import {useCallback, useEffect, useState} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import type {ModuleData} from '../core/content-types/types';
@@ -20,11 +20,11 @@ export function useModulePractice(moduleId: string): {practice: ModulePractice; 
     try {
       const store = await getStore();
       const now = Date.now();
-      let record = await store.getModule(moduleId);
-      if (!record?.readAt) {
-        record = {...record, id: moduleId, readAt: now, updatedAt: now};
-        await store.putModule(record);
-      }
+      const prev = await store.getModule(moduleId);
+      // a visit is not an edit: only the first read bumps updatedAt, which decides whose notes win a merge
+      const record: ModuleRecord = {...prev, id: moduleId, readAt: prev?.readAt ?? now, lastOpenedAt: now,
+        updatedAt: prev?.readAt ? prev.updatedAt : now};
+      await store.putModule(record);
       const entry = (await loadManifest(siteConfig.baseUrl)).modules.find((m) => m.id === moduleId);
       const data = entry && entry.cards + entry.quizzes > 0 ? await loadModule(siteConfig.baseUrl, moduleId) : null;
       const ids = data ? [...data.cards, ...data.quizzes].map((i) => i.id) : [];

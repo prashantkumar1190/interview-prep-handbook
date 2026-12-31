@@ -99,3 +99,21 @@ test('an unfinished pretest only offers the questions not yet answered', async (
   await page.reload();
   await expect(page.getByRole('button', {name: 'Take the 2-question pretest'})).toBeVisible();
 });
+
+test('a revisit moves lastOpenedAt but not readAt or updatedAt', async ({page}) => {
+  const stored = () => page.evaluate(() => new Promise<{readAt: number; updatedAt: number; lastOpenedAt: number} | undefined>((resolve) => {
+    const req = indexedDB.open('prep-handbook');
+    req.onsuccess = () => {
+      const get = req.result.transaction('modules').objectStore('modules').get('sd-caching');
+      get.onsuccess = () => { req.result.close(); resolve(get.result); };
+    };
+  }));
+  await page.goto('learn/system-design/caching/');
+  await expect(header(page)).toBeVisible();
+  const first = (await stored())!;
+  await page.reload();
+  await expect(header(page)).toBeVisible();
+  const second = (await stored())!;
+  expect(second.lastOpenedAt).toBeGreaterThan(first.lastOpenedAt);
+  expect([second.readAt, second.updatedAt]).toEqual([first.readAt, first.updatedAt]);
+});

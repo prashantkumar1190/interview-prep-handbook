@@ -190,3 +190,39 @@ test('an attempt keeps the code that was solved', async () => {
   expect(await t.importMerge(JSON.parse(JSON.stringify(out)))).toMatchObject({ok: true});
   expect((await t.getProblem('two-sum'))!.attempts[0].code).toBe('class A {}');
 });
+
+test('imports an export without notes or lastOpenedAt', async () => {
+  const s = await fresh();
+  const old = file({modules: [{id: 'sd-x', readAt: 1, updatedAt: 1}], problems: [prob()]});
+  expect(await s.importMerge(JSON.stringify(old))).toEqual({ok: true, added: 2, updated: 0});
+  expect(await s.getModule('sd-x')).toEqual({id: 'sd-x', readAt: 1, updatedAt: 1});
+  expect(await s.getProblem('two-sum')).toEqual(prob());
+});
+
+test("merge keeps the newer problem's notes", () => {
+  const notesOf = (a: ProblemRecord, b: ProblemRecord) => mergeExport(file({problems: [a]}), file({problems: [b]})).merged.problems[0].notes;
+  const older = prob({notes: 'old', updatedAt: 10});
+  const newer = prob({notes: 'new', updatedAt: 20});
+  const bare = prob({updatedAt: 30}); // a device that never typed notes must not wipe them
+  for (const [a, b] of [[older, newer], [newer, older]]) expect(notesOf(a, b)).toBe('new');
+  for (const [a, b] of [[older, bare], [bare, older]]) expect(notesOf(a, b)).toBe('old');
+});
+
+test('merge keeps the later lastOpenedAt', () => {
+  const laptop = file({modules: [{id: 'sd-x', lastOpenedAt: 50, updatedAt: 10}]});
+  const phone = file({modules: [{id: 'sd-x', lastOpenedAt: 40, updatedAt: 20}]});
+  const never = file({modules: [{id: 'sd-x', updatedAt: 30}]});
+  for (const [a, b] of [[laptop, phone], [phone, laptop], [laptop, never], [never, laptop]]) {
+    expect(mergeExport(a, b).merged.modules[0].lastOpenedAt).toBe(50);
+  }
+});
+
+test('notes round-trip through export and import', async () => {
+  const a = await fresh();
+  await a.putProblem(prob({notes: 'two pointers\nO(n)'}));
+  await a.putModule({id: 'sd-x', lastOpenedAt: 7, updatedAt: 1});
+  const b = await fresh();
+  expect(await b.importMerge(JSON.stringify(await a.exportAll('v')))).toMatchObject({ok: true});
+  expect((await b.getProblem('two-sum'))!.notes).toBe('two pointers\nO(n)');
+  expect((await b.getModule('sd-x'))!.lastOpenedAt).toBe(7);
+});
