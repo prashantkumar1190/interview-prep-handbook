@@ -10,7 +10,7 @@ export const LABEL = new Map(PATTERNS.map((p) => [p.slug, p.label]));
 export type Gate = {state: 'loading'} | {state: 'open'; feedback?: {correct: boolean; label: string}} | {state: 'locked'};
 
 const subs = new Set<() => void>();
-const blank = (id: string): ProblemRecord => ({id, status: 'attempted', ladderStep: 0, attempts: [], code: {}, patternGuesses: [], updatedAt: Date.now()});
+export const blank = (id: string): ProblemRecord => ({id, status: 'attempted', ladderStep: 0, attempts: [], code: {}, patternGuesses: [], updatedAt: Date.now()});
 
 async function read(id: string, patterns: string[]): Promise<Gate> {
   try {

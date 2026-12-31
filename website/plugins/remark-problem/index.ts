@@ -22,7 +22,7 @@ export default function remarkProblem() {
     const pane = {problem: [] as RootContent[], hints: [] as RootContent[], solution: [] as RootContent[]};
     let section = '';
     let hasStarter = false;
-    let hasHints = false;
+    let hints = 0;
     for (const n of tree.children) {
       if (n.type === 'heading' && n.depth === 2) section = textOf(n).trim().toLowerCase();
       if (section === 'starter code') { hasStarter = true; continue; }
@@ -30,15 +30,15 @@ export default function remarkProblem() {
       else if (SOLUTION.has(section)) pane.solution.push(n);
       else if (section === 'hints') {
         if (n.type !== 'list') { pane.hints.push(n); continue; }
-        hasHints = true;
+        hints += n.children.length;
         pane.hints.push(el('Hints', [attr('items', JSON.stringify(n.children.map((li) => toSafeHtml(li.children))))]));
       } else pane.problem.push(n);
     }
     const tab = (name: string, children: RootContent[] = []) => el('Pane', [attr('tab', name)], children);
-    tree.children = [el('Workbench', [attr('id', fm.id), attr('hasStarter', String(hasStarter))], [
+    tree.children = [el('Workbench', [attr('id', fm.id), attr('hasStarter', String(hasStarter)), attr('hints', String(hints))], [
       ...title,
       tab('problem', pane.problem),
-      ...(hasHints ? [tab('hints', pane.hints)] : []),
+      ...(hints ? [tab('hints', pane.hints)] : []),
       tab('solution', pane.solution),
       tab('notes'),
       el('ProblemWorkspace', [attr('id', fm.id)]),

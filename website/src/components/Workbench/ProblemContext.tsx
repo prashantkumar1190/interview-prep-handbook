@@ -21,6 +21,8 @@ type Problem = {
   /** a failed outcome save; not an outcome, so the buttons stay enabled to retry */
   error: string;
   finishing: boolean;
+  /** the outcome buttons and Mod+S may record now (finish itself has no re-entry guard) */
+  canFinish: boolean;
   /** a page with a starter: the outcome waits for the editor, or it would be filed under the wrong language without the code */
   awaitingEditor: boolean;
   finish(o: 'solved' | 'failed'): Promise<void>;
@@ -29,6 +31,10 @@ type Problem = {
   registerCode(get: CodeGetter | null): void;
   clearOutcome(): void;
   serial<T>(job: () => Promise<T>): Promise<T>;
+  /** hints revealed so far, shared by the tab label, the H shortcut and the Hints pane */
+  hints: {shown: number; total: number};
+  /** reveals the next hint; false when there is none to show (all shown, or the pattern gate is not open) */
+  showHint(): boolean;
 };
 
 const RESOLVE_TEXT = ['', 'tomorrow', 'in 7 days', 'in 30 days'];
@@ -45,7 +51,9 @@ export function useProblem(): Problem {
   return p;
 }
 
-export function ProblemProvider({id, patterns, hasStarter, children}: {id: string; patterns: string[]; hasStarter: boolean; children: ReactNode}) {
+export function ProblemProvider({id, patterns, hasStarter, hintTotal, children}: {
+  id: string; patterns: string[]; hasStarter: boolean; hintTotal: number; children: ReactNode;
+}) {
   const gate = usePatternGate(id, patterns);
   const [preferred] = useStorageSlot('docusaurus.tab.lang');
   const [record, setRecord] = useState<ProblemRecord | undefined>();
@@ -53,6 +61,7 @@ export function ProblemProvider({id, patterns, hasStarter, children}: {id: strin
   const [outcome, setOutcome] = useState('');
   const [error, setError] = useState('');
   const [finishing, setFinishing] = useState(false);
+  const [hintsShown, setHintsShown] = useState(0);
   const getCode = useRef<CodeGetter | null>(null);
   const [codeReady, setCodeReady] = useState(false);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
@@ -93,9 +102,16 @@ export function ProblemProvider({id, patterns, hasStarter, children}: {id: strin
     setFinishing(false);
   };
 
+  const awaitingEditor = hasStarter && !codeReady;
   const value: Problem = {
-    id, patterns, gate, record, storageOk, outcome, error, finishing, finish, serial,
-    awaitingEditor: hasStarter && !codeReady,
+    id, patterns, gate, record, storageOk, outcome, error, finishing, finish, serial, awaitingEditor,
+    canFinish: storageOk && !finishing && !outcome && !awaitingEditor,
+    hints: {shown: hintsShown, total: hintTotal},
+    showHint: () => {
+      if (gate.state !== 'open' || hintsShown >= hintTotal) return false;
+      setHintsShown((n) => Math.min(n + 1, hintTotal));
+      return true;
+    },
     registerCode: useCallback((get: CodeGetter | null) => { getCode.current = get; setCodeReady(!!get); }, []),
     clearOutcome: useCallback(() => setOutcome(''), []),
   };

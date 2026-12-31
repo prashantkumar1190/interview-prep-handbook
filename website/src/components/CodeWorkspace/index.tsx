@@ -6,7 +6,6 @@ import LANGS from '../../../plugins/remark-code-tabs/langs.json';
 import {missingPreferred} from '../LangTabs/missingPreferred';
 import type {Lang} from '../../core/content-types/types';
 import type {ProblemData} from '../../core/content-types/problem/types';
-import type {ProblemRecord} from '../../core/store/types';
 import {isDue} from '../../core/problems/ladder';
 import {compareExamples} from '../../core/runner/compare';
 import {wandbox} from '../../core/runner/wandbox';
@@ -14,12 +13,14 @@ import {RunnerError, type RunResult} from '../../core/runner/types';
 import {getStore} from '../../data/store';
 import {loadProblem} from '../../data/learningData';
 import {useProblem} from '../Workbench/ProblemContext';
+import {useModKey} from '../Workbench/useShortcuts';
+import {blank} from '../../data/usePatternGate';
+import {Button, Pill} from '../ui';
 import styles from './styles.module.css';
 
 // CodeMirror loads only on pages with a starter
 const Editor = lazy(() => import('./Editor'));
 const DRAFT_DELAY_MS = 1000;
-const blankRecord = (id: string): ProblemRecord => ({id, status: 'attempted', ladderStep: 0, attempts: [], code: {}, patternGuesses: [], updatedAt: Date.now()});
 
 function useOnline() {
   const [online, setOnline] = useState(typeof navigator === 'undefined' || navigator.onLine);
@@ -50,6 +51,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const [result, setResult] = useState<RunResult | null>(null);
   const [runError, setRunError] = useState('');
   const online = useOnline();
+  const mod = useModKey();
 
   const drafts = useRef<Partial<Record<Lang, string>>>({}); // latest text per language, in memory
   const pending = useRef<{lang: Lang; text: string} | null>(null);
@@ -75,7 +77,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const saveDraft = useCallback((l: Lang, text: string, starterText: string) => serial(async () => {
     try {
       const store = await getStore();
-      const rec = (await store.getProblem(id)) ?? blankRecord(id);
+      const rec = (await store.getProblem(id)) ?? blank(id);
       const code = {...rec.code};
       if (text === starterText) delete code[l]; else code[l] = text;
       await store.putProblem({...rec, code, updatedAt: Date.now()});
@@ -160,70 +162,77 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const prefLabel = LANGS.find((l) => l.lang === pref)?.label ?? pref;
   const due = record && isDue(record, Date.now()) && !outcome;
   const examples = result && result.stdout.trim() ? compareExamples(result.stdout, data.examples) : [];
-  const offlineNote = !online;
+  const passed = examples.filter((e) => e.pass).length;
 
   return (
     <section className={styles.workspace} aria-label="Code workspace">
-      <p className={styles.note}>Code runs on wandbox.org — don't paste secrets.</p>
-      {!storageOk && <p className={styles.note} role="status">Progress can't be saved in this browser. You can still run code.</p>}
-      {missingPreferred(available, pref) && editUrl && (
-        <p className={styles.note}>No {prefLabel} starter yet — <a href={editUrl}>contribute</a></p>
-      )}
-      {due && <p className={styles.note} role="status">Due for a re-solve. Start fresh; your last solution is below.</p>}
-      <div className={styles.toolbar}>
+      <div className={styles.head}>
         {langs.length > 1 ? (
           <label>
-            Language{' '}
+            <span className={styles.sr}>Language</span>
             <select value={lang} onChange={(e) => { flush(); prefSlot.set(e.target.value); setPicked(e.target.value); setEditorKey((k) => k + 1); }}>
               {langs.map((l) => <option key={l.lang} value={l.lang}>{l.label}</option>)}
             </select>
           </label>
         ) : <span>{langs[0].label}</span>}
-        <button type="button" className="button button--primary" onClick={doRun} disabled={running || offlineNote}>Run</button>
-        {running && <button type="button" className="button button--secondary" onClick={() => abort.current?.abort()}>Stop</button>}
-        {offlineNote && <span>Run needs internet</span>}
-        <span className={styles.hint}>Ctrl/⌘ + Enter runs. Esc then Tab leaves the editor.</span>
+        <span className={styles.note} role="status">{saveMsg}</span>
+        <span className={styles.notice}>Code runs on wandbox.org — don't paste secrets.</span>
+        {!online && <span className={styles.note}>Run needs internet</span>}
+        {running && <Button onClick={() => abort.current?.abort()}>Stop</Button>}
+        <Button variant="primary" kbd={`${mod}↵`} onClick={doRun} disabled={running || !online}>Run</Button>
       </div>
-      <div className={styles.grid}>
-        <div className={styles.editor}>
-          <Suspense fallback={<p role="status">Loading editor…</p>}>
-            <Editor key={`${lang}-${editorKey}`} lang={lang} initial={drafts.current[lang] ?? starter} onChange={onChange} onRun={() => runRef.current()} />
-          </Suspense>
-        </div>
-        <div className={styles.output} data-testid="output" tabIndex={0} role="region" aria-label="Output">
-          {runError && <p role="alert" className={styles.error}>{runError}</p>}
-          {running && <p className={styles.muted}>Running on wandbox.org…</p>}
-          {!running && !result && !runError && <p className={styles.muted}>Run your code to see its output here.</p>}
-          {result && (
-            <>
-              <p data-testid="run-meta" className={styles.muted}>Finished in {result.ms} ms · exit code {result.exitCode ?? 'unknown'}</p>
-              {examples.length > 0 && (
-                <ul data-testid="examples" className={styles.examples}>
-                  {examples.map((e, i) => (
-                    <li key={i}>
-                      <strong>Example {i + 1} {e.pass ? '✓' : '✗'}</strong>
-                      {!e.pass && <span> expected {e.expected}, got {e.actual ?? 'no output'}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
+      <div className={styles.notes}>
+        {!storageOk && <p role="status">Progress can't be saved in this browser. You can still run code.</p>}
+        {missingPreferred(available, pref) && editUrl && <p>No {prefLabel} starter yet — <a href={editUrl}>contribute</a></p>}
+        {due && <p role="status">Due for a re-solve. Start fresh; your last solution is below.</p>}
+        <p>Esc then Tab leaves the editor.</p>
+      </div>
+      <div className={styles.editor}>
+        <Suspense fallback={<p role="status">Loading editor…</p>}>
+          <Editor key={`${lang}-${editorKey}`} lang={lang} initial={drafts.current[lang] ?? starter} onChange={onChange} onRun={() => runRef.current()} />
+        </Suspense>
+      </div>
+      <div className={styles.output} data-testid="output" tabIndex={0} role="region" aria-label="Output">
+        {runError && <p role="alert" className={styles.error}>{runError}</p>}
+        {running && <p className={styles.muted}>Running on wandbox.org…</p>}
+        {!running && !result && !runError && <p className={styles.muted}>Run your code to see its output here.</p>}
+        {result && (
+          <>
+            <p data-testid="run-summary" className={styles.summary}>
+              {examples.length > 0 && <Pill tone={passed === examples.length ? 'success' : 'danger'}>{passed} of {examples.length} pass</Pill>}
+              <span className={styles.muted}>{result.ms} ms · exit code {result.exitCode ?? 'unknown'}</span>
+            </p>
+            {examples.length > 0 && (
+              <ul data-testid="examples" className={styles.examples}>
+                {examples.map((e, i) => (
+                  <li key={i} className={e.pass ? styles.pass : styles.fail}>
+                    <strong>{e.pass ? '✓' : '✗'} Example {i + 1}</strong>{' '}
+                    {!e.pass && <>expected <code>{e.expected}</code>, </>}
+                    got {e.actual === null ? 'no output' : <code>{e.actual}</code>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* open by itself only when the cards can't tell the story: errors, or nothing printed */}
+            <details className={styles.raw} open={!!result.stderr || !examples.length}>
+              <summary>Raw output</summary>
               {result.stdout && <pre>{result.stdout}</pre>}
               {result.stderr && <><p className={styles.muted}>Errors</p><pre>{result.stderr}</pre></>}
+              {!result.stdout && !result.stderr && <p className={styles.muted}>No output</p>}
               {result.truncated && <p className={styles.muted}>(output truncated)</p>}
-            </>
-          )}
-        </div>
+            </details>
+          </>
+        )}
+        {prev && (
+          <details className={styles.raw}>
+            <summary>Your previous solution</summary>
+            <pre>{prev.code}</pre>
+          </details>
+        )}
       </div>
       <div className={styles.sr} role="status" aria-live="polite">
-        {running ? 'Running…' : result ? `Run finished in ${result.ms} milliseconds.${examples.length ? ` ${examples.filter((e) => e.pass).length} of ${examples.length} examples match.` : ''}` : ''}
+        {running ? 'Running…' : result ? `Run finished in ${result.ms} milliseconds.${examples.length ? ` ${passed} of ${examples.length} examples pass.` : ''}` : ''}
       </div>
-      <p className={styles.note} role="status">{saveMsg}</p>
-      {prev && (
-        <details className={styles.prev}>
-          <summary>Your previous solution</summary>
-          <pre tabIndex={0}>{prev.code}</pre>
-        </details>
-      )}
     </section>
   );
 }

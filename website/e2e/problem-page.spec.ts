@@ -174,3 +174,59 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test.describe('no starter', () => {
+  test.use({viewport: {width: 1280, height: 800}});
+  test('no-starter problem is a complete workbench', async ({page}) => {
+    const scripts: string[] = [];
+    page.on('response', async (r) => { if (r.url().endsWith('.js')) scripts.push(await r.text()); });
+    await page.goto('learn/dsa/problems/koko-eating-bananas/');
+    const note = page.getByTestId('no-starter');
+    await expect(note).toBeInViewport();
+    await expect(note).toContainText('No starter code yet — contribute');
+    await expect(note.getByRole('link', {name: 'contribute'})).toHaveAttribute('href', /koko-eating-bananas\.md$/);
+    await expect(note).toContainText('Work it out on paper or in your own editor, then mark it solved.');
+    await expect(page.getByRole('tablist', {name: 'Problem'}).getByRole('tab')).toHaveText(['Problem', 'Solution', 'Notes']);
+    // the statement gets the room: the note column is the narrow one
+    const [left, right] = await Promise.all([page.getByRole('tablist', {name: 'Problem'}).boundingBox(), note.boundingBox()]);
+    expect(left!.width).toBeGreaterThan(right!.width);
+    const bar = page.getByTestId('problem-bar');
+    await bar.getByRole('button', {name: 'Solved', exact: true}).click();
+    await expect(bar).toContainText('Solved — re-solve tomorrow');
+    expect((await problemRecord(page, 'koko-eating-bananas'))!.attempts).toMatchObject([{outcome: 'solved'}]);
+    await page.waitForLoadState('networkidle');
+    expect(scripts.some((s) => s.includes('cm-scroller')), 'CodeMirror loaded').toBe(false);
+  });
+});
+
+test('notes autosave and survive reload', async ({page}) => {
+  await page.goto('learn/dsa/problems/koko-eating-bananas/');
+  await tab(page, 'Notes').click();
+  const notes = page.getByRole('textbox', {name: 'Notes'});
+  await expect(notes).toBeEditable();
+  await notes.fill('binary search on the answer');
+  await expect(page.getByRole('tabpanel', {name: 'Notes'})).toContainText('Saved');
+  await page.reload();
+  await tab(page, 'Notes').click();
+  await expect(notes).toHaveValue('binary search on the answer');
+  expect(await page.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('prep-handbook');
+    req.onsuccess = () => {
+      const g = req.result.transaction('problems').objectStore('problems').get('koko-eating-bananas');
+      g.onsuccess = () => { req.result.close(); resolve(g.result?.notes); };
+    };
+  }))).toBe('binary search on the answer');
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`no starter ${scheme}`, () => {
+    test.use({colorScheme: scheme, viewport: {width: 1280, height: 800}});
+    test('the no-starter pane and notes pass axe', async ({page}) => {
+      await page.goto('learn/dsa/problems/koko-eating-bananas/');
+      await tab(page, 'Notes').click();
+      await expect(page.getByRole('textbox', {name: 'Notes'})).toBeEditable();
+      const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
+      expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
+    });
+  });
+}

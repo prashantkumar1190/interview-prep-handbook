@@ -55,7 +55,7 @@ test('emits Workbench with problem/hints/solution/notes panes', () => {
   const kids: any[] = run(`# Two Sum\n\n${MD}`, P).children;
   expect(kids.map(name)).toEqual(['Workbench']);
   const wb = kids[0];
-  expect(attrs(wb)).toEqual({id: 'two-sum', hasStarter: 'true'});
+  expect(attrs(wb)).toEqual({id: 'two-sum', hasStarter: 'true', hints: '2'});
   // the title rides along so the header row can hold it; the code slot comes last
   expect(wb.children.map(name)).toEqual(['h:Two Sum', 'Pane', 'Pane', 'Pane', 'Pane', 'ProblemWorkspace']);
   expect(panes(wb).map((p: any) => attrs(p).tab)).toEqual(['problem', 'hints', 'solution', 'notes']);
@@ -75,6 +75,7 @@ test('no hints → no hints pane; no starter → hasStarter false', () => {
   const wb: any = run(md, P).children[0];
   expect(panes(wb).map((p: any) => attrs(p).tab)).toEqual(['problem', 'solution', 'notes']);
   expect(attrs(wb).hasStarter).toBe('false');
+  expect(attrs(wb).hints).toBe('0');
 });
 
 test('follow-ups go to the solution pane', () => {

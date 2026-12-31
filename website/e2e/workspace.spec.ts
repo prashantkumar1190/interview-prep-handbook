@@ -41,9 +41,10 @@ test('runs the starter and checks examples', async ({page}) => {
   const out = page.getByTestId('output');
   await expect(out).toContainText('[0, 1]');
   await expect(out).toContainText('[1, 2]');
-  await expect(page.getByText('Example 1 ✓')).toBeVisible();
-  await expect(page.getByText('Example 2 ✓')).toBeVisible();
-  await expect(page.getByTestId('run-meta')).toContainText(/\d+ ms/);
+  await expect(page.getByText('✓ Example 1')).toBeVisible();
+  await expect(page.getByText('✓ Example 2')).toBeVisible();
+  await expect(page.getByTestId('run-summary')).toContainText('2 of 2 pass');
+  await expect(page.getByTestId('run-summary')).toContainText(/\d+ ms/);
   expect(bodies).toHaveLength(1);
   expect(JSON.parse(bodies[0]).codes[0].code).toContain('class Solution');
 });
@@ -52,8 +53,8 @@ test('a wrong answer shows expected and actual, not just colour', async ({page})
   await mockRun(page, '[0, 1]\n[9, 9]\n');
   await open(page);
   await run(page).click();
-  await expect(page.getByText('Example 1 ✓')).toBeVisible();
-  const ex2 = page.getByText('Example 2 ✗');
+  await expect(page.getByText('✓ Example 1')).toBeVisible();
+  const ex2 = page.getByText('✗ Example 2');
   await expect(ex2).toBeVisible();
   await expect(page.getByTestId('examples')).toContainText('expected [1,2]');
   await expect(page.getByTestId('examples')).toContainText('got [9, 9]');
@@ -135,6 +136,7 @@ test('output is text and capped', async ({page}) => {
   await open(page);
   await run(page).click();
   await expect(page.getByTestId('output')).toContainText('<img src=x onerror=alert(1)>');
+  await page.getByText('Raw output').click(); // stdout and the truncation note sit in the collapsed raw output
   await expect(page.getByText('(output truncated)')).toBeVisible();
   await expect(page.getByTestId('output').locator('img')).toHaveCount(0);
   expect(dialog).toBe(false);
@@ -158,7 +160,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await mockRun(page, '[0, 1]\n[9, 9]\n');
         await open(page);
         await run(page).click();
-        await expect(page.getByText('Example 2 ✗')).toBeVisible();
+        await expect(page.getByText('✗ Example 2')).toBeVisible();
         const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
         expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -167,9 +169,9 @@ for (const scheme of ['light', 'dark'] as const) {
           const box = await page.getByRole('button', {name, exact: true}).boundingBox();
           expect(box!.height, name).toBeGreaterThanOrEqual(device === 'phone' ? 44 : 36);
         }
-        const [ed, out] = await Promise.all([editor(page).boundingBox(), page.getByTestId('output').boundingBox()]);
-        if (device === 'desktop') expect(out!.x).toBeGreaterThan(ed!.x + ed!.width - 2); // beside
-        else expect(out!.y).toBeGreaterThan(ed!.y + ed!.height - 2); // stacked
+        // the results sit under the editor
+        const [ed, out] = await Promise.all([page.locator('.cm-editor').boundingBox(), page.getByTestId('output').boundingBox()]);
+        expect(out!.y).toBeGreaterThan(ed!.y + ed!.height - 2);
       });
     });
   }
@@ -262,7 +264,7 @@ test.describe('final fixes', () => {
     const scripts: string[] = [];
     page.on('response', async (r) => { if (r.url().endsWith('.js')) scripts.push(await r.text()); });
     await page.goto('learn/dsa/problems/koko-eating-bananas/');
-    await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded();
+    await page.getByTestId('no-starter').scrollIntoViewIfNeeded();
     await expect(page.getByText('No starter code yet')).toBeVisible();
     await page.getByRole('button', {name: 'Solved', exact: true}).click();
     await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
@@ -291,4 +293,91 @@ test.describe('final fixes', () => {
     await typeDraft(page, '// again'); // typing starts a new attempt
     await expect(page.getByRole('button', {name: 'Solved', exact: true})).toBeEnabled();
   });
+});
+
+test.describe('workbench right pane', () => {
+  test('results show a summary and per-example cards', async ({page}) => {
+    await mockRun(page, '[9, 9]\n[8, 8]\n');
+    await open(page);
+    await run(page).click();
+    await expect(page.getByTestId('run-summary')).toContainText('0 of 2 pass');
+    await expect(page.getByTestId('run-summary')).toContainText(/\d+ ms/);
+    const cards = page.getByTestId('examples').getByRole('listitem');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0)).toContainText('✗ Example 1');
+    await expect(cards.nth(0)).toContainText('expected [0,1], got [9, 9]');
+    await expect(cards.nth(1)).toContainText('✗ Example 2');
+    // the raw output is there, collapsed
+    const raw = page.getByTestId('output').locator('details', {hasText: 'Raw output'});
+    await expect(raw).not.toHaveAttribute('open', '');
+    await expect(raw.locator('pre')).toBeHidden();
+    await raw.locator('summary').click();
+    await expect(raw.locator('pre')).toHaveText('[9, 9]\n[8, 8]\n');
+  });
+
+  for (const viewport of [{width: 1280, height: 800}, {width: 1024, height: 768}]) {
+    test.describe(`${viewport.width}x${viewport.height}`, () => {
+      test.use({viewport});
+      test('fits a 1280x800 screen', async ({page}) => {
+        await mockRun(page, '[0, 1]\n[1, 2]\n');
+        await open(page);
+        await editor(page).click();
+        await page.keyboard.press('ControlOrMeta+End');
+        await page.keyboard.insertText(`\n// ${'x'.repeat(200)}`);
+        await run(page).click();
+        await expect(page.getByTestId('run-summary')).toContainText('2 of 2 pass');
+        for (const el of [run(page), page.getByTestId('run-summary'), page.getByRole('button', {name: 'Solved', exact: true})]) {
+          await expect(el).toBeInViewport({ratio: 1});
+        }
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        // the long line scrolls inside the editor: no wrap, no wider page
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        expect(await page.locator('.cm-scroller').evaluate((s) => s.scrollWidth > s.clientWidth)).toBe(true);
+        await expect(page.locator('.cm-lineWrapping')).toHaveCount(0);
+        await expect(page.locator('.cm-lineNumbers')).toBeVisible();
+      });
+    });
+  }
+
+  test('shortcuts never fire while typing', async ({page}) => {
+    await open(page);
+    const hints = page.getByRole('tablist', {name: 'Problem'}).getByRole('tab', {name: /Hints/});
+    await expect(hints).toHaveText('Hints · 0 of 3');
+    await editor(page).click();
+    await page.keyboard.type('hs');
+    await page.getByRole('tab', {name: 'Notes'}).click();
+    await page.getByRole('textbox', {name: 'Notes'}).click();
+    await page.keyboard.type('hs');
+    await page.locator('.navbar__search-input').first().fill('');
+    await page.locator('.navbar__search-input').first().pressSequentially('hs');
+    await expect(hints).toHaveText('Hints · 0 of 3');
+    await expect(page.getByText('Try a brute-force')).toHaveCount(0);
+    await expect(page.getByText('Saved', {exact: true})).toBeVisible(); // the notes save is done: the record exists
+    expect((await problemRecord(page, 'two-sum'))!.attempts).toEqual([]);
+    // control: outside a text field the same keys do act
+    await page.locator('.navbar__search-input').first().press('Escape');
+    await page.getByRole('tab', {name: 'Notes'}).focus();
+    await page.keyboard.press('h');
+    await expect(hints).toHaveText('Hints · 1 of 3');
+    await expect(hints).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Try a brute-force')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Show hint 2 of 3'})).toBeVisible();
+  });
+});
+
+test('Mod+S marks it solved, shows the platform key and never opens the save dialog', async ({page}) => {
+  await open(page);
+  const mac = await page.evaluate(() => /Mac|iP(hone|ad|od)/.test(navigator.platform));
+  const solved = page.getByRole('button', {name: 'Solved', exact: true});
+  await expect(solved.locator('kbd')).toHaveText(mac ? '⌘S' : 'Ctrl+S');
+  await expect(run(page).locator('kbd')).toHaveText(mac ? '⌘↵' : 'Ctrl+↵');
+  await page.getByRole('tab', {name: 'Problem'}).focus();
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+s'); // once recorded, a second press does nothing
+  await page.waitForTimeout(300);
+  expect((await problemRecord(page, 'two-sum'))!.attempts).toHaveLength(1);
+  // the browser's Save dialog is suppressed: the keydown is cancelled even when there is nothing to do
+  const cancelled = await page.evaluate(() => !document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 's', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true})));
+  expect(cancelled).toBe(true);
 });

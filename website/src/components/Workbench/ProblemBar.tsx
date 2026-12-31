@@ -6,6 +6,7 @@ import {LABEL} from '../../data/usePatternGate';
 import PatternGuess from '../PatternGuess';
 import {Button, Pill} from '../ui';
 import {useProblem} from './ProblemContext';
+import {useModKey} from './useShortcuts';
 import styles from './styles.module.css';
 
 const DIFFICULTY: Record<string, string> = {easy: 'Easy', medium: 'Medium', hard: 'Hard'};
@@ -27,8 +28,8 @@ function Track({record}: {record?: ProblemRecord}) {
 /** Header row. Difficulty and the title are in the server HTML; the pattern label is client-only (see usePatternGate). */
 export default function ProblemBar({title}: {title: ReactNode}) {
   const {difficulty} = useDoc().frontMatter as {difficulty?: string};
-  const {id, patterns, gate, record, storageOk, outcome, error, finishing, awaitingEditor, finish} = useProblem();
-  const disabled = !storageOk || finishing || !!outcome || awaitingEditor;
+  const {id, patterns, gate, record, outcome, error, canFinish, finish} = useProblem();
+  const mod = useModKey();
   return (
     <div className={styles.bar} data-testid="problem-bar">
       <nav aria-label="Breadcrumb" className={styles.crumb}>
@@ -38,8 +39,8 @@ export default function ProblemBar({title}: {title: ReactNode}) {
       {difficulty && <Pill tone={difficulty as 'easy' | 'medium' | 'hard'}>{DIFFICULTY[difficulty] ?? difficulty}</Pill>}
       <Track record={record} />
       <span className={styles.status} role="status">{error || outcome}</span>
-      <Button disabled={disabled} onClick={() => void finish('failed')}>Couldn't solve</Button>
-      <Button disabled={disabled} kbd="⌘S" onClick={() => void finish('solved')}>Solved</Button>
+      <Button disabled={!canFinish} onClick={() => void finish('failed')}>Couldn't solve</Button>
+      <Button disabled={!canFinish} kbd={`${mod}S`} onClick={() => void finish('solved')}>Solved</Button>
       {gate.state === 'locked' && <div className={styles.guess}><PatternGuess id={id} patterns={patterns} /></div>}
       <span role="status">{gate.state === 'open' && gate.feedback && `${gate.feedback.correct ? 'Correct' : 'Not quite'} — it's ${gate.feedback.label}`}</span>
     </div>
