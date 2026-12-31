@@ -51,7 +51,7 @@ First browser run: `npx playwright install chromium`. Skip the hook once with `g
 
 ## Contributing
 
-Fixes, new modules and translations (Python, Java, TypeScript, C++, Go) are welcome. Every page has an "Edit this page" link. See [CONTRIBUTING.md](CONTRIBUTING.md) for the card, quiz, pretest and problem formats.
+Fixes, new modules and translations (Python, Java, TypeScript, C++, Go) are welcome. Every page has an "Edit this page" link. See [CONTRIBUTING.md](CONTRIBUTING.md) for the card, quiz, pretest and problem formats, and [ROADMAP.md](ROADMAP.md) for what's planned.
 
 ## License
 
