@@ -107,8 +107,8 @@ test('getStore opens a new connection after the old one is closed for an upgrade
   newer.close();
   const second = getStore();
   expect(second).not.toBe(first);
-  // reopening at the old version now fails (the newer tab owns the database): the page says storage is unavailable
-  await expect(second).rejects.toThrow(/lower version/);
+  // reopening at the old version now fails (the newer tab owns the database): the page says to reload, not "storage blocked"
+  await expect(second).rejects.toThrow('A newer version of this site is open in another tab — reload to continue.');
 });
 
 const prob = (over: Partial<ProblemRecord> = {}): ProblemRecord =>

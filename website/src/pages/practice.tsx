@@ -18,7 +18,7 @@ const STATUS_TEXT: Record<Status, string> = {'not-started': 'Not started', attem
 const DIFFICULTIES = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']] as const;
 
 interface Data {store: ProgressStore; problems: ManifestProblem[]; recs: Map<string, ProblemRecord>; settings: Settings}
-type Phase = {kind: 'loading'} | {kind: 'unavailable'} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};
+type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};
 
 function Practice({baseUrl}: {baseUrl: string}): ReactNode {
   const [phase, setPhase] = useState<Phase>({kind: 'loading'});
@@ -30,7 +30,7 @@ function Practice({baseUrl}: {baseUrl: string}): ReactNode {
       const [manifest, recs, settings] = await Promise.all([loadManifest(baseUrl), store.allProblems(), store.getSettings()]);
       setHidden(settings.patternHidden);
       setPhase({kind: 'ready', data: {store, problems: manifest.problems, recs: new Map(recs.map((r) => [r.id, r])), settings}});
-    })().catch((e: Error) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable'} : {kind: 'error', message: e.message}));
+    })().catch((e: Error) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable', message: e.message} : {kind: 'error', message: e.message}));
   }, [baseUrl]);
   const now = useMemo(() => Date.now(), []);
   const ready = phase.kind === 'ready' ? phase.data : null;
@@ -39,7 +39,7 @@ function Practice({baseUrl}: {baseUrl: string}): ReactNode {
   const shown = useMemo(() => (ready ? filterProblems(ready.problems, ready.recs, effective, now) : []), [ready, effective.pattern, effective.list, effective.difficulties, effective.status, effective.query, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase.kind === 'loading') return <p>Loading problems…</p>;
-  if (phase.kind === 'unavailable') return <StorageNotice />;
+  if (phase.kind === 'unavailable') return <StorageNotice message={phase.message} />;
   if (phase.kind === 'error') return <div className="alert alert--danger" role="alert">Couldn't load problems: {phase.message}</div>;
   const {store, problems, recs} = phase.data;
   const lists = listOptions(problems);

@@ -29,7 +29,7 @@ interface Session {
   states: Map<string, StoredCard>; queue: string[]; openedAny: boolean;
   problems: Map<string, ManifestProblem>; cardCount: number;
 }
-type Phase = {kind: 'loading'} | {kind: 'unavailable'} | {kind: 'error'; message: string} | {kind: 'ready'; session: Session};
+type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; session: Session};
 
 async function startSession(baseUrl: string): Promise<Session> {
   const store = await getStore();
@@ -74,13 +74,13 @@ function Today(): ReactNode {
   useEffect(() => {
     startSession(siteConfig.baseUrl).then(
       (session) => { setQueue(session.queue); setPhase({kind: 'ready', session}); },
-      (e: Error) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable'} : {kind: 'error', message: e.message}),
+      (e: Error) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable', message: e.message} : {kind: 'error', message: e.message}),
     );
   }, [siteConfig.baseUrl]);
   useEffect(() => { shownAt.current = Date.now(); setQuizResult(null); }, [pos]);
 
   if (phase.kind === 'loading') return <p>Loading your reviews…</p>;
-  if (phase.kind === 'unavailable') return <StorageNotice />;
+  if (phase.kind === 'unavailable') return <StorageNotice message={phase.message} />;
   if (phase.kind === 'error') return <div className="alert alert--danger" role="alert">Couldn't load practice data: {phase.message}</div>;
   const {store, settings, items, states, problems, cardCount} = phase.session;
 

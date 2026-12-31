@@ -20,7 +20,7 @@ interface TrackRow { key: string; label: string; modules: {m: ManifestModule; ma
 interface ProblemStats { total: number; solved: number; due: number; accuracy: {label: string; right: number; total: number}[] }
 interface Data { store: ProgressStore; contentVersion: string; rows: TrackRow[]; problems: ProblemStats }
 const PATTERN_LABEL = new Map(PATTERNS.map((p) => [p.slug, p.label]));
-type Phase = {kind: 'loading'} | {kind: 'unavailable'} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};
+type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};
 
 async function load(baseUrl: string): Promise<Data> {
   const [store, manifest] = await Promise.all([getStore(), loadManifest(baseUrl)]);
@@ -73,12 +73,12 @@ function Progress(): ReactNode {
   const [status, setStatus] = useState('');
   const refresh = () => load(siteConfig.baseUrl).then(
     (data) => setPhase({kind: 'ready', data}),
-    (e) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable'} : {kind: 'error', message: String(e?.message ?? e)}),
+    (e) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable', message: e.message} : {kind: 'error', message: String(e?.message ?? e)}),
   );
   useEffect(() => { void refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase.kind === 'loading') return <p>Loading your progress…</p>;
-  if (phase.kind === 'unavailable') return <StorageNotice />;
+  if (phase.kind === 'unavailable') return <StorageNotice message={phase.message} />;
   if (phase.kind === 'error') return <p role="alert">Couldn’t load progress: {phase.message}</p>;
   const {store, contentVersion, rows, problems} = phase.data;
 
