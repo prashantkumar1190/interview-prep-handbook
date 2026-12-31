@@ -2,7 +2,13 @@ import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import {parse} from 'parse5';
 import PATTERNS from '../scripts/patterns.json';
+
+// visible text of an HTML document: every text node except inside <script>/<style>
+type Node = {nodeName: string; value?: string; childNodes?: Node[]; content?: Node};
+const textOf = (n: Node): string => n.nodeName === 'script' || n.nodeName === 'style' ? ''
+  : n.nodeName === '#text' ? `${n.value} ` : (n.content ?? n).childNodes?.map(textOf).join('') ?? '';
 
 const count = async (page: Page) => Number(/Showing (\d+) of 140/.exec(await page.getByTestId('practice-count').innerText())![1]);
 const pattern = (page: Page) => page.getByRole('combobox', {name: /^Pattern/});
@@ -71,7 +77,8 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
     return c.textContent ?? '';
   });
   for (const l of labels) expect(body, `problem page leaks ${l}`).not.toContain(l);
-  expect(await page.title()).not.toMatch(new RegExp(labels.join('|').replace(/[()]/g, '\\$&')));
+  const title = await page.title();
+  for (const l of labels) expect(title, `title leaks ${l}`).not.toContain(l);
   await expect(page.getByRole('button', {name: /Show hint/})).toHaveCount(0);
   // starter comments are shown before a guess too
   const lower = labels.map((l) => l.toLowerCase());
@@ -135,7 +142,7 @@ test('form controls use the body font size (under 16px, phones zoom on focus)', 
 
 test('the server HTML of a problem page has no pattern label', async ({request, baseURL}) => {
   const html = await (await request.get(`${baseURL}learn/dsa/problems/two-sum/`)).text();
-  for (const p of PATTERNS) { expect(html, p.label).not.toContain(p.label); expect(html, p.label).not.toContain(p.label.replace('&', '&amp;')); }
+  for (const p of PATTERNS) { expect(html, p.label).not.toContain(p.label); expect(html, p.label).not.toContain(p.label.replaceAll('&', '&amp;')); }
 });
 
 test('hidden mode also locks approach and solution', async ({page}) => {
@@ -164,7 +171,7 @@ test('built problem pages show no own pattern label outside the title, statement
   for (const d of fs.readdirSync(dir)) {
     const f = path.join(dir, d, 'index.html');
     if (!fs.existsSync(f)) continue;
-    const html = fs.readFileSync(f, 'utf8').replace(/&amp;/g, '&');
+    const html = fs.readFileSync(f, 'utf8');
     if (!html.includes('data-testid=problem-header')) continue;
     checked++;
     const fm = fs.readFileSync(path.resolve(`../content/dsa/10-problems/${d}.md`), 'utf8');
@@ -174,14 +181,10 @@ test('built problem pages show no own pattern label outside the title, statement
     const title = /<h1[^>]*>(.*?)<\/h1>/s.exec(html)![1];
     // the problem's own title and statement (examples and constraints included: they use its class names)
     // may name a pattern; the Reveal is locked in hidden mode
-    const scan = html
-      .replace(/<script.*?<\/script>/gs, '')
-      .replace(/<meta[^>]*>/g, '')
+    const cut = html
       .replace(/<h2[^>]*id=(?:problem|examples|constraints)>.*?(?=<h2|<div data-testid=problem-workspace)/gs, '')
-      .replace(/<details class="?reveal_.*?<\/details>/s, '')
-      .replace(/<[^>]+>/g, ' ')
-      .split(title).join('')
-      .toLowerCase();
+      .replace(/<details class="?reveal_.*?<\/details>/s, '');
+    const scan = textOf(parse(cut) as unknown as Node).split(textOf(parse(title) as unknown as Node).trim()).join('').toLowerCase();
     for (const l of labels) if (scan.includes(l)) leaks.push(`${d}: ${l}`);
   }
   expect(checked).toBe(140);
