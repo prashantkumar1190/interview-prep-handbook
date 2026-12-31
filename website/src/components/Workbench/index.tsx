@@ -5,7 +5,7 @@ import {Tabs} from '../ui';
 import ProblemWorkspace from '../ProblemWorkspace';
 import Pane, {TAB_LABEL} from './Pane';
 import ProblemBar from './ProblemBar';
-import {ProblemProvider} from './ProblemContext';
+import {ProblemProvider, useProblem} from './ProblemContext';
 import styles from './styles.module.css';
 
 // The pane scrolls on its own on desktop; scrollIntoView would also scroll the page and push the header away.
@@ -15,10 +15,24 @@ function scrollToHeading(el: HTMLElement) {
   else el.scrollIntoView();
 }
 
+// the target id from the URL hash; a malformed escape (#100%) is no target, not a crash
+function hashTarget(hash: string) {
+  try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch { return null; }
+}
+
 /** A problem page (built by remark-problem): header row, tabs on the left, the code slot on the right.
  *  Every pane is server-rendered (inactive ones only `hidden`), so search and no-JS readers keep the content. */
 export default function Workbench({id, hasStarter, children}: {id: string; hasStarter: string; children: ReactNode}) {
   const {patterns} = useDoc().frontMatter as {patterns?: string[]};
+  return (
+    <ProblemProvider id={id} patterns={patterns ?? []} hasStarter={hasStarter === 'true'}>
+      <Body hasStarter={hasStarter}>{children}</Body>
+    </ProblemProvider>
+  );
+}
+
+function Body({hasStarter, children}: {hasStarter: string; children: ReactNode}) {
+  const {gate} = useProblem();
   const kids = Children.toArray(children);
   const panes = kids.filter((k): k is ReactElement<{tab: string}> => isValidElement(k) && k.type === Pane);
   const workspace = kids.filter((k) => isValidElement(k) && k.type === ProblemWorkspace);
@@ -27,33 +41,33 @@ export default function Workbench({id, hasStarter, children}: {id: string; hasSt
 
   // a link to a heading (#approach) opens the tab holding it, then scrolls it into view once that tab is shown
   const {hash} = useLocation();
+  // wait for the pattern gate: in hidden mode a hash must not open the solution before it settles to locked
+  const settled = gate.state !== 'loading';
   const target = useRef<HTMLElement | null>(null);
   const scrollPending = () => {
     const el = target.current;
     if (el && !el.closest('[hidden]')) { target.current = null; scrollToHeading(el); }
   };
   useEffect(() => {
-    const el = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    const el = settled ? hashTarget(hash) : null;
     const tab = el?.closest('[data-pane]')?.getAttribute('data-pane');
     if (!el || !tab) return;
     target.current = el;
     setSelected(tab);
     scrollPending(); // already on that tab: no re-render will come
-  }, [hash]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hash, settled]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(scrollPending, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <ProblemProvider id={id} patterns={patterns ?? []}>
-      <div className={styles.workbench} data-workbench data-has-starter={hasStarter} data-testid="workbench">
-        <ProblemBar title={title} />
-        <div className={styles.split}>
-          <div className={styles.left}>
-            <Tabs label="Problem sections" selected={selected} onSelect={setSelected}
-              tabs={panes.map((p) => ({id: p.props.tab, label: TAB_LABEL[p.props.tab] ?? p.props.tab, content: p}))} />
-          </div>
-          <div className={styles.right}>{workspace}</div>
+    <div className={styles.workbench} data-workbench data-has-starter={hasStarter} data-testid="workbench">
+      <ProblemBar title={title} />
+      <div className={styles.split}>
+        <div className={styles.left}>
+          <Tabs label="Problem sections" selected={selected} onSelect={setSelected}
+            tabs={panes.map((p) => ({id: p.props.tab, label: TAB_LABEL[p.props.tab] ?? p.props.tab, content: p}))} />
         </div>
+        <div className={styles.right}>{workspace}</div>
       </div>
-    </ProblemProvider>
+    </div>
   );
 }

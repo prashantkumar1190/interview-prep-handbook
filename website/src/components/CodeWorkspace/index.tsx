@@ -125,12 +125,16 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const runRef = useRef(doRun);
   runRef.current = doRun;
 
-  // the header's Solved takes the code from here; a draft save still pending would write it back after the outcome
+  // The header's Solved takes the code from here once the editor shows; a draft save still pending would write
+  // it back after the outcome. The getter reads the latest render through a ref, so it registers once.
+  const take = useRef(() => ({lang: lang!, code: '', starter}));
+  take.current = () => { clearTimeout(timer.current); pending.current = null; return {lang: lang!, code: text(), starter}; };
+  const editorShown = !!lang && ready;
   useEffect(() => {
-    if (!lang) return;
-    registerCode(() => { clearTimeout(timer.current); pending.current = null; return {lang, code: text(), starter}; });
+    if (!editorShown) return;
+    registerCode(() => take.current());
     return () => registerCode(null);
-  });
+  }, [editorShown, registerCode]);
   // an outcome was recorded: the draft is gone from the record, so start fresh from the starter
   useEffect(() => {
     if (!outcome || !lang) return;

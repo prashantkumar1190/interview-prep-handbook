@@ -27,8 +27,8 @@ function Track({record}: {record?: ProblemRecord}) {
 /** Header row. Difficulty and the title are in the server HTML; the pattern label is client-only (see usePatternGate). */
 export default function ProblemBar({title}: {title: ReactNode}) {
   const {difficulty} = useDoc().frontMatter as {difficulty?: string};
-  const {id, patterns, gate, record, storageOk, outcome, error, finishing, finish} = useProblem();
-  const disabled = !storageOk || finishing || !!outcome;
+  const {id, patterns, gate, record, storageOk, outcome, error, finishing, awaitingEditor, finish} = useProblem();
+  const disabled = !storageOk || finishing || !!outcome || awaitingEditor;
   return (
     <div className={styles.bar} data-testid="problem-bar">
       <nav aria-label="Breadcrumb" className={styles.crumb}>

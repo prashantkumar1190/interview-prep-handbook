@@ -170,6 +170,27 @@ test('hidden mode also locks approach and solution', async ({page}) => {
   await expect(page.getByRole('tabpanel', {name: 'Solution'}).getByRole('heading', {name: 'Approach'})).toBeVisible();
 });
 
+test('hidden mode: a deep link to the approach never shows it, even while settings load', async ({page}) => {
+  await page.goto('practice/');
+  await page.getByLabel('Hide patterns').check();
+  await saved(page, true);
+  // samples on every DOM change and every frame: was #approach ever laid out (in an unhidden panel)?
+  await page.addInitScript(() => {
+    const w = window as unknown as {sawApproach: boolean};
+    w.sawApproach = false;
+    const check = () => { const el = document.getElementById('approach'); if (el && el.getClientRects().length) w.sawApproach = true; };
+    new MutationObserver(check).observe(document, {subtree: true, childList: true, attributes: true});
+    const tick = () => { check(); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  for (const id of ['combination-sum', 'two-sum']) {
+    await page.goto(`learn/dsa/problems/${id}/#approach`);
+    await expect(page.getByLabel('Which pattern fits?')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as {sawApproach: boolean}).sawApproach), id).toBe(false);
+  }
+});
+
 test('built problem pages show no own pattern label outside the title, statement and solution', async () => {
   const dir = path.resolve('build/learn/dsa/problems');
   const leaks: string[] = [];

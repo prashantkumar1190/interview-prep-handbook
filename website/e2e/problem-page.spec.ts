@@ -81,6 +81,31 @@ test.describe('desktop', () => {
   });
 });
 
+test('a malformed hash is ignored', async ({page}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${URL}#100%`);
+  await expect(page.getByTestId('problem-bar')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expect(tab(page, 'Problem')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', {name: 'Problem'})).toContainText('integer array');
+  expect(errors).toEqual([]);
+});
+
+test('header outcome waits for the editor on a page with a starter', async ({page}) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/data/problems/two-sum.json', async (route) => { await held; await route.continue(); });
+  await page.goto(URL);
+  const bar = page.getByTestId('problem-bar');
+  await expect(tab(page, 'Problem')).toBeVisible();
+  await page.waitForTimeout(500); // hydrated, the record read, the problem JSON still held
+  for (const name of ['Solved', "Couldn't solve"]) await expect(bar.getByRole('button', {name, exact: true})).toBeDisabled();
+  release();
+  await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeVisible();
+  for (const name of ['Solved', "Couldn't solve"]) await expect(bar.getByRole('button', {name, exact: true})).toBeEnabled();
+});
+
 test('tabs are keyboard operable', async ({page}) => {
   await page.goto(URL);
   await tab(page, 'Problem').focus();

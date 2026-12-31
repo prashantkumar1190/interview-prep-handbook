@@ -21,8 +21,11 @@ type Problem = {
   /** a failed outcome save; not an outcome, so the buttons stay enabled to retry */
   error: string;
   finishing: boolean;
+  /** a page with a starter: the outcome waits for the editor, or it would be filed under the wrong language without the code */
+  awaitingEditor: boolean;
   finish(o: 'solved' | 'failed'): Promise<void>;
-  /** the code pane hands over its current code; calling the getter also cancels its pending draft save */
+  /** the code pane hands over its current code; calling the getter also cancels its pending draft save.
+   *  Register once (not every render): each call re-renders the provider. */
   registerCode(get: CodeGetter | null): void;
   clearOutcome(): void;
   serial<T>(job: () => Promise<T>): Promise<T>;
@@ -42,7 +45,7 @@ export function useProblem(): Problem {
   return p;
 }
 
-export function ProblemProvider({id, patterns, children}: {id: string; patterns: string[]; children: ReactNode}) {
+export function ProblemProvider({id, patterns, hasStarter, children}: {id: string; patterns: string[]; hasStarter: boolean; children: ReactNode}) {
   const gate = usePatternGate(id, patterns);
   const [preferred] = useStorageSlot('docusaurus.tab.lang');
   const [record, setRecord] = useState<ProblemRecord | undefined>();
@@ -51,6 +54,7 @@ export function ProblemProvider({id, patterns, children}: {id: string; patterns:
   const [error, setError] = useState('');
   const [finishing, setFinishing] = useState(false);
   const getCode = useRef<CodeGetter | null>(null);
+  const [codeReady, setCodeReady] = useState(false);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const serial = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
     const run = chain.current.then(job, job);
@@ -91,7 +95,8 @@ export function ProblemProvider({id, patterns, children}: {id: string; patterns:
 
   const value: Problem = {
     id, patterns, gate, record, storageOk, outcome, error, finishing, finish, serial,
-    registerCode: useCallback((get: CodeGetter | null) => { getCode.current = get; }, []),
+    awaitingEditor: hasStarter && !codeReady,
+    registerCode: useCallback((get: CodeGetter | null) => { getCode.current = get; setCodeReady(!!get); }, []),
     clearOutcome: useCallback(() => setOutcome(''), []),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
