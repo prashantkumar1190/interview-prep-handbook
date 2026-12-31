@@ -24,7 +24,9 @@ test('contrast helper matches the WCAG reference (black on white = 21)', () =>
   expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5));
 
 const pairs = [['text', 'bg'], ['text', 'surface'], ['text-muted', 'bg'], ['text-muted', 'surface'], ['accent', 'bg'],
-  ['accent', 'surface'], ['success', 'success-bg'], ['warning', 'warning-bg'], ['danger', 'danger-bg']];
+  ['accent', 'surface'], ['accent', 'surface-2'], ['text-muted', 'surface-2'], ['on-accent', 'accent'], ['success', 'success-bg'], ['warning', 'warning-bg'], ['danger', 'danger-bg']];
+
+test('light accent is #3346d3', () => expect(readTokens('light').accent).toBe('#3346d3'));
 
 test.each(['light', 'dark'] as const)('%s theme pairs meet AA', (theme) => {
   const t = readTokens(theme);

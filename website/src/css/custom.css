@@ -1,5 +1,12 @@
 @import url('./tokens.css');
 
+/* Self-hosted (CSP font-src 'self', offline): webpack emits these as same-origin assets. */
+@import url('@fontsource/ibm-plex-sans/latin-400.css');
+@import url('@fontsource/ibm-plex-sans/latin-500.css');
+@import url('@fontsource/ibm-plex-sans/latin-600.css');
+@import url('@fontsource/ibm-plex-mono/latin-400.css');
+@import url('@fontsource/ibm-plex-mono/latin-500.css');
+
 /* Map design tokens onto Infima. `html[data-theme]` (always present) outranks Infima's own
    `html[data-theme='dark']` rules by source order, so tokens drive both themes. */
 html[data-theme] {
@@ -28,6 +35,14 @@ html[data-theme] {
   --ifm-card-border-radius: var(--radius-md);
   --ifm-transition-fast: var(--dur-fast);
   --docusaurus-highlighted-code-line-bg: var(--c-code-line-highlight);
+}
+
+/* Form controls don't inherit the page font by default, which leaves buttons in the system face. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 /* Long-form reading: comfortable size, leading and measure. */

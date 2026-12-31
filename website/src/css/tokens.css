@@ -7,12 +7,13 @@
   --c-border: #d0d7de;
   --c-text: #1f2328;
   --c-text-muted: #57606a;
-  --c-accent: #0969da;
+  --c-accent: #3346d3;
+  --c-on-accent: #ffffff; /* text on an accent fill */
   /* mastery meter: Learning → Mastered, each ≥3:1 on --c-surface */
   --c-mastery-1: #6e7781;
-  --c-mastery-2: #0969da;
-  --c-mastery-3: #0550ae;
-  --c-mastery-4: #033d8b;
+  --c-mastery-2: #3346d3;
+  --c-mastery-3: #2a39ad;
+  --c-mastery-4: #1e2980;
   --c-success: #1a7f37;
   --c-success-bg: #dafbe1;
   --c-warning: #9a6700;
@@ -28,7 +29,7 @@
   --c-accent-light: color-mix(in srgb, var(--c-accent) 90%, #ffffff);
   --c-accent-lighter: color-mix(in srgb, var(--c-accent) 85%, #ffffff);
   --c-accent-lightest: color-mix(in srgb, var(--c-accent) 70%, #ffffff);
-  --c-code-line-highlight: rgb(9 105 218 / 10%);
+  --c-code-line-highlight: rgb(51 70 211 / 10%);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -38,6 +39,17 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
+
+  /* app UI type scale; reading pages set their own 17px */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  /* height of rows and controls; taller for touch, below */
+  --row-h: 36px;
 
   --radius-sm: 6px;
   --radius-md: 12px;
@@ -50,8 +62,8 @@
   --dur-reveal: 200ms;
   --ease: ease-out;
 
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, sfmono-regular, menlo, consolas, monospace;
 }
 
 [data-theme='dark'] {
@@ -61,22 +73,29 @@
   --c-border: #3d444d;
   --c-text: #e6edf3;
   --c-text-muted: #9198a1;
-  --c-accent: #4493f8;
+  --c-accent: #8e9cff;
+  --c-on-accent: #0d1117;
   --c-mastery-1: #8c959f;
-  --c-mastery-2: #4493f8;
-  --c-mastery-3: #79c0ff;
-  --c-mastery-4: #cae8ff;
+  --c-mastery-2: #8e9cff;
+  --c-mastery-3: #b4bdff;
+  --c-mastery-4: #dde1ff;
   --c-success: #3fb950;
   --c-success-bg: #12261e;
   --c-warning: #d29922;
   --c-warning-bg: #272115;
   --c-danger: #f85149;
   --c-danger-bg: #25171c;
-  --c-code-line-highlight: rgb(68 147 248 / 18%);
+  --c-code-line-highlight: rgb(142 156 255 / 18%);
 
   /* dark mode separates surfaces with borders, not shadows */
   --shadow-1: none;
   --shadow-2: none;
+}
+
+@media (pointer: coarse), (max-width: 996px) {
+  :root {
+    --row-h: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

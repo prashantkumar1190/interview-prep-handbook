@@ -87,7 +87,7 @@ const config: Config = {
         },
         pwaHead: [
           {tagName: 'link', rel: 'manifest', href: '/interview-prep-handbook/manifest.json'},
-          {tagName: 'meta', name: 'theme-color', content: '#0969da'},
+          {tagName: 'meta', name: 'theme-color', content: '#3346d3'},
           {tagName: 'link', rel: 'apple-touch-icon', href: '/interview-prep-handbook/img/icon-192.png'},
         ],
       },

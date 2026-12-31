@@ -121,6 +121,16 @@ test.describe('code tabs', () => {
   });
 });
 
+test('reading pages use self-hosted IBM Plex and request nothing from other origins', async ({page, baseURL}) => {
+  const origins = new Set<string>();
+  page.on('request', (r) => r.url().startsWith('http') && origins.add(new URL(r.url()).origin));
+  await page.goto(PAGES.prose);
+  await page.waitForLoadState('networkidle');
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"IBM Plex Sans"/);
+  expect(await page.evaluate(async () => (await document.fonts.load('400 17px "IBM Plex Sans"')).length)).toBeGreaterThan(0);
+  expect([...origins]).toEqual([new URL(baseURL!).origin]);
+});
+
 test('search finds pages', async ({page}) => {
   await page.goto(PAGES.home);
   await page.getByRole('searchbox').or(page.locator('.navbar__search-input')).first().fill('consistent hashing');
