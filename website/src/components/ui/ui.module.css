@@ -131,6 +131,7 @@
 }
 
 .tablist button {
+  flex: none; /* or labels shrink and the list never scrolls */
   border-bottom: 2px solid transparent;
   color: var(--c-text-muted);
 }
