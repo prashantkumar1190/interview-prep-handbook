@@ -33,7 +33,9 @@ O(n) time (each node is visited a constant number of times), O(1) extra space.
 
 ```java
 public ListNode reverseKGroup(ListNode head, int k) {
-    ListNode dummy = new ListNode(0, head), groupPrev = dummy;
+    ListNode dummy = new ListNode(0);
+    dummy.next = head;
+    ListNode groupPrev = dummy;
     while (true) {
         ListNode kth = groupPrev;
         for (int i = 0; i < k && kth != null; i++) kth = kth.next;

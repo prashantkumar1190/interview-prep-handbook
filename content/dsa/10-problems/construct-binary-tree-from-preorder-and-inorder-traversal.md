@@ -36,6 +36,8 @@ private int pre = 0;
 private Map<Integer, Integer> inIndex = new HashMap<>();
 
 public TreeNode buildTree(int[] preorder, int[] inorder) {
+    pre = 0;                 // reset: the instance may be reused
+    inIndex.clear();
     for (int i = 0; i < inorder.length; i++) inIndex.put(inorder[i], i);
     return build(preorder, 0, inorder.length - 1);
 }
