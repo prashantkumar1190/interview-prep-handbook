@@ -7,6 +7,7 @@ import tracks from '../../scripts/tracks.json';
 import {quizRating} from '../core/content-types/quiz/review';
 import {requeue} from '../core/srs/queue';
 import {gradeCard, newCard, previews, type Rating} from '../core/srs/scheduler';
+import {notifyProgress} from '../data/progressEvent';
 import {StorageUnavailableError} from '../data/store';
 import {loadTodayPlan, type TodayPlan} from '../data/todayPlan';
 import ResolveCard from '../components/ResolveCard';
@@ -52,6 +53,7 @@ function Today(): ReactNode {
     const {card, log} = gradeCard(states.get(id) ?? newCard(id, now), rating, now, settings.retention);
     await store.putCard(card);
     await store.addReview({...log, id: crypto.randomUUID(), elapsedMs, ...(confidence ? {confidence} : {})});
+    notifyProgress();
     states.set(id, card);
     setReviewed((n) => n + 1);
     setQueue((q) => requeue(q, id, card.due, now));
@@ -63,6 +65,7 @@ function Today(): ReactNode {
     if (!deferred.has(id)) { setDeferred(new Set(deferred).add(id)); setQueue((q) => [...q, id]); }
     setHandled(new Set(handled).add(id));
     setPos((p) => p + 1);
+    notifyProgress();
   };
 
   if (!queue.length) {

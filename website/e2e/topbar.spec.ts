@@ -102,3 +102,24 @@ test('top bar adds no JS to reading pages', async ({page}) => {
   await page.goto('practice/');
   await expect.poll(() => scripts.filter((s) => s.includes('todayPlan')).length).toBeGreaterThan(0);
 });
+
+test('counts update as you review, without navigation', async ({page}) => {
+  await page.goto('today/');
+  await expect(page.locator('main')).toContainText('Open a module');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const req = indexedDB.open('prep-handbook');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('modules', 'readwrite');
+      tx.objectStore('modules').put({id: 'sd-flashcards', readAt: Date.now(), updatedAt: Date.now()});
+      tx.oncomplete = () => { req.result.close(); resolve(); };
+    };
+  }));
+  await page.reload();
+  await expect(badge(page)).toHaveText('15');
+  await expect(progress(page)).toContainText('Today 0 of 15');
+  await page.getByRole('button', {name: /^Show answer/}).click();
+  await page.getByRole('button', {name: /^Good, next in /}).click();
+  await expect(badge(page)).toHaveText('14');
+  await expect(progress(page)).toContainText('Today 1 of 15');
+});

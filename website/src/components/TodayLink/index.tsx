@@ -4,6 +4,7 @@ import React, {useEffect, useState, type ComponentProps} from 'react';
 import {useLocation} from '@docusaurus/router';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import DefaultNavbarItem from '@theme/NavbarItem/DefaultNavbarItem';
+import {PROGRESS_EVENT} from '../../data/progressEvent';
 import {ProgressBar} from '../ui';
 import styles from './styles.module.css';
 
@@ -12,15 +13,17 @@ type Counts = {done: number; left: number; total: number};
 const APP_SCREENS = ['', 'today', 'practice', 'progress', 'quiz'];
 const isAppScreen = (path: string) => APP_SCREENS.includes(path.replace(/\/$/, '')) || /^learn\/dsa\/problems\/./.test(path);
 
-// the link and the progress mount together: share one load
-let pending: Promise<Counts> | null = null;
+// the link and the progress mount together: share one load, unless progress changed since it started
+let pending: {at: number; counts: Promise<Counts>} | null = null;
+let changedAt = 0;
 function fetchCounts(baseUrl: string) {
-  if (!pending) {
-    pending = import(/* webpackChunkName: "todayPlan" */ '../../data/todayPlan').then((m) => m.loadTodayCounts(baseUrl));
-    const clear = () => { pending = null; };
-    pending.then(clear, clear);
+  if (!pending || pending.at < changedAt) {
+    const load = {at: performance.now(), counts: import(/* webpackChunkName: "todayPlan" */ '../../data/todayPlan').then((m) => m.loadTodayCounts(baseUrl))};
+    const clear = () => { if (pending === load) pending = null; };
+    load.counts.then(clear, clear);
+    pending = load;
   }
-  return pending;
+  return pending.counts;
 }
 
 /** null during SSR, on reading pages, and when the counts can't be loaded. */
@@ -33,14 +36,30 @@ function useTodayCounts(): Counts | null {
   useEffect(() => {
     if (!active) return;
     let stale = false;
-    const load = () => fetchCounts(baseUrl).then(
-      (c) => { if (!stale) setCounts(c); },
-      () => { if (!stale) setCounts(null); }, // blocked storage or offline: the bar is just plain; pages explain
-    );
-    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
-    void load();
+    let latest = 0;
+    let timer: number | undefined;
+    const load = () => {
+      const n = ++latest; // an older, slower load must not overwrite a newer one
+      fetchCounts(baseUrl).then(
+        (c) => { if (!stale && n === latest) setCounts(c); },
+        () => { if (!stale && n === latest) setCounts(null); }, // blocked storage or offline: the bar is just plain; pages explain
+      );
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    const onProgress = (e: Event) => {
+      changedAt = e.timeStamp;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(load, 300);
+    };
+    load();
     document.addEventListener('visibilitychange', onVisible);
-    return () => { stale = true; document.removeEventListener('visibilitychange', onVisible); };
+    window.addEventListener(PROGRESS_EVENT, onProgress);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(PROGRESS_EVENT, onProgress);
+    };
   }, [active, pathname, baseUrl]);
 
   return active ? counts : null;
