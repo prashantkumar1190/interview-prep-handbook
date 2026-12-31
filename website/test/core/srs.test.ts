@@ -1,9 +1,15 @@
 process.env.TZ = 'America/New_York'; // daily limits are per local day
-import {test, expect} from 'vitest';
+import {test, expect, vi} from 'vitest';
 import {newCard, gradeCard, previews, formatInterval, describeInterval, retrievability} from '../../src/core/srs/scheduler';
 import {buildQueue, interleave, requeue, type QueueItemRef, type QueueInput} from '../../src/core/srs/queue';
 import {startOfLocalDay} from '../../src/core/srs/day';
+import {todayCounts} from '../../src/core/srs/today';
+import {loadTodayCounts} from '../../src/data/todayPlan';
+import {getStore} from '../../src/data/store';
 import {DEFAULT_SETTINGS, type ReviewLog, type StoredCard} from '../../src/core/store/types';
+
+vi.mock('../../src/data/store', () => ({getStore: vi.fn()}));
+vi.mock('../../src/data/learningData', () => ({loadManifest: async () => ({modules: [], problems: [{id: 'two-sum'}]}), loadModule: vi.fn()}));
 
 const T0 = new Date('2026-03-10T15:00:00Z').getTime(); // 11:00 in New York
 const DAY = 864e5;
@@ -146,4 +152,18 @@ test('interleave edge cases: no extras, no cards, more extras than cards', () =>
   expect(out.filter((v) => 'ab'.includes(v))).toEqual(['a', 'b']);
   expect([...out].sort()).toEqual(['a', 'b', 'w', 'x', 'y', 'z']);
   expect(out.slice(-2)).toEqual(['z', 'w']); // leftovers go last
+});
+
+test('todayCounts sums done and left', () => {
+  expect(todayCounts({reviewsToday: 3, attemptsToday: 1, cardsLeft: 4, resolvesLeft: 2})).toEqual({done: 4, left: 6, total: 10});
+});
+
+test('loadTodayCounts counts attempts from local midnight and only re-solves still in the manifest', async () => {
+  const midnight = startOfLocalDay(Date.now());
+  vi.mocked(getStore).mockResolvedValue({
+    getSettings: async () => settings, allModules: async () => [], dueCards: async () => [], getCards: async () => new Map(),
+    reviewsSince: async () => [{}], dueProblems: async () => [{id: 'two-sum'}, {id: 'removed'}],
+    allProblems: async () => [{attempts: [{ts: midnight - 1}, {ts: midnight}]}, {attempts: [{ts: midnight + 1}]}],
+  } as never);
+  expect(await loadTodayCounts('/')).toEqual({done: 3, left: 1, total: 4});
 });

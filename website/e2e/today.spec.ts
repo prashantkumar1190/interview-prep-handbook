@@ -143,3 +143,12 @@ test('empty states count a due re-solve', async ({page}) => {
   await page.getByRole('button', {name: 'Later'}).click();
   await expect(page.getByText('Done for today — 0 reviewed · 1 re-solve.')).toBeVisible();
 });
+
+test('two due re-solves and no cards are both queued', async ({page}) => {
+  await page.goto('today/');
+  await expect(body(page)).toContainText('Open a module');
+  await seedProblems(page, [dueTwoSum, {...dueTwoSum, id: 'valid-anagram'}]);
+  await page.reload();
+  await expect(progress(page)).toHaveText('1 / 2');
+  await expect(page.getByTestId('queue-summary')).toHaveText('0 cards · 2 re-solves');
+});

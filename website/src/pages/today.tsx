@@ -4,17 +4,12 @@ import Link from '@docusaurus/Link';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import tracks from '../../scripts/tracks.json';
-import type {PracticeItem} from '../core/content-types/types';
-import {moduleIdOf} from '../core/content-types/types';
 import {quizRating} from '../core/content-types/quiz/review';
-import {buildQueue, interleave, requeue, type QueueItemRef} from '../core/srs/queue';
+import {requeue} from '../core/srs/queue';
 import {gradeCard, newCard, previews, type Rating} from '../core/srs/scheduler';
-import {startOfLocalDay} from '../core/srs/day';
-import type {ProgressStore, Settings, StoredCard} from '../core/store/types';
-import {getStore, StorageUnavailableError} from '../data/store';
-import {loadManifest, loadModule} from '../data/learningData';
+import {StorageUnavailableError} from '../data/store';
+import {loadTodayPlan, type TodayPlan} from '../data/todayPlan';
 import ResolveCard from '../components/ResolveCard';
-import type {ManifestProblem} from '../core/content-types/problem/types';
 import ReviewCard from '../components/ReviewCard';
 import QuizQuestion from '../components/QuizQuestion';
 import BottomNav from '../components/BottomNav';
@@ -24,39 +19,7 @@ import styles from './today.module.css';
 
 const TRACK_LABEL: Record<string, string> = Object.fromEntries(Object.entries(tracks).map(([k, v]) => [k, v.label]));
 
-interface Session {
-  store: ProgressStore; settings: Settings; items: Map<string, PracticeItem & {track: string}>;
-  states: Map<string, StoredCard>; queue: string[]; openedAny: boolean;
-  problems: Map<string, ManifestProblem>; cardCount: number;
-}
-type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; session: Session};
-
-async function startSession(baseUrl: string): Promise<Session> {
-  const store = await getStore();
-  const now = Date.now();
-  const [manifest, settings, modules, due, reviewsToday, dueRecs] = await Promise.all([
-    loadManifest(baseUrl), store.getSettings(), store.allModules(), store.dueCards(now), store.reviewsSince(startOfLocalDay(now)),
-    store.dueProblems(now),
-  ]);
-  const opened = new Set(modules.filter((m) => m.readAt || m.pretestAt).map((m) => m.id));
-  const withItems = new Map(manifest.modules.filter((m) => m.cards + m.quizzes > 0).map((m) => [m.id, m]));
-  // only fetch modules that can contribute: opened ones (new items) and ones with due reviews
-  const needed = [...new Set([...opened, ...due.map((c) => moduleIdOf(c.id))])].filter((id) => withItems.has(id));
-  const datas = await Promise.all(needed.map((id) => loadModule(baseUrl, id)));
-  const items = new Map<string, PracticeItem & {track: string}>();
-  const refs: QueueItemRef[] = [];
-  for (const d of datas) {
-    for (const c of d.cards) { items.set(c.id, {...c, track: d.track}); refs.push({id: c.id, moduleId: d.id, track: d.track, kind: c.kind}); }
-    for (const q of d.quizzes) { items.set(q.id, {...q, track: d.track}); refs.push({id: q.id, moduleId: d.id, track: d.track, kind: 'quiz'}); }
-  }
-  const states = await store.getCards([...items.keys()]);
-  const cards = buildQueue({items: refs, states, openedModules: opened, reviewsToday, settings, now, seed: startOfLocalDay(now)});
-  const byId = new Map(manifest.problems.map((p) => [p.id, p]));
-  const problems = new Map(dueRecs.filter((r) => byId.has(r.id)).map((r) => [r.id, byId.get(r.id)!]));
-  // re-solves are not limited by the daily card limits; the day-start seed keeps the order stable within a day
-  const queue = interleave(cards, [...problems.keys()], startOfLocalDay(now));
-  return {store, settings, items, states, queue, openedAny: opened.size > 0, problems, cardCount: cards.length};
-}
+type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; session: TodayPlan};
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -72,7 +35,7 @@ function Today(): ReactNode {
   const shownAt = useRef(Date.now());
 
   useEffect(() => {
-    startSession(siteConfig.baseUrl).then(
+    loadTodayPlan(siteConfig.baseUrl).then(
       (session) => { setQueue(session.queue); setPhase({kind: 'ready', session}); },
       (e: Error) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable', message: e.message} : {kind: 'error', message: e.message}),
     );
