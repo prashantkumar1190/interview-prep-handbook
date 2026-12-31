@@ -9,7 +9,7 @@ const PAGES = {
   home: '',
   prose: 'learn/system-design/caching/',
   diagrams: 'learn/system-design/apis-services/apis/',
-  tabs: 'learn/dsa/problem-sets/arrays-hashing/',
+  tabs: 'learn/dsa/problems/two-sum/',
   table: 'learn/system-design/sql-vs-nosql/',
 };
 const PHONE = {width: 375, height: 812};
@@ -98,21 +98,25 @@ test.describe('phone touch targets', () => {
 test.describe('code tabs', () => {
   test('default to Python, remember the chosen language across reloads', async ({page}) => {
     await page.goto(PAGES.tabs);
+    await page.getByText('Show approach and solution').click(); // tabs live inside the collapsed solution
     const selected = page.locator('[role=tab][aria-selected=true]').first();
     await expect(selected).toHaveText('Python');
     await page.locator('[role=tab]', {hasText: 'Java'}).first().click();
     await page.reload();
+    await page.getByText('Show approach and solution').click();
     await expect(selected).toHaveText('Java');
   });
 
   test('offer a contribute link when the preferred language is missing', async ({page}) => {
     await page.goto(PAGES.tabs);
+    await page.getByText('Show approach and solution').click();
     await page.locator('[role=tab]', {hasText: 'Java'}).first().click(); // creates the site-suffixed storage key
     await page.evaluate(() => {
       const key = Object.keys(localStorage).find((k) => k.startsWith('docusaurus.tab.lang'))!;
       localStorage.setItem(key, 'go');
     });
     await page.reload();
+    await page.getByText('Show approach and solution').click();
     await expect(page.getByText(/Not in Go yet/).first()).toBeVisible();
   });
 });

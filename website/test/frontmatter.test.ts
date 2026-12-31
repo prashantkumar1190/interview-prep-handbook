@@ -70,3 +70,15 @@ describe('categoryLabel', () => {
     expect(categoryLabel('08-low-level-design')).toBe('Low Level Design');
   });
 });
+
+test('problem file: id is the file name, slug is under /dsa/problems', () =>
+  expect(deriveMeta('dsa/10-problems/two-sum.md', '# Two Sum\n')).toMatchObject({ id: 'two-sum', slug: '/dsa/problems/two-sum', track: 'dsa' }));
+
+test('problems folder README keeps the module rule', () =>
+  expect(deriveMeta('dsa/10-problems/README.md', '# Problems\n')).toMatchObject({ id: 'dsa-problems-overview', slug: '/dsa/problems/overview' }));
+
+test('keeps author-written problem keys', () => {
+  const src = '---\ndifficulty: easy\npatterns: [arrays-hashing]\nlists: [blind-75]\nsource: https://x.test\n---\n# T\n';
+  expect(parseFrontmatter(applyFrontmatter(src, deriveMeta('dsa/10-problems/t.md', src))))
+    .toMatchObject({ id: 't', difficulty: 'easy', patterns: ['arrays-hashing'], lists: ['blind-75'], source: 'https://x.test' });
+});

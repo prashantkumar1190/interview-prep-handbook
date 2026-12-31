@@ -7,7 +7,7 @@ import {mergeExport} from './merge';
 type DB = IDBPDatabase<unknown>;
 type Tx = IDBPTransaction<unknown, string[], 'versionchange'>;
 
-/** MIGRATIONS[v] upgrades schema v → v+1. Phase 4 appends the `problems` store as the next entry. */
+/** MIGRATIONS[v] upgrades schema v → v+1. The next schema change appends an entry. */
 const MIGRATIONS: Array<(db: DB, tx: Tx) => void> = [
   (db, tx) => {
     db.createObjectStore('cards', {keyPath: 'id'}).createIndex('due', 'due');
@@ -17,8 +17,9 @@ const MIGRATIONS: Array<(db: DB, tx: Tx) => void> = [
     db.createObjectStore('meta', {keyPath: 'key'});
     void tx.objectStore('meta').put({key: 'meta', schemaVersion: 1, deviceId: crypto.randomUUID()});
   },
+  (db) => { db.createObjectStore('problems', {keyPath: 'id'}).createIndex('nextResolveAt', 'nextResolveAt'); },
 ];
-const STORES = ['cards', 'reviews', 'modules', 'settings', 'meta'];
+const STORES = ['cards', 'reviews', 'modules', 'settings', 'meta', 'problems'];
 const NEWER = 'This file is from a newer version of the app — update and try again.';
 
 /** `onClose` fires when this connection goes away (another tab upgrading, or the browser dropping it). */
@@ -35,12 +36,12 @@ export async function openProgressStore(name = 'prep-handbook', onClose?: () => 
     const s = await db.get('settings', 'settings');
     if (!s) return {...DEFAULT_SETTINGS, updatedAt: 0};
     const {key: _k, ...rest} = s;
-    return rest as Settings;
+    return {...DEFAULT_SETTINGS, ...rest} as Settings; // older records lack newer fields
   };
 
   const exportAll = async (contentVersion: string): Promise<ExportFile> => ({
     app: 'prep-handbook', schemaVersion: SCHEMA_VERSION, contentVersion, exportedAt: Date.now(),
-    cards: await db.getAll('cards'), reviews: await db.getAll('reviews'), modules: await db.getAll('modules'),
+    cards: await db.getAll('cards'), reviews: await db.getAll('reviews'), modules: await db.getAll('modules'), problems: await db.getAll('problems'),
     settings: (await db.get('settings', 'settings')) ? await getSettings() : null,
   });
 
@@ -58,6 +59,10 @@ export async function openProgressStore(name = 'prep-handbook', onClose?: () => 
     getModule: (id) => db.get('modules', id),
     putModule: async (m) => { await db.put('modules', m); },
     allModules: () => db.getAll('modules'),
+    getProblem: (id) => db.get('problems', id),
+    putProblem: async (p) => { await db.put('problems', p); },
+    allProblems: () => db.getAll('problems'),
+    dueProblems: (now) => db.getAllFromIndex('problems', 'nextResolveAt', IDBKeyRange.upperBound(now)),
     getSettings,
     putSettings: async (s) => { await db.put('settings', {key: 'settings', ...s}); },
     exportAll,
@@ -81,6 +86,7 @@ export async function openProgressStore(name = 'prep-handbook', onClose?: () => 
         ...merged.cards.map((c) => tx.objectStore('cards').put(c)),
         ...merged.reviews.map((r) => tx.objectStore('reviews').put(r)),
         ...merged.modules.map((m) => tx.objectStore('modules').put(m)),
+        ...merged.problems.map((p) => tx.objectStore('problems').put(p)),
         ...(merged.settings ? [tx.objectStore('settings').put({key: 'settings', ...merged.settings})] : []),
         tx.done,
       ]);

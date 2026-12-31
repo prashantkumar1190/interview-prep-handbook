@@ -1,5 +1,6 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {seedProblems} from './seedProblems';
 
 // Marks modules as opened by writing straight into the app's IndexedDB. Task 9 makes a page visit do this.
 async function openModules(page: Page, ids: string[]) {
@@ -89,3 +90,56 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+const dueTwoSum = {id: 'two-sum', status: 'solved', ladderStep: 1, nextResolveAt: Date.now() - 60e3};
+const body = (page: Page) => page.locator('main');
+
+test('a due re-solve shows title and difficulty, never the pattern, and opens the workspace', async ({page}) => {
+  await page.goto('today/');
+  await expect(body(page)).toContainText('Open a module');
+  await seedProblems(page, [dueTwoSum]);
+  await page.reload();
+  await expect(progress(page)).toHaveText('1 / 1');
+  await expect(page.getByText('Re-solve · Two Sum · easy')).toBeVisible();
+  await expect(page.getByTestId('queue-summary')).toHaveText('0 cards · 1 re-solve');
+  await expect(body(page)).not.toContainText('Arrays & Hashing');
+  await expect(page.getByRole('link', {name: 'Open workspace'})).toHaveAttribute('href', /\/dsa\/problems\/two-sum\/$/);
+  expect(await page.evaluate(() => document.title)).not.toContain('Arrays');
+});
+
+test('Later moves the re-solve to the end of the queue', async ({page}) => {
+  await openModules(page, ['sd-flashcards']);
+  await seedProblems(page, [dueTwoSum]);
+  await page.reload();
+  await expect(page.getByTestId('queue-summary')).toHaveText('15 cards · 1 re-solve');
+  const resolve = page.getByText('Re-solve · Two Sum · easy');
+  // grading a new card Good can requeue it (learning step), so walk until the re-solve shows
+  const walkTo = async () => {
+    const show = page.getByRole('button', {name: /^Show answer/});
+    for (let i = 0; i < 60; i++) {
+      await expect(resolve.or(show)).toBeVisible();
+      if (await resolve.isVisible()) break;
+      await show.click();
+      await page.getByRole('button', {name: /^Good, next in /}).click();
+    }
+    await expect(resolve).toBeVisible();
+  };
+  const posOf = async () => Number(/^(\d+) \//.exec(await progress(page).innerText())![1]);
+  await walkTo();
+  const first = await posOf();
+  await page.getByRole('button', {name: 'Later'}).click();
+  await expect(resolve).toBeHidden();
+  await walkTo();
+  expect(await posOf()).toBeGreaterThan(first); // it came back after the cards that followed it
+});
+
+test('empty states count a due re-solve', async ({page}) => {
+  await page.goto('today/');
+  await expect(body(page)).toContainText('Open a module');
+  await seedProblems(page, [dueTwoSum]);
+  await page.reload();
+  await expect(page.getByText('Open a module in Learn to unlock its cards.')).toBeHidden();
+  await page.getByRole('button', {name: 'Later'}).click();
+  await page.getByRole('button', {name: 'Later'}).click();
+  await expect(page.getByText('Done for today — 0 reviewed · 1 re-solve.')).toBeVisible();
+});

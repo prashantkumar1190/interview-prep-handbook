@@ -12,11 +12,15 @@ import {loadManifest, loadModule} from '../data/learningData';
 import MasteryMeter from '../components/MasteryMeter';
 import BottomNav from '../components/BottomNav';
 import StorageNotice from '../components/StorageNotice';
+import PATTERNS from '../../scripts/patterns.json';
+import {isDue} from '../core/problems/ladder';
 import styles from './progress.module.css';
 
 interface TrackRow { key: string; label: string; modules: {m: ManifestModule; mastery: Mastery}[]; empty: number }
-interface Data { store: ProgressStore; contentVersion: string; rows: TrackRow[] }
-type Phase = {kind: 'loading'} | {kind: 'unavailable'} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};
+interface ProblemStats { total: number; solved: number; due: number; accuracy: {label: string; right: number; total: number}[] }
+interface Data { store: ProgressStore; contentVersion: string; rows: TrackRow[]; problems: ProblemStats }
+const PATTERN_LABEL = new Map(PATTERNS.map((p) => [p.slug, p.label]));
+type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};
 
 async function load(baseUrl: string): Promise<Data> {
   const [store, manifest] = await Promise.all([getStore(), loadManifest(baseUrl)]);
@@ -33,7 +37,23 @@ async function load(baseUrl: string): Promise<Data> {
       empty: inTrack.filter((m) => !ids.has(m.id)).length,
     };
   });
-  return {store, contentVersion: manifest.contentVersion, rows};
+  const primary = new Map(manifest.problems.map((p) => [p.id, p.patterns[0]]));
+  const recs = (await store.allProblems()).filter((r) => primary.has(r.id)); // ignore ids no longer in the handbook
+  const byPattern = new Map<string, {right: number; total: number}>();
+  for (const rec of recs) {
+    const pat = primary.get(rec.id);
+    if (!pat) continue;
+    const acc = byPattern.get(pat) ?? {right: 0, total: 0};
+    for (const g of rec.patternGuesses) { acc.total++; if (g.correct) acc.right++; }
+    if (acc.total) byPattern.set(pat, acc);
+  }
+  const problems: ProblemStats = {
+    total: manifest.problems.length,
+    solved: recs.filter((r) => r.status === 'solved' || r.status === 'mastered').length,
+    due: recs.filter((r) => isDue(r, now)).length,
+    accuracy: [...byPattern].map(([pat, a]) => ({label: PATTERN_LABEL.get(pat) ?? pat, ...a})).sort((a, b) => a.label.localeCompare(b.label)),
+  };
+  return {store, contentVersion: manifest.contentVersion, rows, problems};
 }
 
 function download(name: string, text: string) {
@@ -53,14 +73,14 @@ function Progress(): ReactNode {
   const [status, setStatus] = useState('');
   const refresh = () => load(siteConfig.baseUrl).then(
     (data) => setPhase({kind: 'ready', data}),
-    (e) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable'} : {kind: 'error', message: String(e?.message ?? e)}),
+    (e) => setPhase(e instanceof StorageUnavailableError ? {kind: 'unavailable', message: e.message} : {kind: 'error', message: String(e?.message ?? e)}),
   );
   useEffect(() => { void refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase.kind === 'loading') return <p>Loading your progress…</p>;
-  if (phase.kind === 'unavailable') return <StorageNotice />;
+  if (phase.kind === 'unavailable') return <StorageNotice message={phase.message} />;
   if (phase.kind === 'error') return <p role="alert">Couldn’t load progress: {phase.message}</p>;
-  const {store, contentVersion, rows} = phase.data;
+  const {store, contentVersion, rows, problems} = phase.data;
 
   const onExport = async () =>
     download(`prep-handbook-progress-${localDate()}.json`, JSON.stringify(await store.exportAll(contentVersion), null, 2));
@@ -92,6 +112,18 @@ function Progress(): ReactNode {
           </section>
         );
       })}
+      <section aria-labelledby="problems" className={styles.track}>
+        <h2 id="problems">Problems</h2>
+        <p>{problems.solved} of {problems.total} solved · {problems.due} due</p>
+        {problems.accuracy.length > 0 && (
+          <>
+            <h3 className={styles.sub}>Pattern guesses</h3>
+            <ul className={styles.modules}>
+              {problems.accuracy.map((a) => <li key={a.label}>{a.label}: {a.right} of {a.total} right</li>)}
+            </ul>
+          </>
+        )}
+      </section>
       <section aria-labelledby="backup" className={styles.track}>
         <h2 id="backup">Back up or move your progress</h2>
         <p className={styles.muted}>Progress lives only in this browser. Export it to keep a copy or to carry it to another device, then import it there; imports merge, they never overwrite newer work.</p>

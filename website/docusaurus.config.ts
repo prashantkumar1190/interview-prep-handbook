@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
@@ -5,7 +6,9 @@ import remarkCodeTabs from './plugins/remark-code-tabs/index.mjs';
 import remarkMermaid from './plugins/remark-mermaid/index.mjs';
 import {accessibleTheme} from './plugins/accessiblePrism.mjs';
 import learningData from './plugins/learning-data';
+import csp from './plugins/csp'; // listed before the PWA plugin so its precache sees the final HTML
 import remarkCards from './plugins/remark-cards';
+import remarkProblem from './plugins/remark-problem';
 
 const REPO = 'https://github.com/prashantkumar1190/interview-prep-handbook';
 
@@ -42,9 +45,19 @@ const config: Config = {
           path: '../content',
           routeBasePath: 'learn',
           // must run before Docusaurus turns ```mermaid blocks into components
-          beforeDefaultRemarkPlugins: [remarkMermaid],
+          // problem restructuring also runs before Docusaurus builds the TOC (so the dropped Starter code isn't listed)
+          // and before code tabs (so the solution inside <Reveal> still gets tabs)
+          beforeDefaultRemarkPlugins: [remarkMermaid, remarkProblem],
           // cards first, so code inside answers still becomes language tabs
           remarkPlugins: [remarkCards, remarkCodeTabs],
+          // problem pages are reached from /practice and the problem sets, not the sidebar
+          async sidebarItemsGenerator({defaultSidebarItemsGenerator, docs, ...args}) {
+            const problems = new Set(docs.filter((d) => d.frontMatter.difficulty).map((d) => d.id));
+            const strip = (items: any[]): any[] =>
+              items.filter((i) => !(i.type === 'doc' && problems.has(i.id)))
+                .map((i) => (i.type === 'category' ? {...i, items: strip(i.items)} : i));
+            return strip(await defaultSidebarItemsGenerator({docs, ...args}));
+          },
           editUrl: ({docPath}) => `${REPO}/edit/main/content/${docPath}`,
         },
         blog: false,
@@ -55,6 +68,14 @@ const config: Config = {
 
   plugins: [
     learningData,
+    csp,
+    // Skip the theme's eager Prism registration client module; src/theme/CodeBlock does it for pages with code.
+    (context) => ({
+      name: 'lazy-prism',
+      configureWebpack: () => ({
+        resolve: {alias: {[path.join(context.siteDir, 'node_modules/@docusaurus/theme-classic/lib/prism-include-languages$')]: path.join(context.siteDir, 'src/emptyModule.ts')}},
+      }),
+    }),
     [
       '@docusaurus/plugin-pwa',
       {
@@ -86,6 +107,7 @@ const config: Config = {
       items: [
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
         {to: '/today', label: 'Today', position: 'left'},
+        {to: '/practice', label: 'Practice', position: 'left'},
         {to: '/progress', label: 'Progress', position: 'left'},
         {href: REPO, label: 'GitHub', position: 'right'},
       ],

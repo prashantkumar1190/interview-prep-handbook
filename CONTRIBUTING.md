@@ -56,13 +56,43 @@ explain: "Write-through writes both on every write. The cost is double write lat
 
 Each card and quiz gets an id from a hash of its question text. If you **reword a question, it becomes a new card** and everyone's review history for the old one is dropped. Fixing a typo is fine; avoid rewording questions for style. Pull requests that change question text get an automatic comment listing the affected cards.
 
+## Problem file format
+
+Each coding problem is one file: `content/dsa/10-problems/<id>.md`. The id is the title in kebab case (`two-sum`), and it is also the file name. The folder is flat on purpose: no URL or path reveals the pattern, which "Hide patterns" mode relies on. Add the problem to the table in that folder's `README.md`.
+
+Frontmatter adds two fields to the generated ones:
+
+```yaml
+difficulty: easy          # easy, medium or hard
+patterns:                 # slugs from website/scripts/patterns.json; the first is the main one
+  - arrays-hashing
+```
+
+`content:check` rejects an unknown pattern, and `difficulty` on any page outside `10-problems/`.
+
+The body is a set of `##` sections. [Two Sum](content/dsa/10-problems/two-sum.md) uses all of them:
+
+| Section | Required | Notes |
+|---|---|---|
+| `## Problem` | yes | The statement, **in your own words**. Never paste problem text from another site; examples and constraints are facts and can be kept. |
+| `## Examples` | | `**Example N**`, then an ```` ```input ```` block and an ```` ```output ```` block, in pairs. An optional `Explanation:` line follows. |
+| `## Constraints` | | A list. |
+| `## Hints` | | A numbered list. The page reveals one hint per click. |
+| `## Approach`, `## Complexity`, `## Solution` | Solution, with at least one code block | Shown behind "Show approach and solution". |
+| `## Starter code` | | ```` ```java starter ```` (one block per language). The editor opens with it; the section itself is not shown. |
+| `## Follow-ups`, `## Similar problems` | | Plain markdown. |
+
+**Starters are full programs.** A starter compiles and runs as is. It holds the empty method to fill in plus a `main` that calls it on each example and **prints one line per example, in example order**. After a run, the workspace compares stdout with the `output` blocks line by line, ignoring whitespace, and shows ✓ or ✗ for each example. This is a check of the examples, not a judge: there are no hidden tests. Java is compiled as `Main.java`, so either name the class `public class Main` or leave it non-public (the existing starters use `class Solution` with a `main` method).
+
+The approach and solution render on the page only; they are never shipped in the problem's JSON. Code runs on [wandbox.org](https://wandbox.org) only when the reader presses Run, and the workspace says so: "Code runs on wandbox.org — don't paste secrets."
+
 ## Check your change
 
 From `website/`:
 
 ```bash
 npm ci                    # once; also turns on the pre-commit hook
-npm run content:check     # frontmatter, cards and quizzes; errors name the file and line
+npm run content:check     # frontmatter, cards, quizzes and problems; errors name the file and line
 npm start                 # preview with live reload
 ```
 

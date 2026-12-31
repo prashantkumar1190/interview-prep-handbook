@@ -42,6 +42,7 @@ Focus areas:
 - Link to other pages by relative `.md` path (folders: link their `README.md`). The build fails on broken links.
 - Practice content lives in the page markdown (formats in `CONTRIBUTING.md`): cards are a paragraph starting `**Q:**` followed by the answer; a `## Pretest` or `## Check yourself` heading sets their kind; quizzes are ```` ```quiz ```` YAML blocks (`q`, `options`, 0-based `answer`, `explain`) under `## Quiz`.
 - A card's or quiz's id is a hash of its question text: rewording a question resets everyone's progress on it. Fix typos freely; avoid gratuitous rewording.
+- Problems: one file per problem in `content/dsa/10-problems/<id>.md` (id = kebab-case title = file name), frontmatter `difficulty` (easy/medium/hard) and `patterns` (slugs from `website/scripts/patterns.json`). Statements in our own words, never copied. Starters are full programs that print one line per example, in example order. Format in `CONTRIBUTING.md` ("Problem file format").
 - Run `npm run content:check` from `website/` after editing content (the pre-commit hook and CI run it too).
 
 ## Style

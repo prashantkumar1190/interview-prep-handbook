@@ -392,3 +392,77 @@ click_events (ClickHouse / append-only):
 - **"Add link preview (OpenGraph metadata)"** → Async scraping service crawls long URL on creation; stores title/image in metadata table; CDN serves preview card
 - **"Make short URLs unguessable"** → Use cryptographically random tokens; don't base them on sequential IDs
 
+## Timed practice
+
+Design a URL shortening service. Users paste a long URL and get a short 6-8 char alias. Clicking the alias redirects to the original URL.
+
+### Requirements (5 min)
+
+Clarify scale, read/write ratio, URL expiry, analytics needs, custom aliases. State your assumptions out loud.
+
+- [ ] Functional: shorten URL, redirect, (optional) custom alias, (optional) analytics
+- [ ] Non-functional: 100M URLs/day write, 10:1 read:write ratio, low latency redirect
+- [ ] Availability > consistency for redirect path
+- [ ] URL expiry policy — default 5 years?
+- [ ] No need to support updating an existing short URL
+
+### Estimation (3 min)
+
+Write QPS → storage for 5 years → cache size. Use powers of 2 and round numbers.
+
+- [ ] Write QPS: 100M / 86,400 ≈ 1,160/s (use 1K)
+- [ ] Read QPS: 1,160 × 10 = 11,600/s (use 12K)
+- [ ] Storage: 1K × 500B × 5yr × 3×10⁷ s/yr ≈ 75 GB (10K records/s more accurately ~1 TB with metadata)
+- [ ] Cache: 20% hot URLs × daily reads × 500B ≈ few GB in Redis
+- [ ] Bandwidth: 12K × 500B ≈ 6 MB/s read throughput
+
+### API Design (4 min)
+
+Define the two core endpoints. Justify 301 vs 302.
+
+- [ ] POST /api/v1/shorten  {longUrl, customAlias?, expiryDays?} → {shortUrl, shortCode}
+- [ ] GET /{shortCode}  → 301/302 redirect to longUrl
+- [ ] 301 Permanent: browser caches — no server hit on repeat, loses analytics
+- [ ] 302 Temporary: server hit every time — allows click tracking
+- [ ] GET /api/v1/{shortCode}/stats → {clicks, lastAccess} (optional)
+
+### Data Model (5 min)
+
+Sketch the main table and what indexes you need.
+
+- [ ] Table: urls (shortCode PK, longUrl, userId, createdAt, expiresAt, clickCount)
+- [ ] Index on shortCode (already PK) for O(1) redirect lookup
+- [ ] Index on userId for listing user's URLs
+- [ ] No foreign key to users table needed in hot path
+- [ ] If analytics needed: separate events table (shortCode, timestamp, ip, userAgent)
+
+### High-Level Design (10 min)
+
+Draw: client → LB → app servers → cache → DB. Where does ID generation happen?
+
+- [ ] ID gen: auto-increment ID → Base62 encode → 7 chars handles trillions
+- [ ] Or: Snowflake ID service for distributed generation
+- [ ] App servers stateless; cache (Redis) for hot shortCode → longUrl lookups
+- [ ] DB write: insert new mapping; read: check cache first, then DB
+- [ ] Redirect service separate from write service (different SLAs)
+
+### Deep Dive (13 min)
+
+Go deep on 2–3: hash collisions, analytics pipeline, custom alias, DB scaling.
+
+- [ ] Collision: check DB existence before insert; retry with different ID if taken
+- [ ] Custom alias: validate length + charset + uniqueness (same table, flag column)
+- [ ] Expiry: TTL column + background sweep job OR lazy delete on redirect (simpler)
+- [ ] Analytics: write-path publishes Kafka event → consumer updates analytics DB async
+- [ ] Cache invalidation: on URL delete/expiry, DEL from Redis; TTL as safety net
+- [ ] DB scaling: PostgreSQL for ACID; shard by consistent hash on shortCode at massive scale
+
+### Bottlenecks & Trade-offs (5 min)
+
+Name the trade-off, state which side you pick, tie it to the requirement.
+
+- [ ] 301 vs 302: 302 for analytics visibility despite extra server hops
+- [ ] Availability vs consistency: AP — stale redirect still works; eventually consistent cache
+- [ ] SQL vs NoSQL: SQL wins here (simple schema, ACID for unique codes, easy range queries)
+- [ ] Monolith vs microservices: start monolith; split redirect service only when redirect SLA diverges
+- [ ] Scaling write: single-region DB fine at 1K/s; consider read replicas before sharding

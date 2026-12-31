@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import {test, expect} from 'vitest';
 import {openProgressStore} from '../../src/core/store/idb';
 import {mergeExport} from '../../src/core/store/merge';
-import {DEFAULT_SETTINGS, SCHEMA_VERSION, type ExportFile, type StoredCard, type ReviewLog} from '../../src/core/store/types';
+import {openDB} from 'idb';
+import {DEFAULT_SETTINGS, SCHEMA_VERSION, type ExportFile, type StoredCard, type ReviewLog, type ProblemRecord} from '../../src/core/store/types';
 
 let n = 0;
 const fresh = () => openProgressStore(`test-${++n}`);
@@ -11,7 +12,7 @@ const card = (id: string, due: number, updatedAt = 1): StoredCard => ({id, due, 
 const review = (id: string, cardId: string, ts: number): ReviewLog =>
   ({id, cardId, ts, grade: 3, prevState: 0, elapsedMs: 1000, scheduledDays: 1});
 const file = (over: Partial<ExportFile> = {}): ExportFile => ({app: 'prep-handbook', schemaVersion: SCHEMA_VERSION, contentVersion: 'abc',
-  exportedAt: 1, cards: [], reviews: [], modules: [], settings: null, ...over});
+  exportedAt: 1, cards: [], reviews: [], modules: [], settings: null, problems: [], ...over});
 
 test('put then get a card', async () => {
   const s = await fresh();
@@ -106,6 +107,86 @@ test('getStore opens a new connection after the old one is closed for an upgrade
   newer.close();
   const second = getStore();
   expect(second).not.toBe(first);
-  // reopening at the old version now fails (the newer tab owns the database): the page says storage is unavailable
-  await expect(second).rejects.toThrow(/lower version/);
+  // reopening at the old version now fails (the newer tab owns the database): the page says to reload, not "storage blocked"
+  await expect(second).rejects.toThrow('A newer version of this site is open in another tab — reload to continue.');
+});
+
+const prob = (over: Partial<ProblemRecord> = {}): ProblemRecord =>
+  ({id: 'two-sum', status: 'solved', ladderStep: 1, attempts: [], code: {}, patternGuesses: [], updatedAt: 1, ...over});
+
+test('problems put/get/dueProblems, due oldest first', async () => {
+  const s = await fresh();
+  await s.putProblem(prob({id: 'a', nextResolveAt: 300}));
+  await s.putProblem(prob({id: 'b', nextResolveAt: 100}));
+  await s.putProblem(prob({id: 'c', nextResolveAt: 900}));
+  await s.putProblem(prob({id: 'd', status: 'mastered'})); // no due date
+  expect(await s.getProblem('a')).toEqual(prob({id: 'a', nextResolveAt: 300}));
+  expect(await s.getProblem('zz')).toBeUndefined();
+  expect((await s.dueProblems(300)).map((p) => p.id)).toEqual(['b', 'a']);
+  expect(await s.allProblems()).toHaveLength(4);
+});
+
+test('upgrades a v1 database without losing data', async () => {
+  const name = 'test-v1';
+  const old = await openDB(name, 1, {
+    upgrade(db) {
+      db.createObjectStore('cards', {keyPath: 'id'}).createIndex('due', 'due');
+      db.createObjectStore('reviews', {keyPath: 'id'}).createIndex('ts', 'ts');
+      db.createObjectStore('modules', {keyPath: 'id'});
+      db.createObjectStore('settings', {keyPath: 'key'});
+      db.createObjectStore('meta', {keyPath: 'key'}).put({key: 'meta', schemaVersion: 1, deviceId: 'd'});
+    },
+  });
+  await old.put('cards', card('m#1', 5));
+  await old.put('modules', {id: 'sd-x', readAt: 1, updatedAt: 1});
+  old.close();
+  const s = await openProgressStore(name);
+  expect(await s.getCard('m#1')).toEqual(card('m#1', 5));
+  expect(await s.getModule('sd-x')).toEqual({id: 'sd-x', readAt: 1, updatedAt: 1});
+  await s.putProblem(prob());
+  expect(await s.allProblems()).toHaveLength(1);
+});
+
+test('imports a v1 file with no problems', async () => {
+  const s = await fresh();
+  const {problems: _p, ...v1} = file({schemaVersion: 1, cards: [card('m#1', 1)]});
+  expect(await s.importMerge(JSON.stringify(v1))).toEqual({ok: true, added: 1, updated: 0});
+});
+
+test('merges problems field by field', () => {
+  const older = prob({status: 'attempted', ladderStep: 0, nextResolveAt: 10, updatedAt: 10,
+    attempts: [{ts: 1, outcome: 'failed', lang: 'java'}, {ts: 2, outcome: 'failed', lang: 'java'}],
+    patternGuesses: [{ts: 1, guess: 'x', correct: false}], code: {java: 'old', python: 'py-old'}});
+  const newer = prob({status: 'solved', ladderStep: 1, nextResolveAt: 99, updatedAt: 20,
+    attempts: [{ts: 2, outcome: 'failed', lang: 'java'}, {ts: 3, outcome: 'solved', lang: 'java'}],
+    patternGuesses: [{ts: 5, guess: 'y', correct: true}], code: {java: 'new', go: 'go-new'}});
+  for (const [local, incoming] of [[older, newer], [newer, older]]) {
+    const {merged, added, updated} = mergeExport(file({problems: [local]}), file({problems: [incoming]}));
+    const [p] = merged.problems;
+    expect(p).toMatchObject({status: 'solved', ladderStep: 1, nextResolveAt: 99, updatedAt: 20});
+    expect(p.attempts.map((a) => a.ts)).toEqual([1, 2, 3]);
+    expect(p.patternGuesses.map((g) => g.ts)).toEqual([1, 5]);
+    expect(p.code).toEqual({java: 'new', python: 'py-old', go: 'go-new'});
+    expect({added, updated}).toEqual({added: 0, updated: local === older ? 1 : 0});
+  }
+  expect(mergeExport(file(), file({problems: [newer]})).added).toBe(1);
+});
+
+test('settings without patternHidden read as false', async () => {
+  const s = await fresh();
+  const {patternHidden: _h, ...legacy} = {...DEFAULT_SETTINGS, updatedAt: 1} as typeof DEFAULT_SETTINGS & {updatedAt: number};
+  await s.putSettings(legacy as never);
+  expect((await s.getSettings()).patternHidden).toBe(false);
+  expect((await s.exportAll('x')).settings?.patternHidden).toBe(false);
+});
+
+test('an attempt keeps the code that was solved', async () => {
+  const s = await fresh();
+  const rec = prob({attempts: [{ts: 5, outcome: 'solved', lang: 'java', code: 'class A {}'}, {ts: 6, outcome: 'failed', lang: 'java'}]});
+  await s.putProblem(rec);
+  expect(await s.getProblem('two-sum')).toEqual(rec);
+  const out = await s.exportAll('v');
+  const t = await fresh();
+  expect(await t.importMerge(JSON.parse(JSON.stringify(out)))).toMatchObject({ok: true});
+  expect((await t.getProblem('two-sum'))!.attempts[0].code).toBe('class A {}');
 });

@@ -519,3 +519,81 @@ Protection strategy:
 - **"How would you detect copyright violations?"** → Fingerprinting pipeline (Content ID): extract audio/visual fingerprints from uploads; compare against reference database; flag matches before publish.
 - **"How would you add personalized recommendations?"** → Kafka stream of view events → aggregation layer → ML feature pipeline → collaborative filtering model → pre-computed recommendation lists per user stored in Redis.
 
+## Timed practice
+
+Design a video streaming platform. Users can upload videos, and others can stream them on demand.
+
+### Requirements (5 min)
+
+Upload flow and streaming flow are very different — clarify both. What's out of scope?
+
+- [ ] Upload: transcode to multiple resolutions (360p/720p/1080p/4K); preserve original
+- [ ] Stream: adaptive bitrate (ABR), seek support, low startup latency (<2s)
+- [ ] Metadata: title, description, tags, comments, likes, view count
+- [ ] Global CDN distribution for playback; direct S3 for uploads
+- [ ] Recommendation system: out of scope; basic search: in scope
+
+### Estimation (3 min)
+
+Two separate load profiles: upload (write-heavy storage) and streaming (read-heavy bandwidth).
+
+- [ ] Upload: 500 hours of video/min uploaded → ~5M videos/day at avg 5 min
+- [ ] Raw storage: 5M × 300MB = 1.5 PB/day before transcode
+- [ ] After transcode to 3 resolutions + compression: ~600 GB/day net
+- [ ] Streaming: 1B views/day × avg 5 min × 1 Mbps = ~375 TB/day bandwidth
+- [ ] CDN absorbs 95%+ of streaming; origin S3 handles cold content only
+
+### API Design (4 min)
+
+Upload uses multipart; streaming uses manifest files. Sketch both.
+
+- [ ] POST /videos/upload/init → {uploadId, presignedUrls[]} — resumable upload init
+- [ ] PUT /videos/upload/{uploadId}/complete → triggers transcode pipeline
+- [ ] GET /videos/{videoId}/manifest.m3u8 — HLS master manifest (lists quality variants)
+- [ ] GET /videos/{videoId}/{quality}/seg{n}.ts — HLS segment
+- [ ] GET /videos/{videoId} — metadata (title, duration, views, thumbnails)
+- [ ] POST /videos/{videoId}/comments, GET /videos/{videoId}/comments?cursor=
+
+### Data Model (5 min)
+
+Videos metadata in SQL; segments in object storage with structured paths.
+
+- [ ] videos: (videoId, userId, title, description, status:enum, durationSec, createdAt)
+- [ ] video_formats: (videoId, resolution, s3Path, bitrateKbps, sizeBytes)
+- [ ] S3 path convention: /{videoId}/{resolution}/seg{n:04d}.ts (sequential = cache-friendly)
+- [ ] channels: (channelId, userId, subscriberCount) — denorm subscriber count with batch job
+- [ ] comments: Cassandra (videoId, commentId DESC, body, userId) — append-heavy
+- [ ] search: Elasticsearch index on title + description; triggered on upload complete
+
+### High-Level Design (10 min)
+
+Draw two separate flows: upload pipeline and streaming path.
+
+- [ ] Upload pipeline: browser → LB → upload service → S3 (raw) → Kafka event → transcode workers
+- [ ] Transcode: Kubernetes pods run FFmpeg, fan out to 3 resolutions, write HLS segments to S3
+- [ ] Completion: CDN invalidated, metadata DB updated, search index updated via Kafka consumer
+- [ ] Streaming path: browser → CDN PoP → (cache hit: S3 segment) (miss: origin S3)
+- [ ] CDN: DNS geo-routing to nearest PoP; edge TTL = 1 day for segments (immutable)
+- [ ] Metadata: MySQL (master + read replicas) for video info; Redis for view count buffering
+
+### Deep Dive (13 min)
+
+Go deep on transcode pipeline, ABR mechanics, or copyright detection.
+
+- [ ] Transcode DAG: segment → audio track extract → parallel resolution encode → package HLS → upload
+- [ ] ABR: HLS manifest lists variants; player measures bandwidth, picks segment quality per segment
+- [ ] Resumable upload: multipart S3 upload; client tracks etags for each part
+- [ ] Seek: each HLS segment is 2–10s independent; player requests by segment index = O(1) seek
+- [ ] Hot content: CDN pre-warms top 1% from analytics; long tail pull-through cache
+- [ ] Copyright: perceptual hash (pHash) of keyframes → compare against ContentID DB at transcode time
+- [ ] DRM: Widevine/FairPlay key server; encrypted segments in S3; license request on play
+
+### Bottlenecks & Trade-offs (5 min)
+
+State the trade-off and which side you pick for each.
+
+- [ ] Storage cost: store all resolutions forever vs. delete 4K after 30 days if rarely viewed
+- [ ] Push vs pull CDN: pull CDN for long-tail content (less storage on edge); push CDN for top charts
+- [ ] Transcode speed vs cost: more parallel workers = faster, but idle workers waste money (use spot instances)
+- [ ] Consistency for view count: exact (expensive DB locking) vs. eventual (batch counter flush) — eventual is fine
+- [ ] SQL vs NoSQL for metadata: SQL (MySQL) is fine for structured video metadata; NoSQL for comments at scale

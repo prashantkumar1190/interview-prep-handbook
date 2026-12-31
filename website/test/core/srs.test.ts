@@ -1,7 +1,7 @@
 process.env.TZ = 'America/New_York'; // daily limits are per local day
 import {test, expect} from 'vitest';
 import {newCard, gradeCard, previews, formatInterval, describeInterval, retrievability} from '../../src/core/srs/scheduler';
-import {buildQueue, requeue, type QueueItemRef, type QueueInput} from '../../src/core/srs/queue';
+import {buildQueue, interleave, requeue, type QueueItemRef, type QueueInput} from '../../src/core/srs/queue';
 import {startOfLocalDay} from '../../src/core/srs/day';
 import {DEFAULT_SETTINGS, type ReviewLog, type StoredCard} from '../../src/core/store/types';
 
@@ -123,4 +123,27 @@ test('builds a queue over 10,000 states quickly', () => {
   const t = performance.now();
   buildQueue(input({items: many, states}));
   expect(performance.now() - t).toBeLessThan(300);
+});
+
+test('interleave spreads extras evenly, keeps card order, never puts two extras together', () => {
+  const cards = Array.from({length: 12}, (_, i) => `c${i}`);
+  for (const seed of [1, 2, 3, 99]) {
+    const out = interleave(cards, ['x1', 'x2', 'x3'], seed);
+    expect(out).toHaveLength(15);
+    expect(out.filter((v) => v.startsWith('c'))).toEqual(cards);
+    expect(out.filter((v) => v.startsWith('x'))).toEqual(['x1', 'x2', 'x3']);
+    out.forEach((v, i) => { if (v.startsWith('x')) expect(out[i + 1]?.startsWith('x') ?? false).toBe(false); });
+    const at = ['x1', 'x2', 'x3'].map((x) => out.indexOf(x));
+    expect(at[0]).toBeLessThan(5); expect(at[1]).toBeGreaterThan(4); expect(at[1]).toBeLessThan(10); expect(at[2]).toBeGreaterThan(9);
+  }
+  expect(interleave(cards, ['x1', 'x2', 'x3'], 5)).toEqual(interleave(cards, ['x1', 'x2', 'x3'], 5));
+});
+
+test('interleave edge cases: no extras, no cards, more extras than cards', () => {
+  expect(interleave(['a', 'b'], [], 1)).toEqual(['a', 'b']);
+  expect(interleave([], ['x', 'y'], 1)).toEqual(['x', 'y']);
+  const out = interleave(['a', 'b'], ['x', 'y', 'z', 'w'], 1);
+  expect(out.filter((v) => 'ab'.includes(v))).toEqual(['a', 'b']);
+  expect([...out].sort()).toEqual(['a', 'b', 'w', 'x', 'y', 'z']);
+  expect(out.slice(-2)).toEqual(['z', 'w']); // leftovers go last
 });
