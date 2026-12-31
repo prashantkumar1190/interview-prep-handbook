@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {useStorageSlot} from '@docusaurus/theme-common';
 import {useDoc} from '@docusaurus/plugin-content-docs/client';
@@ -13,9 +13,10 @@ import {wandbox} from '../../core/runner/wandbox';
 import {RunnerError, type RunResult} from '../../core/runner/types';
 import {getStore} from '../../data/store';
 import {loadProblem} from '../../data/learningData';
-import Editor from './Editor';
 import styles from './styles.module.css';
 
+// CodeMirror loads only on pages with a starter
+const Editor = lazy(() => import('./Editor'));
 const DRAFT_DELAY_MS = 1000;
 const RESOLVE_TEXT = ['', 'tomorrow', 'in 7 days', 'in 30 days'];
 const blankRecord = (id: string): ProblemRecord => ({id, status: 'attempted', ladderStep: 0, attempts: [], code: {}, patternGuesses: [], updatedAt: Date.now()});
@@ -51,6 +52,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const [editorKey, setEditorKey] = useState(0);
   const [saveMsg, setSaveMsg] = useState('');
   const [outcome, setOutcome] = useState('');
+  const [finishing, setFinishing] = useState(false);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
   const [runError, setRunError] = useState('');
@@ -82,6 +84,8 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const available = langs.map((l) => l.lang);
   const lang = (available.includes(preferred ?? '') ? preferred : available[0]) as Lang | undefined;
   const starter = (lang && data?.starters[lang]) || '';
+  // with no starter, the attempt is filed under the reader's language (no code)
+  const recLang = lang ?? (LANGS.some((l) => l.lang === preferred) ? preferred as Lang : 'java');
 
   // Read fresh before each write so other fields (attempts, ladder) are never clobbered.
   const saveDraft = useCallback((l: Lang, text: string, starterText: string) => serial(async () => {
@@ -138,38 +142,62 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   runRef.current = doRun;
 
   const finish = async (o: 'solved' | 'failed') => {
-    if (!lang) return;
     const code = text();
     clearTimeout(timer.current);
     pending.current = null;
+    setFinishing(true); // one outcome per attempt: a double-click must not climb two ladder steps
     await serial(async () => {
       try {
         const store = await getStore();
-        const next = recordOutcome(await store.getProblem(id), id, o, lang, Date.now());
-        const attempts = next.attempts.map((a, i) => (i === next.attempts.length - 1 ? {...a, code} : a));
-        const {[lang]: _gone, ...rest} = next.code;
+        const next = recordOutcome(await store.getProblem(id), id, o, recLang, Date.now());
+        // an untouched starter is not a solution worth showing later
+        const attempts = code && code !== starter ? next.attempts.map((a, i) => (i === next.attempts.length - 1 ? {...a, code} : a)) : next.attempts;
+        const {[recLang]: _gone, ...rest} = next.code;
         const saved = {...next, attempts, code: rest};
         await store.putProblem(saved);
-        delete drafts.current[lang];
+        delete drafts.current[recLang];
         setRecord(saved);
         setOutcome(outcomeText(saved, o));
         setSaveMsg('');
         setEditorKey((k) => k + 1); // a fresh start from the starter
       } catch {
-        setOutcome("Couldn't save your result in this browser.");
+        setSaveMsg("Couldn't save your result in this browser."); // not an outcome: the buttons stay enabled to retry
       }
     });
+    setFinishing(false);
   };
 
   if (loadFailed) return <p role="status">Couldn't load this problem's editor. Reload the page to try again.</p>;
   if (!data || !ready) return <p role="status">Loading editor…</p>;
+
+  const prev = [...(record?.attempts ?? [])].reverse().find((a) => a.lang === recLang && a.code !== undefined);
+  const outcomeBar = (
+    <>
+      <div className={styles.toolbar}>
+        <button type="button" className="button button--secondary" disabled={!storageOk || finishing || !!outcome} onClick={() => void finish('solved')}>Solved</button>
+        <button type="button" className="button button--secondary" disabled={!storageOk || finishing || !!outcome} onClick={() => void finish('failed')}>Couldn't solve</button>
+        <span role="status">{saveMsg || outcome}</span>
+      </div>
+      {prev && (
+        <details className={styles.prev}>
+          <summary>Your previous solution</summary>
+          <pre tabIndex={0}>{prev.code}</pre>
+        </details>
+      )}
+    </>
+  );
   if (!lang) {
-    return <p className={styles.note}>No starter code yet{editUrl && <> — <a href={editUrl}>contribute</a></>}</p>;
+    return (
+      <section className={styles.workspace} aria-label="Code workspace">
+        <p className={styles.note}>No starter code yet{editUrl && <> — <a href={editUrl}>contribute</a></>}</p>
+        {!storageOk && <p className={styles.note} role="status">Progress can't be saved in this browser.</p>}
+        {outcomeBar}
+      </section>
+    );
   }
 
   const pref = preferred ?? null;
   const prefLabel = LANGS.find((l) => l.lang === pref)?.label ?? pref;
-  const prev = [...(record?.attempts ?? [])].reverse().find((a) => a.lang === lang && a.code !== undefined);
   const due = record && isDue(record, Date.now()) && !outcome;
   const examples = result && result.stdout.trim() ? compareExamples(result.stdout, data.examples) : [];
   const offlineNote = !online;
@@ -198,7 +226,9 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
       </div>
       <div className={styles.grid}>
         <div className={styles.editor}>
-          <Editor key={`${lang}-${editorKey}`} lang={lang} initial={drafts.current[lang] ?? starter} onChange={onChange} onRun={() => runRef.current()} />
+          <Suspense fallback={<p role="status">Loading editor…</p>}>
+            <Editor key={`${lang}-${editorKey}`} lang={lang} initial={drafts.current[lang] ?? starter} onChange={onChange} onRun={() => runRef.current()} />
+          </Suspense>
         </div>
         <div className={styles.output} data-testid="output" tabIndex={0} role="region" aria-label="Output">
           {runError && <p role="alert" className={styles.error}>{runError}</p>}
@@ -227,17 +257,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
       <div className={styles.sr} role="status" aria-live="polite">
         {running ? 'Running…' : result ? `Run finished in ${result.ms} milliseconds.${examples.length ? ` ${examples.filter((e) => e.pass).length} of ${examples.length} examples match.` : ''}` : ''}
       </div>
-      <div className={styles.toolbar}>
-        <button type="button" className="button button--secondary" disabled={!storageOk} onClick={() => void finish('solved')}>Solved</button>
-        <button type="button" className="button button--secondary" disabled={!storageOk} onClick={() => void finish('failed')}>Couldn't solve</button>
-        <span role="status">{saveMsg || outcome}</span>
-      </div>
-      {prev && (
-        <details className={styles.prev}>
-          <summary>Your previous solution</summary>
-          <pre tabIndex={0}>{prev.code}</pre>
-        </details>
-      )}
+      {outcomeBar}
     </section>
   );
 }

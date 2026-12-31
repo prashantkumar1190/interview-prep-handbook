@@ -247,3 +247,47 @@ test.describe('fix round 1', () => {
     await expect(prev.locator('pre')).toHaveText('// from A');
   });
 });
+
+const problemRecord = (page: Page, id: string) => page.evaluate((key) => new Promise<{attempts: {lang: string; outcome: string; code?: string}[]} | null>((resolve) => {
+  const req = indexedDB.open('prep-handbook');
+  req.onsuccess = () => {
+    const g = req.result.transaction('problems').objectStore('problems').get(key);
+    g.onsuccess = () => { req.result.close(); resolve(g.result ?? null); };
+  };
+}), id);
+
+test.describe('final fixes', () => {
+  test('a problem with no starter can be marked solved, without loading the editor', async ({page}) => {
+    const scripts: string[] = [];
+    page.on('response', async (r) => { if (r.url().endsWith('.js')) scripts.push(await r.text()); });
+    await page.goto('learn/dsa/problems/koko-eating-bananas/');
+    await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded();
+    await expect(page.getByText('No starter code yet')).toBeVisible();
+    await page.getByRole('button', {name: 'Solved', exact: true}).click();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
+    await expect(page.getByText('Your previous solution')).toHaveCount(0);
+    expect(scripts.some((s) => s.includes('cm-scroller')), 'CodeMirror loaded').toBe(false);
+    await page.reload();
+    await expect.poll(() => problemRecord(page, 'koko-eating-bananas')).toMatchObject({attempts: [{outcome: 'solved', lang: 'java'}]});
+    expect((await problemRecord(page, 'koko-eating-bananas'))!.attempts[0].code).toBeUndefined();
+    await page.goto('practice/');
+    await expect(page.getByTestId('practice-list').getByRole('listitem').filter({hasText: 'Koko Eating Bananas'})).toContainText('Solved');
+    // control: a page with a starter does load CodeMirror, so the check above can fail
+    await open(page);
+    expect(scripts.some((s) => s.includes('cm-scroller'))).toBe(true);
+  });
+
+  test('a double-click on Solved records one attempt, and an untouched starter is not kept as a solution', async ({page}) => {
+    await open(page);
+    await page.getByRole('button', {name: 'Solved', exact: true}).dblclick();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Solved', exact: true})).toBeDisabled();
+    await expect(page.getByRole('button', {name: "Couldn't solve"})).toBeDisabled();
+    const rec = await problemRecord(page, 'two-sum');
+    expect(rec!.attempts).toHaveLength(1);
+    expect(rec!.attempts[0].code).toBeUndefined();
+    await expect(page.getByText('Your previous solution')).toHaveCount(0);
+    await typeDraft(page, '// again'); // typing starts a new attempt
+    await expect(page.getByRole('button', {name: 'Solved', exact: true})).toBeEnabled();
+  });
+});

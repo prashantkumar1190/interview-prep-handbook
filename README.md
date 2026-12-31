@@ -11,7 +11,7 @@ A free, open-source handbook for software engineers, students, engineering manag
 The site is also a study app, built on how memory works:
 
 - **Today:** a daily review queue of flashcards and quiz questions, scheduled by spaced repetition (FSRS). Cards from a page unlock once you open it. Solved problems come back as re-solves after 1, 7 and 30 days.
-- **Practice:** 140 coding problems to filter by pattern, difficulty and status. Each problem page has an editor that runs your code and checks it against the examples. Turn on "Hide patterns" to guess the pattern before the tags and hints appear.
+- **Practice:** 140 coding problems to filter by pattern, difficulty and status. Mark any problem solved to schedule its re-solves; problems with starter code also get an editor that runs your code and checks it against the examples. Turn on "Hide patterns" to guess the pattern before the tags and hints appear.
 - **On every page:** a short pretest before you read (guessing first helps the answer stick), "check yourself" cards, a scenario quiz, and a box to explain the idea in your own words.
 - **Progress:** mastery per page and track, measured by what you can still recall, not by what you've read, plus problems solved and pattern-guess accuracy.
 - **Offline and installable:** add it to your home screen and review with no connection.
