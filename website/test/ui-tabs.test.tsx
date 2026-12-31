@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {test, expect, afterEach} from 'vitest';
+import {test, expect, afterEach, vi} from 'vitest';
 import React, {useState} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {render, screen, fireEvent, cleanup} from '@testing-library/react';
@@ -44,6 +44,16 @@ test('each panel is labelled by its tab and only the selected one is shown', () 
   const panels = [...container.querySelectorAll<HTMLElement>('[role=tabpanel]')];
   expect(panels.map((p) => p.hidden)).toEqual([false, true, true]);
   for (const p of panels) expect(document.getElementById(p.getAttribute('aria-labelledby')!)!.getAttribute('aria-controls')).toBe(p.id);
+});
+
+test('a selection matching no tab falls back to the first tab', () => {
+  const onSelect = vi.fn();
+  const {container} = render(<Tabs label="Demo" tabs={tabs} selected="nope" onSelect={onSelect} />);
+  expect(selectedTab().textContent).toBe('First');
+  expect(selectedTab().tabIndex).toBe(0);
+  expect([...container.querySelectorAll<HTMLElement>('[role=tabpanel]')].map((p) => p.hidden)).toEqual([false, true, true]);
+  fireEvent.keyDown(selectedTab(), {key: 'ArrowRight'});
+  expect(onSelect).toHaveBeenCalledWith('b');
 });
 
 test('multi SegmentedControl toggles values in and out of the set', () => {

@@ -7,24 +7,19 @@ import {missingPreferred} from '../LangTabs/missingPreferred';
 import type {Lang} from '../../core/content-types/types';
 import type {ProblemData} from '../../core/content-types/problem/types';
 import type {ProblemRecord} from '../../core/store/types';
-import {isDue, recordOutcome} from '../../core/problems/ladder';
+import {isDue} from '../../core/problems/ladder';
 import {compareExamples} from '../../core/runner/compare';
 import {wandbox} from '../../core/runner/wandbox';
 import {RunnerError, type RunResult} from '../../core/runner/types';
 import {getStore} from '../../data/store';
 import {loadProblem} from '../../data/learningData';
+import {useProblem} from '../Workbench/ProblemContext';
 import styles from './styles.module.css';
 
 // CodeMirror loads only on pages with a starter
 const Editor = lazy(() => import('./Editor'));
 const DRAFT_DELAY_MS = 1000;
-const RESOLVE_TEXT = ['', 'tomorrow', 'in 7 days', 'in 30 days'];
 const blankRecord = (id: string): ProblemRecord => ({id, status: 'attempted', ladderStep: 0, attempts: [], code: {}, patternGuesses: [], updatedAt: Date.now()});
-
-function outcomeText(rec: ProblemRecord, outcome: 'solved' | 'failed') {
-  if (outcome === 'failed') return "Couldn't solve — re-solve tomorrow";
-  return rec.status === 'mastered' ? 'Mastered' : `Solved — re-solve ${RESOLVE_TEXT[rec.ladderStep]}`;
-}
 
 function useOnline() {
   const [online, setOnline] = useState(typeof navigator === 'undefined' || navigator.onLine);
@@ -46,13 +41,11 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const preferred = picked ?? stored;
   const [data, setData] = useState<ProblemData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [record, setRecord] = useState<ProblemRecord | undefined>();
+  const {record, outcome, clearOutcome, registerCode, serial} = useProblem(); // Solved / Couldn't solve live in the header
   const [storageOk, setStorageOk] = useState(true);
   const [ready, setReady] = useState(false); // record loaded: the editor can seed from the saved draft
   const [editorKey, setEditorKey] = useState(0);
   const [saveMsg, setSaveMsg] = useState('');
-  const [outcome, setOutcome] = useState('');
-  const [finishing, setFinishing] = useState(false);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
   const [runError, setRunError] = useState('');
@@ -62,19 +55,12 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const pending = useRef<{lang: Lang; text: string} | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const abort = useRef<AbortController | null>(null);
-  const chain = useRef<Promise<unknown>>(Promise.resolve());
-  // One write at a time: each reads the record fresh inside its turn, so none can write back a stale copy.
-  const serial = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
-    const run = chain.current.then(job, job);
-    chain.current = run.catch(() => undefined);
-    return run;
-  }, []);
 
   useEffect(() => {
     let live = true;
     loadProblem(siteConfig.baseUrl, id).then((d) => live && setData(d), () => live && setLoadFailed(true));
     getStore().then((s) => s.getProblem(id)).then(
-      (r) => { if (!live) return; setRecord(r); drafts.current = {...r?.code}; setReady(true); },
+      (r) => { if (!live) return; drafts.current = {...r?.code}; setReady(true); },
       () => { if (live) { setStorageOk(false); setReady(true); } },
     );
     return () => { live = false; };
@@ -84,8 +70,6 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const available = langs.map((l) => l.lang);
   const lang = (available.includes(preferred ?? '') ? preferred : available[0]) as Lang | undefined;
   const starter = (lang && data?.starters[lang]) || '';
-  // with no starter, the attempt is filed under the reader's language (no code)
-  const recLang = lang ?? (LANGS.some((l) => l.lang === preferred) ? preferred as Lang : 'java');
 
   // Read fresh before each write so other fields (attempts, ladder) are never clobbered.
   const saveDraft = useCallback((l: Lang, text: string, starterText: string) => serial(async () => {
@@ -117,7 +101,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     drafts.current[lang] = text;
     pending.current = {lang, text};
     setSaveMsg('');
-    setOutcome('');
+    clearOutcome();
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, DRAFT_DELAY_MS);
   };
@@ -141,60 +125,32 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const runRef = useRef(doRun);
   runRef.current = doRun;
 
-  const finish = async (o: 'solved' | 'failed') => {
-    const code = text();
-    clearTimeout(timer.current);
-    pending.current = null;
-    setFinishing(true); // one outcome per attempt: a double-click must not climb two ladder steps
-    await serial(async () => {
-      try {
-        const store = await getStore();
-        const next = recordOutcome(await store.getProblem(id), id, o, recLang, Date.now());
-        // an untouched starter is not a solution worth showing later
-        const attempts = code && code !== starter ? next.attempts.map((a, i) => (i === next.attempts.length - 1 ? {...a, code} : a)) : next.attempts;
-        const {[recLang]: _gone, ...rest} = next.code;
-        const saved = {...next, attempts, code: rest};
-        await store.putProblem(saved);
-        delete drafts.current[recLang];
-        setRecord(saved);
-        setOutcome(outcomeText(saved, o));
-        setSaveMsg('');
-        setEditorKey((k) => k + 1); // a fresh start from the starter
-      } catch {
-        setSaveMsg("Couldn't save your result in this browser."); // not an outcome: the buttons stay enabled to retry
-      }
-    });
-    setFinishing(false);
-  };
+  // the header's Solved takes the code from here; a draft save still pending would write it back after the outcome
+  useEffect(() => {
+    if (!lang) return;
+    registerCode(() => { clearTimeout(timer.current); pending.current = null; return {lang, code: text(), starter}; });
+    return () => registerCode(null);
+  });
+  // an outcome was recorded: the draft is gone from the record, so start fresh from the starter
+  useEffect(() => {
+    if (!outcome || !lang) return;
+    delete drafts.current[lang];
+    setSaveMsg('');
+    setEditorKey((k) => k + 1);
+  }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loadFailed) return <p role="status">Couldn't load this problem's editor. Reload the page to try again.</p>;
   if (!data || !ready) return <p role="status">Loading editor…</p>;
 
-  const prev = [...(record?.attempts ?? [])].reverse().find((a) => a.lang === recLang && a.code !== undefined);
-  const outcomeBar = (
-    <>
-      <div className={styles.toolbar}>
-        <button type="button" className="button button--secondary" disabled={!storageOk || finishing || !!outcome} onClick={() => void finish('solved')}>Solved</button>
-        <button type="button" className="button button--secondary" disabled={!storageOk || finishing || !!outcome} onClick={() => void finish('failed')}>Couldn't solve</button>
-        <span role="status">{saveMsg || outcome}</span>
-      </div>
-      {prev && (
-        <details className={styles.prev}>
-          <summary>Your previous solution</summary>
-          <pre tabIndex={0}>{prev.code}</pre>
-        </details>
-      )}
-    </>
-  );
   if (!lang) {
     return (
       <section className={styles.workspace} aria-label="Code workspace">
         <p className={styles.note}>No starter code yet{editUrl && <> — <a href={editUrl}>contribute</a></>}</p>
         {!storageOk && <p className={styles.note} role="status">Progress can't be saved in this browser.</p>}
-        {outcomeBar}
       </section>
     );
   }
+  const prev = [...(record?.attempts ?? [])].reverse().find((a) => a.lang === lang && a.code !== undefined);
 
   const pref = preferred ?? null;
   const prefLabel = LANGS.find((l) => l.lang === pref)?.label ?? pref;
@@ -257,7 +213,13 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
       <div className={styles.sr} role="status" aria-live="polite">
         {running ? 'Running…' : result ? `Run finished in ${result.ms} milliseconds.${examples.length ? ` ${examples.filter((e) => e.pass).length} of ${examples.length} examples match.` : ''}` : ''}
       </div>
-      {outcomeBar}
+      <p className={styles.note} role="status">{saveMsg}</p>
+      {prev && (
+        <details className={styles.prev}>
+          <summary>Your previous solution</summary>
+          <pre tabIndex={0}>{prev.code}</pre>
+        </details>
+      )}
     </section>
   );
 }

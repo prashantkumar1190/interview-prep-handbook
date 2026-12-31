@@ -46,7 +46,7 @@ const config: Config = {
           routeBasePath: 'learn',
           // must run before Docusaurus turns ```mermaid blocks into components
           // problem restructuring also runs before Docusaurus builds the TOC (so the dropped Starter code isn't listed)
-          // and before code tabs (so the solution inside <Reveal> still gets tabs)
+          // and before code tabs (so the solution inside the Workbench's solution pane still gets tabs)
           beforeDefaultRemarkPlugins: [remarkMermaid, remarkProblem],
           // cards first, so code inside answers still becomes language tabs
           remarkPlugins: [remarkCards, remarkCodeTabs],
@@ -107,7 +107,8 @@ const config: Config = {
       items: [
         {type: 'custom-todayLink', position: 'left'},
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
-        {to: '/practice', label: 'Practice', position: 'left'},
+        // problem pages are practice, not reading: they light Practice (the problems overview stays under Learn)
+        {to: '/practice', label: 'Practice', position: 'left', activeBaseRegex: '/(practice|learn/dsa/problems/(?!overview/))'},
         {to: '/progress', label: 'Progress', position: 'left'},
         {type: 'custom-todayProgress', position: 'right'},
         {href: REPO, label: 'GitHub', position: 'right'},

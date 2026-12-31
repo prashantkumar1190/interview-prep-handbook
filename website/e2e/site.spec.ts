@@ -96,28 +96,30 @@ test.describe('phone touch targets', () => {
 });
 
 test.describe('code tabs', () => {
+  // tabs live in the problem page's Solution tab
+  const solution = async (page: Page) => {
+    await page.getByRole('tablist', {name: 'Problem'}).getByRole('tab', {name: 'Solution'}).click();
+    return page.getByRole('tabpanel', {name: 'Solution'});
+  };
   test('default to Python, remember the chosen language across reloads', async ({page}) => {
     await page.goto(PAGES.tabs);
-    await page.getByText('Show approach and solution').click(); // tabs live inside the collapsed solution
-    const selected = page.locator('[role=tab][aria-selected=true]').first();
+    const selected = (await solution(page)).locator('[role=tab][aria-selected=true]').first();
     await expect(selected).toHaveText('Python');
-    await page.locator('[role=tab]', {hasText: 'Java'}).first().click();
+    await (await solution(page)).locator('[role=tab]', {hasText: 'Java'}).first().click();
     await page.reload();
-    await page.getByText('Show approach and solution').click();
+    await solution(page);
     await expect(selected).toHaveText('Java');
   });
 
   test('offer a contribute link when the preferred language is missing', async ({page}) => {
     await page.goto(PAGES.tabs);
-    await page.getByText('Show approach and solution').click();
-    await page.locator('[role=tab]', {hasText: 'Java'}).first().click(); // creates the site-suffixed storage key
+    await (await solution(page)).locator('[role=tab]', {hasText: 'Java'}).first().click(); // creates the site-suffixed storage key
     await page.evaluate(() => {
       const key = Object.keys(localStorage).find((k) => k.startsWith('docusaurus.tab.lang'))!;
       localStorage.setItem(key, 'go');
     });
     await page.reload();
-    await page.getByText('Show approach and solution').click();
-    await expect(page.getByText(/Not in Go yet/).first()).toBeVisible();
+    await expect((await solution(page)).getByText(/Not in Go yet/).first()).toBeVisible();
   });
 });
 

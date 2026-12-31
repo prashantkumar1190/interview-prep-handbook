@@ -6,7 +6,7 @@ import {parse} from 'parse5';
 import PATTERNS from '../scripts/patterns.json';
 
 // visible text of an HTML document: every text node except inside <script>/<style>
-type Node = {nodeName: string; value?: string; childNodes?: Node[]; content?: Node};
+type Node = {nodeName: string; value?: string; attrs?: {name: string; value: string}[]; childNodes?: Node[]; content?: Node};
 const textOf = (n: Node): string => n.nodeName === 'script' || n.nodeName === 'style' ? ''
   : n.nodeName === '#text' ? `${n.value} ` : (n.content ?? n).childNodes?.map(textOf).join('') ?? '';
 
@@ -21,6 +21,7 @@ const saved = (page: Page, on: boolean) => expect.poll(() => page.evaluate(() =>
   };
 }))).toBe(on);
 const rows = (page: Page) => page.getByTestId('practice-list').getByRole('listitem');
+const problemTab = (page: Page, name: string) => page.getByRole('tablist', {name: 'Problem'}).getByRole('tab', {name});
 
 test('lists 140 problems; filters combine and the count follows', async ({page}) => {
   await page.goto('practice/');
@@ -69,6 +70,10 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
 
   await page.goto('learn/dsa/problems/two-sum/');
   await expect(page.getByLabel('Which pattern fits?')).toBeVisible();
+  await expect(page.getByTestId('problem-bar')).toContainText('Practice /');
+  await problemTab(page, 'Solution').click();
+  await expect(page.getByRole('tabpanel', {name: 'Solution'})).toHaveText('Guess the pattern to unlock the approach and solution');
+  await problemTab(page, 'Hints').click();
   await expect(page.getByText('Guess the pattern to unlock hints')).toBeVisible();
   // the guess select necessarily lists every label, so it is left out
   const body = await page.evaluate(() => {
@@ -93,7 +98,8 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
   await page.getByLabel('Which pattern fits?').selectOption({label: 'Two Pointers'});
   await page.getByRole('button', {name: 'Check'}).click();
   await expect(page.getByText("Not quite — it's Arrays & Hashing")).toBeVisible();
-  await expect(page.getByTestId('problem-header')).toContainText('Arrays & Hashing');
+  await expect(page.getByTestId('problem-bar')).toContainText('Practice / Arrays & Hashing /');
+  await problemTab(page, 'Hints').click();
   await page.getByRole('button', {name: 'Show hint 1 of 3'}).click();
   await expect(page.getByText('Try a brute-force')).toBeVisible();
   await expect(page.getByLabel('Which pattern fits?')).toHaveCount(0);
@@ -150,8 +156,9 @@ test('hidden mode also locks approach and solution', async ({page}) => {
   await page.getByLabel('Hide patterns').check();
   await saved(page, true);
   await page.goto('learn/dsa/problems/combination-sum/');
+  await problemTab(page, 'Solution').click();
   await expect(page.getByText('Guess the pattern to unlock the approach and solution')).toBeVisible();
-  await expect(page.locator('article details')).toHaveCount(0);
+  await expect(page.locator('#approach')).toHaveCount(0); // dropped from the DOM, not just hidden
   const text = await page.evaluate(() => {
     const c = document.body.cloneNode(true) as HTMLElement;
     c.querySelectorAll('select').forEach((a) => a.remove());
@@ -160,31 +167,32 @@ test('hidden mode also locks approach and solution', async ({page}) => {
   expect(text).not.toContain('Backtracking');
   await page.getByLabel('Which pattern fits?').selectOption({label: 'Backtracking'});
   await page.getByRole('button', {name: 'Check'}).click();
-  await page.getByText('Show approach and solution').click();
-  await expect(page.locator('article details[open]')).toHaveCount(1);
+  await expect(page.getByRole('tabpanel', {name: 'Solution'}).getByRole('heading', {name: 'Approach'})).toBeVisible();
 });
 
-test('built problem pages show no own pattern label outside the title, statement and Reveal', async () => {
+test('built problem pages show no own pattern label outside the title, statement and solution', async () => {
   const dir = path.resolve('build/learn/dsa/problems');
   const leaks: string[] = [];
   let checked = 0;
+  // the problem's own title and statement (examples and constraints included: they use its class names)
+  // may name a pattern; the solution pane is locked client-side in hidden mode
+  const allowed = (n: Node) => n.nodeName === 'h1' || n.attrs?.some((a) => a.name === 'data-pane' && (a.value === 'problem' || a.value === 'solution'));
+  const scanText = (n: Node): string => allowed(n) ? '' : n.nodeName === 'script' || n.nodeName === 'style' ? ''
+    : n.nodeName === '#text' ? `${n.value} ` : (n.content ?? n).childNodes?.map(scanText).join('') ?? '';
   for (const d of fs.readdirSync(dir)) {
     const f = path.join(dir, d, 'index.html');
     if (!fs.existsSync(f)) continue;
     const html = fs.readFileSync(f, 'utf8');
-    if (!html.includes('data-testid=problem-header')) continue;
+    if (!/data-testid="?workbench/.test(html)) continue;
     checked++;
+    // the regions this test skips must exist, or it would pass by skipping nothing
+    for (const pane of ['problem', 'solution']) expect(html, `${d}: no ${pane} pane`).toMatch(new RegExp(`data-pane="?${pane}`));
     const fm = fs.readFileSync(path.resolve(`../content/dsa/10-problems/${d}.md`), 'utf8');
     const own = /^patterns:\n((?:\s+- .*\n)+)/m.exec(fm)![1];
     const labels = PATTERNS.filter((p) => own.includes(`- ${p.slug}\n`)).map((p) => p.label.toLowerCase());
     expect(labels.length, `${d}: no patterns`).toBeGreaterThan(0);
     const title = /<h1[^>]*>(.*?)<\/h1>/s.exec(html)![1];
-    // the problem's own title and statement (examples and constraints included: they use its class names)
-    // may name a pattern; the Reveal is locked in hidden mode
-    const cut = html
-      .replace(/<h2[^>]*id=(?:problem|examples|constraints)>.*?(?=<h2|<div data-testid=problem-workspace)/gs, '')
-      .replace(/<details class="?reveal_.*?<\/details>/s, '');
-    const scan = textOf(parse(cut) as unknown as Node).split(textOf(parse(title) as unknown as Node).trim()).join('').toLowerCase();
+    const scan = scanText(parse(html) as unknown as Node).split(textOf(parse(title) as unknown as Node).trim()).join('').toLowerCase();
     for (const l of labels) if (scan.includes(l)) leaks.push(`${d}: ${l}`);
   }
   expect(checked).toBe(140);

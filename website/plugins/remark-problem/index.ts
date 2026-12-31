@@ -1,7 +1,7 @@
-// Restructures problem pages (frontmatter `difficulty`): ## Hints list → <Hints>, ## Starter code dropped
-// (the workspace owns it), Approach/Complexity/Solution/Similar problems → <Reveal>, and a <ProblemWorkspace> slot before them
-// (under a ## Workspace heading when the page has a starter).
-// Must run before remark-code-tabs so solution blocks inside the Reveal still become language tabs.
+// Restructures problem pages (frontmatter `difficulty`) into a <Workbench>: the title, then one <Pane> per tab
+// (problem; hints when the page has them; solution; notes) and the <ProblemWorkspace> code slot.
+// ## Hints list → <Hints>; ## Starter code is dropped (the workspace owns it).
+// Must run before remark-code-tabs so solution blocks inside the solution pane still become language tabs.
 import type {Root, RootContent} from 'mdast';
 import type {VFile} from 'vfile';
 import {toSafeHtml} from '../../src/core/content-types/html';
@@ -10,35 +10,38 @@ const attr = (name: string, value: string) => ({type: 'mdxJsxAttribute', name, v
 const el = (name: string, attributes: unknown[], children: unknown[] = []) =>
   ({type: 'mdxJsxFlowElement', name, attributes, children}) as unknown as RootContent;
 const textOf = (n: any): string => n.value ?? (n.children ?? []).map(textOf).join('');
-// similar problems' notes name the technique, so hidden mode must lock them with the approach
-const REVEALED = new Set(['approach', 'complexity', 'solution', 'similar problems']);
+// similar problems' notes and follow-ups name the technique, so hidden mode locks them with the approach
+const SOLUTION = new Set(['approach', 'complexity', 'solution', 'similar problems', 'follow-ups']);
 
 export default function remarkProblem() {
   return (tree: Root, file: VFile) => {
     const fm = (file.data as {frontMatter?: {id?: unknown; difficulty?: unknown}}).frontMatter;
     if (typeof fm?.id !== 'string' || !fm.difficulty) return;
 
-    const out: RootContent[] = [];
-    const revealed: RootContent[] = [];
-    let at = -1; // where the Reveal goes: where the first revealed section started
+    const title: RootContent[] = []; // what comes before the first ## (the h1)
+    const pane = {problem: [] as RootContent[], hints: [] as RootContent[], solution: [] as RootContent[]};
     let section = '';
     let hasStarter = false;
+    let hasHints = false;
     for (const n of tree.children) {
       if (n.type === 'heading' && n.depth === 2) section = textOf(n).trim().toLowerCase();
       if (section === 'starter code') { hasStarter = true; continue; }
-      if (REVEALED.has(section)) {
-        if (at < 0) at = out.length;
-        revealed.push(n);
-      } else if (section === 'hints' && n.type === 'list') {
-        const items = n.children.map((li) => toSafeHtml(li.children));
-        out.push(el('Hints', [attr('items', JSON.stringify(items))]));
-      } else out.push(n);
+      if (!section) title.push(n);
+      else if (SOLUTION.has(section)) pane.solution.push(n);
+      else if (section === 'hints') {
+        if (n.type !== 'list') { pane.hints.push(n); continue; }
+        hasHints = true;
+        pane.hints.push(el('Hints', [attr('items', JSON.stringify(n.children.map((li) => toSafeHtml(li.children))))]));
+      } else pane.problem.push(n);
     }
-    // a heading so the editor is in the TOC and heading navigation, not read as part of Hints
-    const heading = {type: 'heading', depth: 2, children: [{type: 'text', value: 'Workspace'}]} as RootContent;
-    const workspace = el('ProblemWorkspace', [attr('id', fm.id)]);
-    const reveal = el('Reveal', [attr('label', 'Show approach and solution')], revealed);
-    out.splice(at < 0 ? out.length : at, 0, ...(hasStarter ? [heading] : []), workspace, ...(revealed.length ? [reveal] : []));
-    tree.children = out;
+    const tab = (name: string, children: RootContent[] = []) => el('Pane', [attr('tab', name)], children);
+    tree.children = [el('Workbench', [attr('id', fm.id), attr('hasStarter', String(hasStarter))], [
+      ...title,
+      tab('problem', pane.problem),
+      ...(hasHints ? [tab('hints', pane.hints)] : []),
+      tab('solution', pane.solution),
+      tab('notes'),
+      el('ProblemWorkspace', [attr('id', fm.id)]),
+    ])];
   };
 }

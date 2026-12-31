@@ -5,9 +5,10 @@ import TableScroll from '@site/src/components/TableScroll';
 import PageCard from '@site/src/components/PageCard';
 import QuizBlock from '@site/src/components/QuizBlock';
 import Hints from '@site/src/components/Hints';
-import Reveal from '@site/src/components/Reveal';
+import Workbench from '@site/src/components/Workbench';
+import Pane from '@site/src/components/Workbench/Pane';
 import ProblemWorkspace from '@site/src/components/ProblemWorkspace';
 
 
 // Registered globally: .md files (CommonMark) can't contain import statements.
-export default {...MDXComponents, LangTabs, TabItem, PageCard, QuizBlock, Hints, Reveal, ProblemWorkspace, table: TableScroll};
+export default {...MDXComponents, LangTabs, TabItem, PageCard, QuizBlock, Hints, Workbench, Pane, ProblemWorkspace, table: TableScroll};

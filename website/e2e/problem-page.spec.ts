@@ -1,19 +1,31 @@
-import {test, expect} from '@playwright/test';
+import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const URL = 'learn/dsa/problems/two-sum/';
 
-test('header shows title, difficulty and pattern as text', async ({page}) => {
+const tab = (page: Page, name: RegExp | string) => page.getByRole('tablist', {name: 'Problem'}).getByRole('tab', {name});
+const problemRecord = (page: Page, id: string) => page.evaluate((key) => new Promise<{attempts: {outcome: string}[]} | null>((resolve) => {
+  const req = indexedDB.open('prep-handbook');
+  req.onsuccess = () => {
+    const g = req.result.transaction('problems').objectStore('problems').get(key);
+    g.onsuccess = () => { req.result.close(); resolve(g.result ?? null); };
+  };
+}), id);
+
+test('header shows breadcrumb, title, difficulty and the re-solve track as text', async ({page}) => {
   await page.goto(URL);
-  const h = page.getByTestId('problem-header');
+  const h = page.getByTestId('problem-bar');
   await expect(h).toContainText('Easy');
-  await expect(h).toContainText('Arrays & Hashing');
-  await expect(page.getByRole('heading', {level: 1, name: 'Two Sum'})).toBeVisible();
+  await expect(h).toContainText('Practice / Arrays & Hashing /');
+  await expect(h.getByRole('link', {name: 'Practice'})).toHaveAttribute('href', /\/practice\/$/);
+  await expect(h).toContainText('back tomorrow if solved');
+  await expect(h.getByRole('heading', {level: 1, name: 'Two Sum'})).toBeVisible();
   await expect(page.getByRole('button', {name: /practice|today/i})).toHaveCount(0); // no module header
 });
 
 test('hints are revealed one at a time', async ({page}) => {
   await page.goto(URL);
+  await tab(page, 'Hints').click();
   await expect(page.getByText('Try a brute-force')).toHaveCount(0);
   await page.getByRole('button', {name: 'Show hint 1 of 3'}).click();
   await expect(page.getByText('Try a brute-force')).toBeVisible();
@@ -24,23 +36,87 @@ test('hints are revealed one at a time', async ({page}) => {
   await expect(page.getByRole('button', {name: /Show hint/})).toHaveCount(0);
 });
 
-test('solution is collapsed until revealed, and keeps its language tabs', async ({page}) => {
+test('the solution is in its own tab, and keeps its language tabs', async ({page}) => {
   await page.goto(URL);
-  const solution = page.locator('details', {hasText: 'Show approach and solution'});
-  await expect(solution.getByText('O(n) time, O(n) space.')).toBeHidden();
-  await page.getByText('Show approach and solution').click();
+  const solution = page.getByRole('tabpanel', {name: 'Solution'});
+  await expect(solution).toBeHidden();
+  await expect(page.getByText('O(n) time, O(n) space.')).toBeHidden();
+  await tab(page, 'Solution').click();
   await expect(solution.getByText('O(n) time, O(n) space.')).toBeVisible();
   await expect(solution.getByRole('tab', {name: 'Python'})).toBeVisible();
   await expect(solution.getByRole('tab', {name: 'Java'})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Starter code'})).toHaveCount(0);
+  await expect(page.getByRole('heading', {name: 'Workspace'})).toHaveCount(0);
 });
 
-test('the workspace has its own heading, in the TOC; pages without a starter get none', async ({page}) => {
+test('a problem without hints has no Hints tab', async ({page}) => {
+  await page.goto('learn/dsa/problems/koko-eating-bananas/');
+  await expect(page.getByRole('tablist', {name: 'Problem'}).getByRole('tab')).toHaveText(['Problem', 'Solution', 'Notes']);
+});
+
+test.describe('desktop', () => {
+  test.use({viewport: {width: 1440, height: 900}});
+
+  test('workbench layout', async ({page}) => {
+    await page.goto(URL);
+    await expect(page.getByRole('tablist', {name: 'Problem'})).toBeVisible();
+    await expect(page.locator('.table-of-contents')).toHaveCount(0);
+    const [tabs, code] = await Promise.all([page.getByRole('tablist', {name: 'Problem'}).boundingBox(), page.getByTestId('problem-workspace').boundingBox()]);
+    expect(code!.x).toBeGreaterThanOrEqual(tabs!.x + tabs!.width - 1); // side by side
+    for (const b of [tabs!, code!]) expect(b.y).toBeLessThan(900); // above the fold
+    // the workbench fills the viewport below the top bar, and the page itself has not scrolled
+    const wb = await page.getByTestId('workbench').boundingBox();
+    expect(Math.round(wb!.y + wb!.height)).toBe(900);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('hash opens the tab holding the heading', async ({page}) => {
+    await page.goto(`${URL}#approach`);
+    await expect(tab(page, 'Solution')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#approach')).toBeInViewport();
+    await page.evaluate(() => { location.hash = 'examples'; });
+    await expect(tab(page, 'Problem')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#examples')).toBeInViewport();
+    await expect(page.getByTestId('problem-bar')).toBeInViewport(); // the header is not scrolled away
+  });
+});
+
+test('tabs are keyboard operable', async ({page}) => {
   await page.goto(URL);
-  await expect(page.getByRole('heading', {level: 2, name: 'Workspace'})).toBeVisible();
-  await expect(page.locator('.table-of-contents').getByRole('link', {name: 'Workspace'})).toHaveCount(1);
-  await page.goto('learn/dsa/problems/median-of-two-sorted-arrays/');
-  await expect(page.getByRole('heading', {name: 'Workspace'})).toHaveCount(0);
+  await tab(page, 'Problem').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, 'Hints')).toBeFocused();
+  await expect(tab(page, 'Hints')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', {name: 'Show hint 1 of 3'})).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(tab(page, 'Notes')).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(tab(page, 'Problem')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', {name: 'Problem'})).toContainText('integer array');
+});
+
+test('Solved in the header records an attempt', async ({page}) => {
+  let progress = 0;
+  await page.exposeFunction('onProgress', () => progress++);
+  await page.addInitScript(() => window.addEventListener('prep:progress', () => (window as any).onProgress()));
+  await page.goto('learn/dsa/problems/koko-eating-bananas/');
+  const bar = page.getByTestId('problem-bar');
+  await bar.getByRole('button', {name: 'Solved', exact: true}).click();
+  await expect(bar).toContainText('Solved — re-solve tomorrow');
+  await expect(bar.getByRole('button', {name: 'Solved', exact: true})).toBeDisabled();
+  await expect(bar).toContainText('back in 7 days if solved'); // the track follows the record
+  expect((await problemRecord(page, 'koko-eating-bananas'))!.attempts).toMatchObject([{outcome: 'solved'}]);
+  await expect.poll(() => progress).toBe(1); // the top bar counts refresh
+});
+
+test('Practice, not Learn, is the active top bar item', async ({page}) => {
+  await page.goto(URL);
+  const nav = page.locator('.navbar__inner');
+  await expect(nav.getByRole('link', {name: 'Practice'})).toHaveClass(/navbar__link--active/);
+  await expect(nav.getByRole('link', {name: 'Learn'})).not.toHaveClass(/navbar__link--active/);
+  await page.goto('learn/system-design/caching/');
+  await expect(nav.getByRole('link', {name: 'Learn'})).toHaveClass(/navbar__link--active/);
+  await expect(nav.getByRole('link', {name: 'Practice'})).not.toHaveClass(/navbar__link--active/);
 });
 
 test('problems are not in the sidebar; the category links to its README', async ({page}) => {
@@ -61,12 +137,15 @@ test('problem sets link to problem pages', async ({page}) => {
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(scheme, () => {
     test.use({colorScheme: scheme});
-    test('problem page passes axe with hints and solution open', async ({page}) => {
+    test('problem page passes axe on the hints and solution tabs', async ({page}) => {
       await page.goto(URL);
+      await tab(page, 'Hints').click();
       await page.getByRole('button', {name: 'Show hint 1 of 3'}).click();
-      await page.getByText('Show approach and solution').click();
-      const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
-      expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
+      const axe = async () => (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations
+        .map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`);
+      expect(await axe()).toEqual([]);
+      await tab(page, 'Solution').click();
+      expect(await axe()).toEqual([]);
     });
   });
 }

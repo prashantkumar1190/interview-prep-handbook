@@ -162,9 +162,10 @@ for (const scheme of ['light', 'dark'] as const) {
         const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
         expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        // 44px below 997px or on touch; a desktop mouse gets the compact 36px row (the header's outcome buttons)
         for (const name of ['Run', 'Solved', "Couldn't solve"]) {
           const box = await page.getByRole('button', {name, exact: true}).boundingBox();
-          expect(box!.height).toBeGreaterThanOrEqual(44);
+          expect(box!.height, name).toBeGreaterThanOrEqual(device === 'phone' ? 44 : 36);
         }
         const [ed, out] = await Promise.all([editor(page).boundingBox(), page.getByTestId('output').boundingBox()]);
         if (device === 'desktop') expect(out!.x).toBeGreaterThan(ed!.x + ed!.width - 2); // beside

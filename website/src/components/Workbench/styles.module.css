@@ -1,0 +1,137 @@
+/* The doc page around a problem goes full width: no room kept for a (collapsed) sidebar, no container cap,
+   no 72ch reading measure. */
+:global(main:has([data-workbench])) {
+  max-width: none;
+}
+
+:global(main:has([data-workbench]) > .container) {
+  max-width: none;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+/* cancels the container's padding-top--md (1rem): Infima's utilities are !important inside a cascade layer,
+   which no unlayered rule can beat */
+.workbench {
+  margin-top: -1rem;
+}
+
+:global(.theme-doc-markdown:has(> [data-workbench])) {
+  max-width: none;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.bar header {
+  display: contents;
+}
+
+.bar h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.crumb {
+  color: var(--c-text-muted);
+}
+
+/* underlined: a link inside text must not rely on colour alone */
+.crumb a {
+  text-decoration: underline;
+}
+
+.track {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--c-text-muted);
+  font-size: var(--text-sm);
+}
+
+.track > span {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.track i {
+  width: 18px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-2);
+}
+
+.track i.filled {
+  background: var(--c-accent);
+}
+
+/* pushes the outcome and buttons to the right edge */
+.status {
+  margin-left: auto;
+  color: var(--c-text-muted);
+}
+
+.guess {
+  flex-basis: 100%;
+  font-size: var(--text-lg); /* under 16px, phones zoom into the select on focus */
+}
+
+.left,
+.right {
+  min-width: 0;
+}
+
+.left > [role='tabpanel'] {
+  padding: var(--space-4);
+}
+
+.right {
+  padding: 0 var(--space-4);
+}
+
+/* Desktop: the workbench fills the viewport below the top bar and each pane scrolls on its own. */
+@media (min-width: 997px) {
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--ifm-navbar-height));
+  }
+
+  .split {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    min-height: 0;
+  }
+
+  .left {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--c-border);
+  }
+
+  .left > [role='tablist'] {
+    flex: none;
+    padding: 0 var(--space-2);
+  }
+
+  .left > [role='tabpanel'] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .right {
+    overflow: auto;
+  }
+}

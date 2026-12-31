@@ -94,7 +94,7 @@
   margin: var(--space-3) 0;
 }
 
-/* padding, not flex: a flex summary loses its disclosure triangle (matches Reveal) */
+/* padding, not flex: a flex summary loses its disclosure triangle */
 .prev summary {
   min-height: 44px;
   padding: var(--space-3) 0;
