@@ -1,4 +1,5 @@
 import {lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {useStorageSlot} from '@docusaurus/theme-common';
 import {useDoc} from '@docusaurus/plugin-content-docs/client';
@@ -42,7 +43,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const preferred = picked ?? stored;
   const [data, setData] = useState<ProblemData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const {record, outcome, clearOutcome, registerCode, serial} = useProblem(); // Solved / Couldn't solve live in the header
+  const {record, outcome, clearOutcome, registerCode, serial, narrow, setView, runSlot} = useProblem(); // Solved / Couldn't solve live in the header
   const [storageOk, setStorageOk] = useState(true);
   const [ready, setReady] = useState(false); // record loaded: the editor can seed from the saved draft
   const [editorKey, setEditorKey] = useState(0);
@@ -130,11 +131,12 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     setRunning(true);
     setRunError('');
     wandbox.run({lang, code: text(), signal: ctl.signal}).then(
-      (r) => { setResult(r); setRunning(false); },
+      (r) => { setResult(r); setRunning(false); setView('result'); },
       (e: unknown) => {
         setRunning(false);
         if (ctl.signal.aborted && !(e instanceof RunnerError)) return; // Stop pressed
         setRunError(e instanceof RunnerError ? e.message : 'Something went wrong running your code.');
+        setView('result');
       },
     );
   };
@@ -178,6 +180,15 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const examples = result && result.stdout.trim() ? compareExamples(result.stdout, data.examples) : [];
   const passed = examples.filter((e) => e.pass).length;
 
+  // in the header row on desktop; portaled into the pinned bar on phones
+  const runControls = (
+    <>
+      {!online && <span className={styles.note}>Run needs internet</span>}
+      {running && <Button onClick={() => abort.current?.abort()}>Stop</Button>}
+      <Button variant="primary" kbd={narrow ? undefined : `${mod}↵`} onClick={doRun} disabled={running || !online}>Run</Button>
+    </>
+  );
+
   return (
     <section className={styles.workspace} aria-label="Code workspace">
       <div className={styles.head}>
@@ -191,9 +202,8 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
         ) : <span>{langs[0].label}</span>}
         <span className={styles.note} role="status">{saveMsg}</span>
         <span className={styles.notice}>Code runs on wandbox.org — don't paste secrets.</span>
-        {!online && <span className={styles.note}>Run needs internet</span>}
-        {running && <Button onClick={() => abort.current?.abort()}>Stop</Button>}
-        <Button variant="primary" kbd={`${mod}↵`} onClick={doRun} disabled={running || !online}>Run</Button>
+        {!narrow && runControls}
+        {runSlot && narrow && createPortal(runControls, runSlot)}
       </div>
       <div className={styles.notes}>
         {!storageOk && <p role="status">Progress can't be saved in this browser. You can still run code.</p>}

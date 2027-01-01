@@ -1,6 +1,6 @@
 // One problem page's record and outcome, shared by the header (Solved / Couldn't solve) and the code pane.
 // Every write to the record goes through `serial`, so none can write back a stale copy.
-import React, {createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
+import React, {createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
 import {useStorageSlot} from '@docusaurus/theme-common';
 import LANGS from '../../../plugins/remark-code-tabs/langs.json';
 import type {Lang} from '../../core/content-types/types';
@@ -11,6 +11,14 @@ import {notifyProgress} from '../../data/progressEvent';
 import {usePatternGate, type Gate} from '../../data/usePatternGate';
 
 type CodeGetter = () => {lang: Lang; code: string; starter: string};
+export type View = 'problem' | 'code' | 'result';
+const NARROW = '(max-width: 996px)';
+const onNarrow = (changed: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener('change', changed);
+  return () => m.removeEventListener('change', changed);
+};
+
 type Problem = {
   id: string;
   patterns: string[];
@@ -25,6 +33,7 @@ type Problem = {
   canFinish: boolean;
   /** a page with a starter: the outcome waits for the editor, or it would be filed under the wrong language without the code */
   awaitingEditor: boolean;
+  hasStarter: boolean;
   finish(o: 'solved' | 'failed'): Promise<void>;
   /** the code pane hands over its current code; calling the getter also cancels its pending draft save.
    *  Register once (not every render): each call re-renders the provider. */
@@ -35,6 +44,14 @@ type Problem = {
   hints: {shown: number; total: number};
   /** reveals the next hint; false when there is none to show (all shown, or the pattern gate is not open) */
   showHint(): boolean;
+  /** below 997 px: Problem · Code · Result tabs and the pinned action bar (false on the server) */
+  narrow: boolean;
+  /** the selected phone tab */
+  view: View;
+  setView(v: View): void;
+  /** where the code pane puts Run in the pinned bar; null on desktop and before the header mounts */
+  runSlot: HTMLElement | null;
+  setRunSlot(el: HTMLElement | null): void;
 };
 
 const RESOLVE_TEXT = ['', 'tomorrow', 'in 7 days', 'in 30 days'];
@@ -55,6 +72,9 @@ export function ProblemProvider({id, patterns, hasStarter, hintTotal, children}:
   id: string; patterns: string[]; hasStarter: boolean; hintTotal: number; children: ReactNode;
 }) {
   const gate = usePatternGate(id, patterns);
+  const narrow = useSyncExternalStore(onNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const [view, setView] = useState<View>('problem');
+  const [runSlot, setRunSlot] = useState<HTMLElement | null>(null);
   const [preferred] = useStorageSlot('docusaurus.tab.lang');
   const [record, setRecord] = useState<ProblemRecord | undefined>();
   const [storageOk, setStorageOk] = useState(true);
@@ -104,7 +124,7 @@ export function ProblemProvider({id, patterns, hasStarter, hintTotal, children}:
 
   const awaitingEditor = hasStarter && !codeReady;
   const value: Problem = {
-    id, patterns, gate, record, storageOk, outcome, error, finishing, finish, serial, awaitingEditor,
+    id, patterns, gate, narrow, view, setView, runSlot, setRunSlot, record, storageOk, outcome, error, finishing, finish, serial, awaitingEditor, hasStarter,
     canFinish: storageOk && !finishing && !outcome && !awaitingEditor,
     hints: {shown: hintsShown, total: hintTotal},
     showHint: () => {

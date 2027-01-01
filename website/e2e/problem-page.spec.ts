@@ -230,3 +230,137 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+const API = 'https://wandbox.org/api/compile.json';
+const CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS'};
+const mockRun = (page: Page) => page.route(API, (route) => route.request().method() === 'OPTIONS'
+  ? route.fulfill({status: 204, headers: CORS})
+  : route.fulfill({status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({program_output: '[0, 1]\n[1, 2]\n', status: '0'})}));
+const axeViolations = async (page: Page) => (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze())
+  .violations.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`);
+const views = (page: Page) => page.getByRole('tablist', {name: 'Problem, code and result'});
+const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
+
+// the switch writes asynchronously; navigating before the write lands would drop it
+async function hidePatterns(page: Page) {
+  await page.getByLabel('Hide patterns').check();
+  await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
+    const req = indexedDB.open('prep-handbook');
+    req.onsuccess = () => {
+      const g = req.result.transaction('settings').objectStore('settings').getAll();
+      g.onsuccess = () => { req.result.close(); resolve(g.result.some((x) => x.patternHidden)); };
+    };
+  }))).toBe(true);
+}
+
+test.describe('phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  test('phone tabs and pinned actions', async ({page}) => {
+    await mockRun(page);
+    await page.goto(URL);
+    await expect(views(page).getByRole('tab')).toHaveText(['Problem', 'Code', 'Result']);
+    await expect(page.getByRole('tablist', {name: 'Problem sections'})).toHaveCount(0);
+    for (const name of ['Hints · 0 of 3', 'Solution', 'Notes']) await expect(page.getByRole('heading', {level: 2, name}).first()).toBeVisible();
+    // usable without ever opening Code or scrolling to the editor
+    for (const name of ['Run', 'Solved', "Couldn't solve"]) {
+      await expect(button(page, name)).toBeEnabled();
+      await expect(button(page, name)).toBeInViewport({ratio: 1});
+      expect((await button(page, name).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeHidden();
+    await views(page).getByRole('tab', {name: 'Code'}).click();
+    await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeVisible();
+    await expect(page.getByTestId('output')).toBeHidden();
+    await views(page).getByRole('tab', {name: 'Problem'}).click();
+    await button(page, 'Run').click();
+    await expect(views(page).getByRole('tab', {name: 'Result'})).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('run-summary')).toContainText('2 of 2 pass');
+    await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeHidden();
+    await expect(page.getByRole('status').filter({hasText: '2 of 2 examples pass.'})).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await button(page, 'Solved').click();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeInViewport();
+  });
+
+  test('a deep link selects Problem and scrolls to the heading', async ({page}) => {
+    await page.goto(`${URL}#approach`);
+    await expect(page.locator('#approach')).toBeInViewport();
+    await views(page).getByRole('tab', {name: 'Code'}).click();
+    await expect(page.locator('#approach')).toBeHidden();
+    await page.evaluate(() => { location.hash = 'examples'; });
+    await expect(views(page).getByRole('tab', {name: 'Problem'})).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#examples')).toBeInViewport();
+  });
+
+  test('hidden mode keeps the stacked hints and solution locked', async ({page}) => {
+    await page.goto('practice/');
+    await hidePatterns(page);
+    await page.goto(URL);
+    await expect(page.getByText('Guess the pattern to unlock hints')).toBeVisible();
+    await expect(page.getByText('Guess the pattern to unlock the approach and solution')).toBeVisible();
+    await expect(page.locator('#approach')).toHaveCount(0);
+  });
+
+  test('rotating to desktop and back keeps the editor and notes mounted', async ({page}) => {
+    await page.goto(URL);
+    const notes = page.getByRole('textbox', {name: 'Notes'});
+    await notes.fill('keep me');
+    await views(page).getByRole('tab', {name: 'Code'}).click();
+    const editor = page.getByRole('textbox', {name: 'Code editor'});
+    await editor.fill('// mine');
+    await page.setViewportSize({width: 1200, height: 800});
+    await expect(editor).toHaveText('// mine');
+    await expect(button(page, 'Run')).toHaveCount(1);
+    await page.getByRole('tab', {name: 'Notes'}).click();
+    await expect(notes).toHaveValue('keep me');
+    await page.setViewportSize({width: 390, height: 844});
+    await expect(editor).toHaveText('// mine');
+    await expect(button(page, 'Run')).toHaveCount(1);
+  });
+
+  test('no-starter phone page has only Problem', async ({page}) => {
+    await page.goto('learn/dsa/problems/koko-eating-bananas/');
+    await expect(page.getByRole('heading', {level: 2, name: 'Solution'}).first()).toBeVisible();
+    await expect(page.getByRole('tablist', {name: /Problem/})).toHaveCount(0);
+    await expect(page.getByRole('region', {name: 'Starter code'})).toContainText('No starter code yet');
+    await expect(button(page, 'Run')).toHaveCount(0);
+    for (const name of ['Solved', "Couldn't solve"]) await expect(button(page, name)).toBeInViewport({ratio: 1});
+    await button(page, 'Solved').click();
+    await expect(page.getByText('Solved — re-solve tomorrow')).toBeInViewport();
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test.describe(scheme, () => {
+      test.use({colorScheme: scheme});
+      test('the phone layout passes axe on all three tabs', async ({page}) => {
+        await mockRun(page);
+        await page.goto(URL);
+        await expect(button(page, 'Run')).toBeEnabled();
+        expect(await axeViolations(page)).toEqual([]);
+        await views(page).getByRole('tab', {name: 'Code'}).click();
+        await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeVisible();
+        expect(await axeViolations(page)).toEqual([]);
+        await button(page, 'Run').click();
+        await expect(page.getByTestId('run-summary')).toBeVisible();
+        expect(await axeViolations(page)).toEqual([]);
+      });
+    });
+  }
+});
+
+test.describe('1024x768 hidden mode', () => {
+  test.use({viewport: {width: 1024, height: 768}});
+  test('Run, the result summary and Solved fit with the guess row in the header', async ({page}) => {
+    await mockRun(page);
+    await page.goto('practice/');
+    await hidePatterns(page);
+    await page.goto(URL);
+    await expect(page.getByLabel('Which pattern fits?')).toBeVisible();
+    await button(page, 'Run').click();
+    await expect(page.getByTestId('run-summary')).toContainText('2 of 2 pass');
+    for (const el of [button(page, 'Run'), page.getByTestId('run-summary'), button(page, 'Solved')]) await expect(el).toBeInViewport({ratio: 1});
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});

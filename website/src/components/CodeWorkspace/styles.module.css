@@ -149,6 +149,19 @@
   white-space: nowrap;
 }
 
+/* Phone tabs (data-view is set below 997 px only): Code shows the editor, Result the output. The live region
+   is in neither list, so a run is announced from any tab. */
+:global([data-view='problem']) :is(.head, .notes, .editor, .output),
+:global([data-view='code']) .output,
+:global([data-view='result']) :is(.head, .notes, .editor) {
+  display: none;
+}
+
+/* its own tab: the page scrolls, not a box inside it */
+:global([data-view='result']) .output {
+  max-height: none;
+}
+
 /* Desktop: the pane is the viewport's height. The editor takes what the header and results leave, and
    scrolls inside itself both ways; the page never scrolls. */
 @media (min-width: 997px) {

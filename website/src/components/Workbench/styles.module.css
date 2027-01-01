@@ -94,6 +94,10 @@
   padding: var(--space-4);
 }
 
+.actions {
+  display: contents;
+}
+
 /* No starter: a quiet side panel that says how to practise, instead of an empty editor column */
 .noStarter {
   padding: var(--space-5) var(--space-4);
@@ -202,5 +206,81 @@
   .noStarter {
     flex: 1;
     background: var(--c-surface);
+  }
+}
+
+/* Phones and tablets: one column, and the actions pinned to the bottom (problem pages have no BottomNav). */
+@media (max-width: 996px) {
+  .actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--ifm-z-index-fixed);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--c-border);
+    background: var(--c-bg);
+    box-shadow: var(--shadow-2);
+  }
+
+  .actions > button,
+  .runSlot,
+  .runSlot button {
+    flex: 1;
+  }
+
+  .runSlot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    align-items: center;
+  }
+
+  /* the outcome message gets its own row, above the buttons */
+  .status {
+    flex-basis: 100%;
+  }
+
+  .status:not(:empty) {
+    margin-bottom: var(--space-2);
+  }
+
+  .views > [role='tablist'] > button {
+    flex: 1;
+  }
+
+  /* stacked sections, not nested tabs */
+  .left > div {
+    padding: 0 var(--space-4);
+  }
+
+  .left > div:first-child {
+    padding-top: var(--space-4);
+  }
+
+  /* the section's h2 already says "Notes"; the label stays for screen readers */
+  .notes label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* nothing may end up underneath the pinned bar: footer, focused controls, the back-to-top button */
+  :global(html:has([data-workbench])) {
+    scroll-padding-bottom: 96px;
+  }
+
+  :global(body:has([data-workbench]) .footer) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  :global(body:has([data-workbench]) .theme-back-to-top-button) {
+    bottom: 96px;
   }
 }

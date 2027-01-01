@@ -24,10 +24,12 @@ function Track({record}: {record?: ProblemRecord}) {
   );
 }
 
-/** Header row. Difficulty and the title are in the server HTML; the pattern label is client-only (see usePatternGate). */
+/** Header row, and on phones the pinned action bar. Difficulty and the title are in the server HTML; the pattern label is client-only (see usePatternGate). */
 export default function ProblemBar({title}: {title: ReactNode}) {
   const {difficulty} = useDoc().frontMatter as {difficulty?: string};
-  const {id, patterns, gate, record, outcome, error, canFinish, finish} = useProblem();
+  const {id, patterns, gate, record, outcome, error, canFinish, finish, narrow, hasStarter, setRunSlot} = useProblem();
+  const giveUp = <Button key="failed" disabled={!canFinish} onClick={() => void finish('failed')}>Couldn't solve</Button>;
+  const solved = <Button key="solved" disabled={!canFinish} onClick={() => void finish('solved')}>Solved</Button>;
   return (
     <div className={styles.bar} data-testid="problem-bar">
       <nav aria-label="Breadcrumb" className={styles.crumb}>
@@ -36,9 +38,12 @@ export default function ProblemBar({title}: {title: ReactNode}) {
       {title}
       {difficulty && <Pill tone={difficulty as 'easy' | 'medium' | 'hard'}>{DIFFICULTY[difficulty] ?? difficulty}</Pill>}
       <Track record={record} />
-      <span className={styles.status} role="status">{error || outcome}</span>
-      <Button disabled={!canFinish} onClick={() => void finish('failed')}>Couldn't solve</Button>
-      <Button disabled={!canFinish} onClick={() => void finish('solved')}>Solved</Button>
+      {/* part of the header on desktop; below 997 px CSS pins it to the bottom of the screen */}
+      <div className={styles.actions} data-testid="actions">
+        <span className={styles.status} role="status">{error || outcome}</span>
+        {narrow && hasStarter && <span className={styles.runSlot} ref={setRunSlot} />}
+        {narrow ? [solved, giveUp] : [giveUp, solved]}
+      </div>
       {gate.state === 'locked' && <div className={styles.guess}><PatternGuess id={id} patterns={patterns} /></div>}
       <span role="status">{gate.state === 'open' && gate.feedback && `${gate.feedback.correct ? 'Correct' : 'Not quite'} — it's ${gate.feedback.label}`}</span>
     </div>

@@ -20,7 +20,8 @@ const editor = (page: Page) => page.getByRole('textbox', {name: 'Code editor'});
 const run = (page: Page) => page.getByRole('button', {name: 'Run', exact: true});
 async function open(page: Page) {
   await page.goto(URL);
-  await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded(); // the chunk loads when the slot nears the viewport
+  if (page.viewportSize()!.width < 997) await page.getByRole('tab', {name: 'Code'}).click(); // phones: the editor has its own tab
+  else await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded(); // the chunk loads when the slot nears the viewport
   await expect(editor(page)).toBeVisible();
 }
 async function typeDraft(page: Page, text: string) {
@@ -169,7 +170,8 @@ for (const scheme of ['light', 'dark'] as const) {
           const box = await page.getByRole('button', {name, exact: true}).boundingBox();
           expect(box!.height, name).toBeGreaterThanOrEqual(device === 'phone' ? 44 : 36);
         }
-        // the results sit under the editor
+        // the results sit under the editor; on a phone they are on their own tab instead
+        if (device === 'phone') return expect(page.locator('.cm-editor')).toBeHidden();
         const [ed, out] = await Promise.all([page.locator('.cm-editor').boundingBox(), page.getByTestId('output').boundingBox()]);
         expect(out!.y).toBeGreaterThan(ed!.y + ed!.height - 2);
       });

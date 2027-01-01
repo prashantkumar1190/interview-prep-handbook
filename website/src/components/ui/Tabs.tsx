@@ -1,10 +1,17 @@
 import React, {useId, type KeyboardEvent, type ReactNode} from 'react';
 import styles from './ui.module.css';
 
-export default function Tabs({label, tabs, selected, onSelect}: {
-  label: string; tabs: {id: string; label: string; content: ReactNode}[]; selected: string; onSelect(id: string): void;
+export default function Tabs({label, tabs, selected, onSelect, stacked, idBase}: {
+  label: string; selected: string; onSelect(id: string): void;
+  /** `panel`: the tab whose panel this one controls, when two tabs share one */
+  tabs: {id: string; label: string; content?: ReactNode; panel?: string}[];
+  /** every panel shown as a section under its own h2, no tab list; the panels stay mounted across the switch */
+  stacked?: boolean;
+  /** the caller renders the panels itself, with ids `${idBase}panel-…` and labelled by `${idBase}tab-…` */
+  idBase?: string;
 }) {
-  const base = useId();
+  const ownId = useId();
+  const base = idBase ?? ownId;
   // a stale or unknown id (e.g. from the URL) must not leave every tab unfocusable and every panel hidden
   const current = tabs.some((t) => t.id === selected) ? selected : tabs[0]?.id;
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -18,18 +25,19 @@ export default function Tabs({label, tabs, selected, onSelect}: {
   };
   return (
     <>
-      <div role="tablist" aria-label={label} className={styles.tablist} onKeyDown={onKeyDown}>
+      {!stacked && <div role="tablist" aria-label={label} className={styles.tablist} onKeyDown={onKeyDown}>
         {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`${base}tab-${t.id}`} aria-controls={`${base}panel-${t.id}`}
+          <button key={t.id} type="button" role="tab" id={`${base}tab-${t.id}`} aria-controls={`${base}panel-${t.panel ?? t.id}`}
             aria-selected={t.id === current} tabIndex={t.id === current ? 0 : -1} onClick={() => onSelect(t.id)}>
             {t.label}
           </button>
         ))}
-      </div>
+      </div>}
       {/* every panel stays mounted, so its text is in the server HTML (search, no-JS) */}
-      {tabs.map((t) => (
-        <div key={t.id} role="tabpanel" id={`${base}panel-${t.id}`} aria-labelledby={`${base}tab-${t.id}`}
-          hidden={t.id !== current} tabIndex={0} className={styles.panel}>
+      {!idBase && tabs.map((t) => (
+        <div key={t.id} {...(!stacked && {role: 'tabpanel', id: `${base}panel-${t.id}`, 'aria-labelledby': `${base}tab-${t.id}`,
+          hidden: t.id !== current, tabIndex: 0, className: styles.panel})}>
+          {stacked && t.id !== tabs[0].id && <h2>{t.label}</h2>}
           {t.content}
         </div>
       ))}
