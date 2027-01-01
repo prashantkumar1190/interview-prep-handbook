@@ -3,12 +3,11 @@ import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import tracks from '../../scripts/tracks.json';
-import type {ManifestModule} from '../core/content-types/types';
-import {moduleMastery, trackMastery, type Mastery} from '../core/mastery/mastery';
+import {trackMastery} from '../core/mastery/mastery';
 import type {ProgressStore} from '../core/store/types';
 import {getStore, StorageUnavailableError} from '../data/store';
-import {loadManifest, loadModule} from '../data/learningData';
+import {loadManifest} from '../data/learningData';
+import {loadTrackRows, type TrackRow} from '../data/trackRows';
 import MasteryMeter from '../components/MasteryMeter';
 import BottomNav from '../components/BottomNav';
 import StorageNotice from '../components/StorageNotice';
@@ -16,7 +15,6 @@ import PATTERNS from '../../scripts/patterns.json';
 import {isDue} from '../core/problems/ladder';
 import styles from './progress.module.css';
 
-interface TrackRow { key: string; label: string; modules: {m: ManifestModule; mastery: Mastery}[]; empty: number }
 interface ProblemStats { total: number; solved: number; due: number; accuracy: {label: string; right: number; total: number}[] }
 interface Data { store: ProgressStore; contentVersion: string; rows: TrackRow[]; problems: ProblemStats }
 const PATTERN_LABEL = new Map(PATTERNS.map((p) => [p.slug, p.label]));
@@ -24,19 +22,8 @@ type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind:
 
 async function load(baseUrl: string): Promise<Data> {
   const [store, manifest] = await Promise.all([getStore(), loadManifest(baseUrl)]);
-  const withItems = manifest.modules.filter((m) => m.cards + m.quizzes > 0);
-  const datas = await Promise.all(withItems.map((m) => loadModule(baseUrl, m.id)));
-  const ids = new Map(datas.map((d) => [d.id, [...d.cards, ...d.quizzes].map((i) => i.id)]));
-  const states = await store.getCards([...ids.values()].flat());
   const now = Date.now();
-  const rows = Object.entries(tracks).sort(([, a], [, b]) => a.position - b.position).map(([key, t]) => {
-    const inTrack = manifest.modules.filter((m) => m.track === key);
-    return {
-      key, label: t.label,
-      modules: inTrack.filter((m) => ids.has(m.id)).map((m) => ({m, mastery: moduleMastery(ids.get(m.id)!, states, now)})),
-      empty: inTrack.filter((m) => !ids.has(m.id)).length,
-    };
-  });
+  const rows = await loadTrackRows(baseUrl, store, manifest, now);
   const primary = new Map(manifest.problems.map((p) => [p.id, p.patterns[0]]));
   const recs = (await store.allProblems()).filter((r) => primary.has(r.id)); // ignore ids no longer in the handbook
   const byPattern = new Map<string, {right: number; total: number}>();
