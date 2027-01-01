@@ -1,6 +1,6 @@
 process.env.TZ = 'America/New_York';
 import {test, expect} from 'vitest';
-import {filterProblems, listOptions, statusOf, hasGuessed, NO_FILTER} from '../../src/core/problems/practice';
+import {filterProblems, groupProblems, listOptions, statusOf, hasGuessed, NO_FILTER} from '../../src/core/problems/practice';
 import type {ProblemRecord} from '../../src/core/store/types';
 
 const P = (id: string, difficulty: 'easy' | 'medium' | 'hard', patterns: string[], lists: string[] = []) =>
@@ -51,4 +51,20 @@ test('a guess unlocks until the next attempt', () => {
   expect(hasGuessed(rec('x', {patternGuesses: [g(1)]}))).toBe(true); // no attempts: any guess
   expect(hasGuessed(rec('x', {attempts: [att(10)], patternGuesses: [g(9)]}))).toBe(false);
   expect(hasGuessed(rec('x', {attempts: [att(10)], patternGuesses: [g(9), g(10)]}))).toBe(true);
+});
+
+test('groupProblems orders by patterns.json and difficulty', () => {
+  const all = [P('b-hard', 'hard', ['arrays-hashing']), P('later', 'easy', ['two-pointers']), P('z-easy', 'easy', ['arrays-hashing']),
+    P('a-medium', 'medium', ['arrays-hashing']), P('a-easy', 'easy', ['arrays-hashing'])];
+  expect(groupProblems(all, false).map((g) => [g.label, g.problems.map((p) => p.id)])).toEqual([
+    ['Arrays & Hashing', ['a-easy', 'z-easy', 'a-medium', 'b-hard']],
+    ['Two Pointers', ['later']],
+  ]);
+});
+
+test('hidden mode is one flat unlabelled group', () => {
+  const groups = groupProblems(problems, true);
+  expect(groups).toHaveLength(1);
+  expect(groups[0].label).toBeNull();
+  expect(groups[0].problems.map((p) => p.id)).toEqual(['two-sum', '3sum', 'lru-cache']);
 });

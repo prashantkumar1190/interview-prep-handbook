@@ -241,16 +241,10 @@ const axeViolations = async (page: Page) => (await new AxeBuilder({page}).withTa
 const views = (page: Page) => page.getByRole('tablist', {name: 'Problem, code and result'});
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
 
-// the switch writes asynchronously; navigating before the write lands would drop it
 async function hidePatterns(page: Page) {
-  await page.getByLabel('Hide patterns').check();
-  await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
-    const req = indexedDB.open('prep-handbook');
-    req.onsuccess = () => {
-      const g = req.result.transaction('settings').objectStore('settings').getAll();
-      g.onsuccess = () => { req.result.close(); resolve(g.result.some((x) => x.patternHidden)); };
-    };
-  }))).toBe(true);
+  const toggle = page.getByRole('switch', {name: 'Hide patterns'});
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true'); // flips only after the write
 }
 
 test.describe('phone', () => {

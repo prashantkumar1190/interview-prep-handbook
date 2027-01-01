@@ -13,4 +13,5 @@ export interface ParseError { line: number; message: string }
 export const moduleIdOf = (itemId: string) => itemId.split('#')[0];
 
 /** Languages a problem can have a starter or draft in (same set as `remark-code-tabs`). */
-export type Lang = 'python' | 'java' | 'ts' | 'js' | 'cpp' | 'go';
+export const LANGS = ['python', 'java', 'ts', 'js', 'cpp', 'go'] as const;
+export type Lang = (typeof LANGS)[number];

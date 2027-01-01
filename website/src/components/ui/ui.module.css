@@ -106,6 +106,8 @@
 
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-sm);

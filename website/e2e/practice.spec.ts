@@ -4,60 +4,177 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {parse} from 'parse5';
 import PATTERNS from '../scripts/patterns.json';
+import {seedProblems} from './seedProblems';
 
 // visible text of an HTML document: every text node except inside <script>/<style>
 type Node = {nodeName: string; value?: string; attrs?: {name: string; value: string}[]; childNodes?: Node[]; content?: Node};
 const textOf = (n: Node): string => n.nodeName === 'script' || n.nodeName === 'style' ? ''
   : n.nodeName === '#text' ? `${n.value} ` : (n.content ?? n).childNodes?.map(textOf).join('') ?? '';
 
-const count = async (page: Page) => Number(/Showing (\d+) of 140/.exec(await page.getByTestId('practice-count').innerText())![1]);
-const pattern = (page: Page) => page.getByRole('combobox', {name: /^Pattern/});
-// the switch writes asynchronously; navigating before the write lands would drop it
-const saved = (page: Page, on: boolean) => expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
+const rows = (page: Page) => page.getByTestId('practice-list').getByRole('listitem');
+const row = (page: Page, title: string) => rows(page).filter({has: page.getByRole('link', {name: title, exact: true})});
+const group = (page: Page, label: string) => page.getByRole('button', {name: new RegExp(`^${label} \\d`)});
+const total = (page: Page) => page.getByTestId('practice-count');
+const hideSwitch = (page: Page) => page.getByRole('switch', {name: 'Hide patterns'});
+async function hide(page: Page) {
+  await hideSwitch(page).click();
+  await expect(hideSwitch(page)).toHaveAttribute('aria-checked', 'true'); // flips only after the write
+}
+const record = (page: Page, id: string) => page.evaluate((key) => new Promise<{status: string; attempts: {outcome: string; lang: string}[]} | null>((resolve) => {
   const req = indexedDB.open('prep-handbook');
   req.onsuccess = () => {
-    const g = req.result.transaction('settings').objectStore('settings').getAll();
-    g.onsuccess = () => { req.result.close(); resolve(g.result.some((s) => s.patternHidden)); };
+    const g = req.result.transaction('problems').objectStore('problems').get(key);
+    g.onsuccess = () => { req.result.close(); resolve(g.result ?? null); };
   };
-}))).toBe(on);
-const rows = (page: Page) => page.getByTestId('practice-list').getByRole('listitem');
+}), id);
 const problemTab = (page: Page, name: string) => page.getByRole('tablist', {name: 'Problem'}).getByRole('tab', {name});
-
-test('lists 140 problems; filters combine and the count follows', async ({page}) => {
+test('groups follow the roadmap', async ({page}) => {
   await page.goto('practice/');
-  await expect(page.getByTestId('practice-count')).toHaveText('Showing 140 of 140');
-  await pattern(page).selectOption({label: 'Arrays & Hashing'});
-  await expect(page.getByTestId('practice-count')).toHaveText('Showing 9 of 140');
+  await expect(total(page)).toHaveText('Showing 140 of 140');
+  await expect(page.locator('main')).toContainText('0 of 140 solved · 0 due today');
+  const heads = page.locator('main h2');
+  await expect(heads).toHaveCount(PATTERNS.length);
+  await expect(heads.first()).toContainText('Arrays & Hashing');
+  await expect(heads.first()).toContainText('0 of 9');
+  await expect(group(page, 'Arrays & Hashing')).toHaveAttribute('aria-expanded', 'true');
+  await expect(group(page, 'Two Pointers')).toHaveAttribute('aria-expanded', 'false');
   await expect(rows(page)).toHaveCount(9);
-  const easy = page.getByRole('button', {name: 'Easy', exact: true});
-  await expect(easy).toHaveAttribute('aria-pressed', 'false');
-  await easy.click();
-  await expect(easy).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('practice-count')).toHaveText('Showing 3 of 140');
-  await page.getByLabel('Search title').fill('two sum');
-  await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).first()).toContainText('Two Sum');
-  await page.getByLabel('Status').selectOption('solved');
-  await expect(page.getByTestId('practice-count')).toHaveText('Showing 0 of 140');
+  const titles = await rows(page).getByRole('link').allInnerTexts();
+  expect(titles.indexOf('Two Sum')).toBeGreaterThanOrEqual(0);
+  expect(titles.indexOf('Two Sum')).toBeLessThan(titles.indexOf('Group Anagrams'));
+  await expect(row(page, 'Two Sum')).toContainText('Easy');
+  await expect(row(page, 'Two Sum')).toContainText('Runs code');
+  await expect(row(page, 'Two Sum').getByRole('link')).toHaveAttribute('href', /\/dsa\/problems\/two-sum\/$/);
+  await group(page, 'Arrays & Hashing').click();
+  await expect(rows(page)).toHaveCount(0);
 });
 
-test('rows show difficulty and status as text, and Runs in browser', async ({page}) => {
+test('search and filters apply inside groups, open them and hide empty ones', async ({page}) => {
   await page.goto('practice/');
-  const row = rows(page).filter({hasText: 'Two Sum'}).first();
-  await expect(row).toContainText('Easy');
-  await expect(row).toContainText('Not started');
-  await expect(row).toContainText('Runs in browser');
-  await expect(row).toContainText('Arrays & Hashing');
-  await expect(row.getByRole('link', {name: 'Two Sum', exact: true})).toHaveAttribute('href', /\/dsa\/problems\/two-sum\/$/);
-  expect(await count(page)).toBe(140);
-  await expect(page.getByRole('combobox', {name: /^List/})).toHaveCount(0); // no problem has lists yet
+  await page.getByRole('group', {name: 'Difficulty'}).getByRole('button', {name: 'Easy'}).click();
+  await page.getByLabel('Search problems').fill('two sum');
+  await expect(total(page)).toHaveText('Showing 1 of 140');
+  await expect(page.locator('main h2')).toHaveCount(1);
+  await expect(row(page, 'Two Sum')).toBeVisible();
+  await page.getByLabel('Search problems').fill('linked');
+  await expect(page.locator('main h2')).toContainText(['Linked List']);
+  await expect(group(page, 'Linked List')).toHaveAttribute('aria-expanded', 'true');
+  await group(page, 'Linked List').click();
+  await expect(rows(page)).toHaveCount(0);
+  await page.getByRole('group', {name: 'Status'}).getByRole('button', {name: 'Solved'}).click();
+  await expect(total(page)).toHaveText('Showing 0 of 140');
+  await expect(page.getByText('No problems match these filters.')).toBeVisible();
+});
+
+test('ticking marks solved and can\'t be unticked', async ({page}) => {
+  await page.goto('practice/');
+  const box = page.getByRole('checkbox', {name: 'Mark Two Sum solved'});
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(box).toBeDisabled();
+  await expect(box).toHaveAttribute('title', 'Record re-solves on the problem page');
+  await expect(row(page, 'Two Sum')).toContainText('Solved');
+  await expect(row(page, 'Two Sum').getByRole('link')).toBeFocused();
+  await expect(page.locator('main')).toContainText('1 of 140 solved');
+  await expect(group(page, 'Arrays & Hashing')).toContainText('1 of 9');
+  await expect(page.locator('.navbar').getByTestId('today-progress')).toContainText('Today 1 of 1'); // counts refresh without navigation
+  expect((await record(page, 'two-sum'))!.attempts).toMatchObject([{outcome: 'solved', lang: 'java'}]);
+  await page.reload();
+  await expect(box).toBeChecked();
+  await expect(box).toBeDisabled();
+});
+
+test('the preferred language is recorded; a record solved elsewhere is not solved again', async ({page}) => {
+  // picking a code tab creates the site-suffixed preference key (no starter offers a second language)
+  await page.goto('learn/dsa/problems/two-sum/');
+  await problemTab(page, 'Solution').click();
+  for (const name of ['Java', 'Python']) { // Python is the default, and only a change is stored
+    await page.getByRole('tabpanel', {name: 'Solution'}).getByRole('tab', {name}).first().click();
+  }
+  await page.goto('practice/');
+  await page.getByRole('checkbox', {name: 'Mark Two Sum solved'}).click();
+  await expect(row(page, 'Two Sum')).toContainText('Solved');
+  expect((await record(page, 'two-sum'))!.attempts[0].lang).toBe('python');
+  // another tab solves it while this list is stale
+  await seedProblems(page, [{id: 'valid-anagram', status: 'solved', ladderStep: 1, attempts: [{ts: 1, outcome: 'solved', lang: 'java'}], nextResolveAt: Date.now() + 1e8}]);
+  await page.getByRole('checkbox', {name: 'Mark Valid Anagram solved'}).click();
+  await expect(page.getByRole('checkbox', {name: 'Mark Valid Anagram solved'})).toBeDisabled();
+  expect((await record(page, 'valid-anagram'))!.attempts).toHaveLength(1);
+});
+
+test('a failed write leaves the box unticked and says so', async ({page}) => {
+  await page.goto('practice/');
+  await expect(rows(page).first()).toBeVisible();
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('disk full', 'QuotaExceededError'); }; });
+  const box = page.getByRole('checkbox', {name: 'Mark Two Sum solved'});
+  await box.click();
+  await expect(row(page, 'Two Sum').getByRole('alert')).toContainText('Couldn\'t save');
+  await expect(box).not.toBeChecked();
+  await expect(box).toBeEnabled();
+});
+
+test('a due-again solved problem stays ticked', async ({page}) => {
+  await page.goto('practice/');
+  await expect(rows(page).first()).toBeVisible();
+  await seedProblems(page, [
+    {id: 'koko-eating-bananas', status: 'solved', ladderStep: 1, attempts: [{ts: 1, outcome: 'solved', lang: 'java'}], nextResolveAt: 1},
+    {id: 'lru-cache', status: 'attempted', ladderStep: 0, attempts: [{ts: 1, outcome: 'failed', lang: 'java'}], nextResolveAt: 1},
+  ]);
+  await page.reload();
+  await expect(page.locator('main')).toContainText('1 of 140 solved · 2 due today');
+  await expect(group(page, 'Binary Search')).toHaveAttribute('aria-expanded', 'true'); // a due group starts open
+  await expect(row(page, 'Koko Eating Bananas')).toContainText('Due today');
+  await expect(page.getByRole('checkbox', {name: 'Mark Koko Eating Bananas solved'})).toBeChecked();
+  await expect(page.getByRole('checkbox', {name: 'Mark Koko Eating Bananas solved'})).toBeDisabled();
+  // due but never solved: not ticked
+  await expect(row(page, 'LRU Cache')).toContainText('Due today');
+  await expect(page.getByRole('checkbox', {name: 'Mark LRU Cache solved'})).not.toBeChecked();
+});
+
+test('hidden mode list is flat and names no pattern', async ({page}) => {
+  await page.goto('practice/');
+  await hide(page);
+  await expect(page.locator('main h2')).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(140);
+  await expect(page.getByRole('progressbar', {name: /Arrays|Pointers/})).toHaveCount(0);
+  const html = await page.locator('main').evaluate((m) => {
+    const c = m.cloneNode(true) as HTMLElement;
+    c.querySelectorAll('li').forEach((li) => li.remove()); // titles are content
+    return c.outerHTML.replaceAll('&amp;', '&');
+  });
+  for (const p of PATTERNS) expect(html, p.label).not.toContain(p.label);
+  await page.reload();
+  await expect(hideSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  await expect(rows(page)).toHaveCount(140);
+});
+
+test('shows at least 15 rows at 1440x900', async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 900});
+  await page.goto('practice/');
+  // the first two groups hold 14 problems, so a third is opened too
+  await group(page, 'Two Pointers').click();
+  await group(page, 'Sliding Window').click();
+  await expect(rows(page)).toHaveCount(20);
+  const inView = await rows(page).evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().bottom <= window.innerHeight).length);
+  expect(inView).toBeGreaterThanOrEqual(15);
+});
+
+test('320px: no sideways scroll and 44px targets', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 700});
+  await page.goto('practice/');
+  await expect(rows(page).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const targets = page.locator('main').locator('button, input[type=search], li a, li label');
+  const small = await targets.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return {t: e.textContent, h: r.height, w: r.width, r: r.right}; })
+    .filter((x) => x.h < 44 || x.w < 44 || x.r > 320));
+  expect(small).toEqual([]);
 });
 
 test('hidden mode reveals no pattern before a guess', async ({page}) => {
   await page.goto('practice/');
-  await page.getByLabel('Hide patterns').check();
-  await saved(page, true);
-  await expect(pattern(page)).toHaveCount(0);
+  await hide(page);
+  await expect(page.locator('main h2')).toHaveCount(0);
   await expect(rows(page).first()).toBeVisible();
   const labels = PATTERNS.map((p) => p.label);
   // titles are content ("Sliding Window Maximum"), so leave them out; everything else must be pattern-free
@@ -116,8 +233,7 @@ test('hidden mode reveals no pattern before a guess', async ({page}) => {
 
 test('the guess starts unchosen: Check without a pick logs nothing', async ({page}) => {
   await page.goto('practice/');
-  await page.getByLabel('Hide patterns').check();
-  await saved(page, true);
+  await hide(page);
   await page.goto('learn/dsa/problems/two-sum/');
   const pick = page.getByLabel('Which pattern fits?');
   await expect(pick).toHaveValue(''); // the first option was Arrays & Hashing, a free right answer here
@@ -138,10 +254,9 @@ test('form controls use the body font size (under 16px, phones zoom on focus)', 
   await page.goto('practice/');
   await expect(rows(page).first()).toBeVisible();
   const sizes = await page.locator('main').locator('input[type=search], select').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
-  expect(sizes.length).toBeGreaterThan(1);
+  expect(sizes.length).toBeGreaterThan(0);
   for (const s of sizes) expect(s).toBeGreaterThanOrEqual(16);
-  await page.getByLabel('Hide patterns').check();
-  await saved(page, true);
+  await hide(page);
   await page.goto('learn/dsa/problems/two-sum/');
   expect(await page.getByLabel('Which pattern fits?').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
 });
@@ -153,8 +268,7 @@ test('the server HTML of a problem page has no pattern label', async ({request, 
 
 test('hidden mode also locks approach and solution', async ({page}) => {
   await page.goto('practice/');
-  await page.getByLabel('Hide patterns').check();
-  await saved(page, true);
+  await hide(page);
   await page.goto('learn/dsa/problems/combination-sum/');
   await problemTab(page, 'Solution').click();
   await expect(page.getByText('Guess the pattern to unlock the approach and solution')).toBeVisible();
@@ -172,8 +286,7 @@ test('hidden mode also locks approach and solution', async ({page}) => {
 
 test('hidden mode: a deep link to the approach never shows it, even while settings load', async ({page}) => {
   await page.goto('practice/');
-  await page.getByLabel('Hide patterns').check();
-  await saved(page, true);
+  await hide(page);
   // samples on every DOM change and every frame: was #approach ever laid out (in an unhidden panel)?
   await page.addInitScript(() => {
     const w = window as unknown as {sawApproach: boolean};
@@ -238,17 +351,16 @@ test('starter comments name no technique', () => {
 
 test('a correct guess says so; the setting persists across reload', async ({page}) => {
   await page.goto('practice/');
-  await page.getByLabel('Hide patterns').check();
-  await saved(page, true);
+  await hide(page);
   await page.reload();
-  await expect(page.getByLabel('Hide patterns')).toBeChecked();
+  await expect(hideSwitch(page)).toHaveAttribute('aria-checked', 'true');
   await page.goto('learn/dsa/problems/two-sum/');
   await page.getByLabel('Which pattern fits?').selectOption({label: 'Arrays & Hashing'});
   await page.getByRole('button', {name: 'Check'}).click();
   await expect(page.getByText("Correct — it's Arrays & Hashing")).toBeVisible();
   await page.goto('practice/');
-  await page.getByLabel('Hide patterns').uncheck();
-  await expect(pattern(page)).toBeVisible();
+  await hideSwitch(page).click();
+  await expect(group(page, 'Arrays & Hashing')).toBeVisible();
 });
 
 test('Practice is in the navbar and the phone bottom nav', async ({page}) => {

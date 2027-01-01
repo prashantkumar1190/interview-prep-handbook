@@ -276,6 +276,7 @@ test.describe('final fixes', () => {
     await expect.poll(() => problemRecord(page, 'koko-eating-bananas')).toMatchObject({attempts: [{outcome: 'solved', lang: 'java'}]});
     expect((await problemRecord(page, 'koko-eating-bananas'))!.attempts[0].code).toBeUndefined();
     await page.goto('practice/');
+    await page.getByLabel('Search problems').fill('koko');
     await expect(page.getByTestId('practice-list').getByRole('listitem').filter({hasText: 'Koko Eating Bananas'})).toContainText('Solved');
     // control: a page with a starter does load CodeMirror, so the check above can fail
     await open(page);

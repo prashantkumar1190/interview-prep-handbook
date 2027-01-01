@@ -1,10 +1,9 @@
 // Build-only. A problem page's H2 sections (see CONTRIBUTING "Problem file format").
 import type {Root, RootContent} from 'mdast';
-import type {Lang, ParseError} from '../types';
+import {LANGS, type Lang, type ParseError} from '../types';
 import type {Difficulty, ProblemData} from './types';
 import PATTERNS from '../../../../scripts/patterns.json';
 
-const LANGS: Lang[] = ['python', 'java', 'ts', 'js', 'cpp', 'go'];
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 const textOf = (n: any): string => n.value ?? (n.children ?? []).map(textOf).join('');
 
@@ -51,7 +50,7 @@ export function parseProblem(root: Root, fm: ProblemFrontMatter): {data: Problem
 
   const starters: ProblemData['starters'] = {};
   for (const c of codes('starter code')) {
-    if (!LANGS.includes(c.lang as Lang)) err(lineOf(c), `Starter code: unsupported language "${c.lang ?? ''}" (use ${LANGS.join(', ')})`);
+    if (!(LANGS as readonly string[]).includes(c.lang ?? '')) err(lineOf(c), `Starter code: unsupported language "${c.lang ?? ''}" (use ${LANGS.join(', ')})`);
     else if (c.lang! in starters) err(lineOf(c), `Starter code: duplicate "${c.lang}" starter`);
     else starters[c.lang as Lang] = c.value;
   }

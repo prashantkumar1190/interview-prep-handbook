@@ -1,4 +1,5 @@
 // Pure helpers for the /practice list and pattern-hidden mode.
+import PATTERNS from '../../../scripts/patterns.json';
 import type {ManifestProblem} from '../content-types/problem/types';
 import type {ProblemRecord} from '../store/types';
 import {isDue} from './ladder';
@@ -35,4 +36,14 @@ export function filterProblems(problems: ManifestProblem[], recs: Map<string, Pr
     const s = statusOf(recs.get(p.id), now);
     return f.status === 'all' || (f.status === 'solved' ? s === 'solved' || s === 'mastered' : s === f.status);
   });
+}
+
+const RANK = {easy: 0, medium: 1, hard: 2};
+
+/** Roadmap groups in learning order; hidden mode is one unlabelled list, so position gives no pattern away. */
+export function groupProblems(problems: ManifestProblem[], hidden: boolean): {key: string; label: string | null; problems: ManifestProblem[]}[] {
+  const sorted = [...problems].sort((a, b) => RANK[a.difficulty] - RANK[b.difficulty] || a.title.localeCompare(b.title));
+  if (hidden) return [{key: 'all', label: null, problems: sorted}];
+  return PATTERNS.map(({slug, label}) => ({key: slug, label, problems: sorted.filter((p) => p.patterns[0] === slug)}))
+    .filter((g) => g.problems.length);
 }
