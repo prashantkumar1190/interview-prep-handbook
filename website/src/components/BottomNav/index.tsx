@@ -10,7 +10,7 @@ const ITEMS = [
   {key: 'progress', label: 'Progress', to: '/progress'},
 ] as const;
 
-export default function BottomNav({active}: {active: (typeof ITEMS)[number]['key']}) {
+export default function BottomNav({active}: {active?: (typeof ITEMS)[number]['key']}) {
   return (
     <nav aria-label="App" className={styles.nav}>
       {ITEMS.map((it) => (

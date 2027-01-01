@@ -14,16 +14,16 @@ async function seedDue(page: Page, ...ids: string[]) {
   await seedProblems(page, ids.map(due));
 }
 
-test('bar order is Today, Learn, Practice, Progress', async ({page}) => {
+test('bar order is Today, Learn, Practice, Quiz, Progress', async ({page}) => {
   await page.goto('practice/');
   const names = await bar(page).locator('a.navbar__link').allInnerTexts();
-  expect(names.map((n) => n.trim())).toEqual(['Today', 'Learn', 'Practice', 'Progress', 'GitHub']);
+  expect(names.map((n) => n.trim())).toEqual(['Today', 'Learn', 'Practice', 'Quiz', 'Progress', 'GitHub']);
 });
 
 test('badge shows what is left, on app screens only', async ({page}) => {
   await seedDue(page, 'two-sum', 'valid-anagram');
   // with and without a trailing slash, plus home and a problem page
-  for (const url of ['', 'today', 'practice/', 'progress/', 'learn/dsa/problems/two-sum/']) {
+  for (const url of ['', 'today', 'practice/', 'progress/', 'quiz/', 'learn/dsa/problems/two-sum/']) {
     await page.goto(url);
     await expect(badge(page), url).toHaveText('2');
     await expect(progress(page), url).toContainText('Today 0 of 2');

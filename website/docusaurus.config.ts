@@ -109,6 +109,7 @@ const config: Config = {
         {type: 'docSidebar', sidebarId: 'defaultSidebar', position: 'left', label: 'Learn'},
         // problem pages are practice, not reading: they light Practice (the problems overview stays under Learn)
         {to: '/practice', label: 'Practice', position: 'left', activeBaseRegex: '/(practice|learn/dsa/problems/(?!overview/))'},
+        {to: '/quiz', label: 'Quiz', position: 'left'},
         {to: '/progress', label: 'Progress', position: 'left'},
         {type: 'custom-todayProgress', position: 'right'},
         {href: REPO, label: 'GitHub', position: 'right'},

@@ -7,7 +7,7 @@ const BUDGET = 200 * 1024; // gzipped bytes of JS an app page executes
 const BASE = '/interview-prep-handbook/';
 const BUILD = path.resolve(__dirname, '../build');
 
-for (const url of ['', 'today/', 'practice/', 'progress/']) {
+for (const url of ['', 'today/', 'practice/', 'progress/', 'quiz/']) {
   test(`JS on /${url} is under 200 KB gzipped`, async ({page}) => {
     const scripts = new Set<string>();
     page.on('response', (r) => r.request().resourceType() === 'script' && scripts.add(new URL(r.url()).pathname));
