@@ -367,9 +367,10 @@ test('built problem pages show no own pattern label outside the title, statement
   expect(leaks).toEqual([]);
 });
 
+const TECH = /hash ?(map|set)|two pointers?|sliding window|\b(dfs|bfs|dp)\b|recursi|fibonacci|patience|stacks|backtrack|\b(min |max )?heap|priority queue|greedy|union find|topolog|prefix sum|sort first/;
+
 test('starter comments name no technique', () => {
   const dir = path.resolve('build/data/problems');
-  const TECH = /hash ?(map|set)|two pointers?|sliding window|\b(dfs|bfs|dp)\b|recursi|fibonacci|patience|stacks|backtrack|heap|priority queue|greedy|union find|topolog|prefix sum|sort first/;
   const leaks: string[] = [];
   for (const f of fs.readdirSync(dir)) {
     const p = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -379,6 +380,20 @@ test('starter comments name no technique', () => {
       const tech = comments.match(TECH);
       if (own.length || tech) leaks.push(`${f}: ${[...own, tech?.[0]].filter(Boolean).join(', ')}`);
     }
+  }
+  expect(leaks).toEqual([]);
+});
+
+// the Problem pane is shown before a guess in hidden mode; a technique the title already names is no leak
+test('statements name no technique', () => {
+  const dir = path.resolve('../content/dsa/10-problems');
+  const leaks: string[] = [];
+  for (const f of fs.readdirSync(dir)) {
+    const md = fs.readFileSync(path.join(dir, f), 'utf8');
+    const title = md.match(/^title: (.*)$/m)?.[1].toLowerCase().replace(/-/g, ' ') ?? '';
+    const text = md.split(/^## /m).filter((s) => /^(Problem|Examples|Constraints)\n/.test(s)).join(' ').toLowerCase().replace(/-/g, ' ');
+    const tech = text.match(new RegExp(TECH, 'g'))?.filter((t) => !title.includes(t)) ?? [];
+    if (tech.length) leaks.push(`${f}: ${tech.join(', ')}`);
   }
   expect(leaks).toEqual([]);
 });
