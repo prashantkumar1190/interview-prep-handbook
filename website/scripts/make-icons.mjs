@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const {file, size, pad} of ICONS) {
   await page.setViewportSize({width: size, height: size});
-  await page.setContent(`<body style="margin:0;display:grid;place-items:center;width:${size}px;height:${size}px;background:${pad ? '#0969da' : 'transparent'}">
+  await page.setContent(`<body style="margin:0;display:grid;place-items:center;width:${size}px;height:${size}px;background:${pad ? '#3346d3' : 'transparent'}">
     <img src="${src}" style="width:${size * (1 - 2 * pad)}px;height:${size * (1 - 2 * pad)}px"></body>`);
   await page.locator('img').evaluate((img) => img.decode());
   await page.screenshot({path: new URL(`../static/img/${file}`, import.meta.url).pathname, omitBackground: !pad});
