@@ -11,7 +11,7 @@ import styles from './styles.module.css';
 type Counts = {done: number; left: number; total: number};
 
 const APP_SCREENS = ['', 'today', 'practice', 'progress', 'quiz'];
-const isAppScreen = (path: string) => APP_SCREENS.includes(path.replace(/\/$/, '')) || /^learn\/dsa\/problems\/./.test(path);
+const isAppScreen = (path: string) => APP_SCREENS.includes(path.replace(/\/$/, '')) || /^learn\/dsa\/problems\/(?!overview(\/|$))./.test(path); // the overview is a reading page (docusaurus.config.ts, Practice)
 
 // the link and the progress mount together: share one load, unless progress changed since it started
 let pending: {at: number; counts: Promise<Counts>} | null = null;

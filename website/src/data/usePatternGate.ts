@@ -38,7 +38,7 @@ export function usePatternGate(id: string, patterns: string[]): Gate {
   return gate;
 }
 
-/** Reads the record fresh and writes it once, so drafts and attempts saved elsewhere are kept. */
+/** Reads the record fresh and writes it once, so drafts and attempts saved elsewhere are kept. Run it inside the problem's `serial`. */
 export async function submitGuess(id: string, guess: string, patterns: string[]): Promise<void> {
   const store = await getStore();
   const rec = (await store.getProblem(id)) ?? blank(id);

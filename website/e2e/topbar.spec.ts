@@ -30,11 +30,14 @@ test('badge shows what is left, on app screens only', async ({page}) => {
   }
   await expect(todayLink(page)).toHaveAccessibleName('Today 2 left');
   await expect(progress(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-  await page.goto('learn/system-design/caching/');
-  await page.waitForLoadState('networkidle');
-  await expect(todayLink(page)).toHaveText('Today');
-  await expect(badge(page)).toHaveCount(0);
-  await expect(progress(page)).toHaveCount(0);
+  // reading pages, including the problems overview that sits beside the problem pages
+  for (const url of ['learn/system-design/caching/', 'learn/dsa/problems/overview/']) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    await expect(todayLink(page), url).toHaveText('Today');
+    await expect(badge(page), url).toHaveCount(0);
+    await expect(progress(page), url).toHaveCount(0);
+  }
 });
 
 test('counts refresh on route change and when the tab becomes visible', async ({page}) => {
@@ -94,9 +97,11 @@ test('top bar survives blocked storage', async ({page}) => {
 test('top bar adds no JS to reading pages', async ({page}) => {
   const scripts: string[] = [];
   page.on('response', (r) => { if (r.request().resourceType() === 'script') scripts.push(new URL(r.url()).pathname); });
-  await page.goto('learn/system-design/caching/');
-  await page.waitForLoadState('networkidle');
-  expect(scripts.filter((s) => s.includes('todayPlan'))).toEqual([]);
+  for (const url of ['learn/system-design/caching/', 'learn/dsa/problems/overview/']) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    expect(scripts.filter((s) => s.includes('todayPlan')), url).toEqual([]);
+  }
   scripts.length = 0;
   // positive control: the same chunk name does show up on an app screen
   await page.goto('practice/');
