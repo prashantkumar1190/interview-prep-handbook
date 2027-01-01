@@ -21,7 +21,7 @@ The site is also a study app, built on how memory works:
 
 | Home | Practice | Problem page |
 |---|---|---|
-| ![Home: things to review today, continue, tracks and problems solved by pattern](website/static/img/readme/home.png) | ![Practice: problems grouped by pattern with difficulty, status and a solved checkbox](website/static/img/readme/practice.png) | ![Problem page: statement on the left, the editor and passing example cards on the right](website/static/img/readme/problem.png) |
+| ![Home: things to review today, continue, tracks and problems solved by pattern](docs/img/readme/home.png) | ![Practice: problems grouped by pattern with difficulty, status and a solved checkbox](docs/img/readme/practice.png) | ![Problem page: statement on the left, the editor and passing example cards on the right](docs/img/readme/problem.png) |
 
 Progress stays in your browser. Export it from Progress to back it up or move it to another device. The one thing sent anywhere is your code when you press Run: it runs on [wandbox.org](https://wandbox.org), so don't paste secrets. See the [design doc](docs/superpowers/specs/2026-12-22-learning-platform-design.md).
 
