@@ -113,6 +113,7 @@ test('phone: 44 px targets and no sideways scroll', async ({page}) => {
     expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await page.getByRole('button', {name: 'Start all'}).click();
+  expect((await page.getByRole('button', {name: 'Check answer'}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await answer(page, 0);
   expect((await page.getByRole('button', {name: 'Next'}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

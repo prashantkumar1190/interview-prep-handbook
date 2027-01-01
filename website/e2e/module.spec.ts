@@ -121,3 +121,11 @@ test('a revisit moves lastOpenedAt but not readAt or updatedAt', async ({page}) 
   const second = (await stored())!;
   expect([second.readAt, second.updatedAt]).toEqual([first.readAt, first.updatedAt]);
 });
+
+test('phone: "Check answer" is a 44 px target', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 740});
+  await page.goto('learn/system-design/caching/');
+  const check = page.getByRole('button', {name: 'Check answer'}).first();
+  await check.scrollIntoViewIfNeeded();
+  expect((await check.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
