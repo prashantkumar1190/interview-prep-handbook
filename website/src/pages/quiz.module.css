@@ -92,3 +92,8 @@
   align-items: center;
   min-height: var(--row-h);
 }
+
+/* focused on the way back from a session; not in the tab order, so no ring */
+.summary p:focus {
+  outline: none;
+}

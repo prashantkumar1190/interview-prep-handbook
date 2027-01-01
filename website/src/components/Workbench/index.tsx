@@ -12,7 +12,8 @@ import styles from './styles.module.css';
 // The pane scrolls on its own on desktop; scrollIntoView would also scroll the page and push the header away.
 function scrollToHeading(el: HTMLElement) {
   const panel = el.closest<HTMLElement>('[role=tabpanel]');
-  if (panel && panel.scrollHeight > panel.clientHeight) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  // a desktop pane is a scroll box even when its content fits; then the heading is already in view
+  if (panel && getComputedStyle(panel).overflowY !== 'visible') panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
   else el.scrollIntoView();
 }
 

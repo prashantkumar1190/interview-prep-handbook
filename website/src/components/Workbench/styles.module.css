@@ -94,6 +94,26 @@
   padding: var(--space-4);
 }
 
+/* the statement is app content, not a reading page: 16px, and its headings stay below the 20px title */
+.left {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+}
+
+.left h2 {
+  font-size: var(--text-lg);
+}
+
+.left h3 {
+  font-size: var(--text-md);
+}
+
+/* examples are short input/output pairs: flat and close together, not a stack of floating cards */
+.left :global(.theme-code-block) {
+  margin-bottom: var(--space-3);
+  box-shadow: none;
+}
+
 .actions {
   display: contents;
 }
@@ -130,7 +150,7 @@
   box-sizing: border-box;
   width: 100%;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-control);
   border-radius: var(--radius-sm);
   background: var(--c-bg);
   color: var(--c-text);

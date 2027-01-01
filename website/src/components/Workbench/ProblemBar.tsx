@@ -28,8 +28,9 @@ function Track({record}: {record?: ProblemRecord}) {
 export default function ProblemBar({title}: {title: ReactNode}) {
   const {difficulty} = useDoc().frontMatter as {difficulty?: string};
   const {id, patterns, gate, record, outcome, error, canFinish, finish, narrow, hasStarter, setRunSlot} = useProblem();
-  const giveUp = <Button key="failed" disabled={!canFinish} onClick={() => void finish('failed')}>Couldn't solve</Button>;
-  const solved = <Button key="solved" disabled={!canFinish} onClick={() => void finish('solved')}>Solved</Button>;
+  // aria-disabled rather than disabled: a disabled button drops keyboard focus to <body> the moment it records
+  const giveUp = <Button key="failed" aria-disabled={!canFinish} onClick={() => canFinish && void finish('failed')}>Couldn't solve</Button>;
+  const solved = <Button key="solved" aria-disabled={!canFinish} onClick={() => canFinish && void finish('solved')}>Solved</Button>;
   return (
     <div className={styles.bar} data-testid="problem-bar">
       <nav aria-label="Breadcrumb" className={styles.crumb}>

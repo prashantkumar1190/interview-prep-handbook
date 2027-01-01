@@ -72,6 +72,7 @@ test('the end screen leads back to the hub; an unknown topic shows it', async ({
   }
   await page.getByRole('link', {name: 'Back to quizzes'}).click();
   await expect(cards(page)).toHaveCount(topics().length);
+  await expect(page.getByText(/questions across/)).toBeFocused();
 });
 
 test('the quiz hub stores nothing', async ({page}) => {

@@ -5,6 +5,7 @@
   --c-surface: #f6f8fa;
   --c-surface-2: #eaeef2;
   --c-border: #d0d7de;
+  --c-border-control: #818b98; /* the edge of a text field or select: 3:1 on bg and surface (WCAG 1.4.11) */
   --c-text: #1f2328;
   --c-text-muted: #57606a;
   --c-accent: #3346d3;
@@ -71,6 +72,7 @@
   --c-surface: #151b23;
   --c-surface-2: #212830;
   --c-border: #3d444d;
+  --c-border-control: #656c76;
   --c-text: #e6edf3;
   --c-text-muted: #9198a1;
   --c-accent: #8e9cff;

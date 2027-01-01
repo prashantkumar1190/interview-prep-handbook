@@ -9,7 +9,7 @@ export default function Button({variant = 'secondary', kbd, className, children,
     <button type="button" {...props} className={clsx(styles.button, variant === 'primary' && styles.primary, className)}>
       {children}
       {/* hidden from the accessible name: the hint is visual, the button stays "Run" */}
-      {kbd && <span aria-hidden="true"><Kbd>{kbd}</Kbd></span>}
+      {kbd && <span aria-hidden="true" className={styles.kbdHint}><Kbd>{kbd}</Kbd></span>}
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page, type Locator} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const URL = 'learn/dsa/problems/two-sum/';
@@ -104,6 +104,32 @@ test('header outcome waits for the editor on a page with a starter', async ({pag
   release();
   await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeVisible();
   for (const name of ['Solved', "Couldn't solve"]) await expect(bar.getByRole('button', {name, exact: true})).toBeEnabled();
+});
+
+test('the outcome buttons keep keyboard focus once pressed', async ({page}) => {
+  await page.goto('learn/dsa/problems/koko-eating-bananas/');
+  const bar = page.getByTestId('problem-bar');
+  const solved = bar.getByRole('button', {name: 'Solved', exact: true});
+  await expect(solved).toBeEnabled();
+  await solved.focus();
+  await page.keyboard.press('Enter');
+  await expect(bar).toContainText('Solved — re-solve tomorrow');
+  await expect(solved).toBeDisabled();
+  await expect(solved).toBeFocused();
+  await page.keyboard.press('Enter'); // pressing again records nothing
+  await page.keyboard.press('Shift+Tab');
+  await expect(bar.getByRole('button', {name: "Couldn't solve"})).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect((await problemRecord(page, 'koko-eating-bananas'))!.attempts).toHaveLength(1);
+});
+
+test('pane headings stay below the page title', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 800});
+  await page.goto(URL);
+  const size = (el: Locator) => el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const title = await size(page.getByTestId('problem-bar').locator('h1'));
+  const pane = page.getByRole('tabpanel', {name: 'Problem'});
+  for (const h of await pane.locator('h2, h3').all()) expect(await size(h)).toBeLessThan(title);
 });
 
 test('tabs are keyboard operable', async ({page}) => {
@@ -397,6 +423,16 @@ test.describe('phone', () => {
 
 test.describe('1024x768 hidden mode', () => {
   test.use({viewport: {width: 1024, height: 768}});
+  test('the pattern guess uses the header controls', async ({page}) => {
+    await page.goto('practice/');
+    await hidePatterns(page);
+    await page.goto(URL);
+    const height = (el: Locator) => el.evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    const solved = await height(button(page, 'Solved'));
+    expect(await height(page.getByLabel('Which pattern fits?'))).toBe(solved);
+    expect(await height(button(page, 'Check'))).toBe(solved);
+  });
+
   test('Run, the result summary and Solved fit with the guess row in the header', async ({page}) => {
     await mockRun(page);
     await page.goto('practice/');

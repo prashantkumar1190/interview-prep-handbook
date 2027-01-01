@@ -108,6 +108,7 @@ function Practice({baseUrl}: {baseUrl: string}): ReactNode {
   const solved = solvedIn(problems);
 
   async function hide(on: boolean) {
+    if (saving) return; // aria-disabled rather than disabled: a disabled button drops keyboard focus
     setSaving(true);
     setSaveError('');
     try {
@@ -137,7 +138,7 @@ function Practice({baseUrl}: {baseUrl: string}): ReactNode {
         <SegmentedControl label="Status" options={STATUSES} value={filter.status} onChange={(v) => set({status: v as StatusFilter})} />
         <SegmentedControl multi label="Difficulty" options={[...DIFFICULTIES]} value={filter.difficulties as Set<'easy' | 'medium' | 'hard'>}
           onChange={(v) => set({difficulties: v as Set<string>})} />
-        <button type="button" role="switch" aria-checked={hidden} disabled={saving} className={styles.switch}
+        <button type="button" role="switch" aria-checked={hidden} aria-disabled={saving} className={styles.switch}
           title="Guess the pattern before you see it, then unlock the hints" onClick={() => void hide(!hidden)}>
           <span aria-hidden="true" className={styles.knob} />
           Hide patterns

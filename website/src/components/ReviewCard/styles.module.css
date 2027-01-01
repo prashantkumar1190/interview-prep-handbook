@@ -20,12 +20,6 @@
   outline: none;
 }
 
-@media (hover: none) {
-  .show kbd {
-    display: none; /* no keyboard shortcut hint on touch screens */
-  }
-}
-
 @keyframes reveal {
   from {
     opacity: 0;

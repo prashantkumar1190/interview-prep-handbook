@@ -25,8 +25,14 @@
   margin-bottom: 0;
 }
 
-/* a text link gets its touch height without breaking the line */
+/* a text link gets its touch height without breaking the line; underlined, as colour alone doesn't mark a link */
 .inline {
   display: inline-block;
   padding-block: var(--space-3);
+  text-decoration: underline;
+}
+
+/* takes focus when the card it held is graded (not in the tab order, so no ring) */
+.stage:focus {
+  outline: none;
 }

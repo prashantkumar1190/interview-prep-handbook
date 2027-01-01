@@ -51,6 +51,12 @@ test('card prompts are previewed as plain text, five at most', async ({page}) =>
   }
 });
 
+test('phones get the app tab bar', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto('');
+  await expect(page.getByRole('navigation', {name: 'App'}).getByRole('link', {name: 'Learn'})).toHaveAttribute('aria-current', 'page');
+});
+
 test('nothing due: says what to do instead', async ({page}) => {
   await seed(page, resolve('two-sum', Date.now() + 864e5));
   await expect(h1(page)).toHaveText('Nothing to review today');

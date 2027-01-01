@@ -139,6 +139,33 @@ test('a due-again solved problem stays ticked', async ({page}) => {
   await expect(row(page, 'Koko Eating Bananas')).toBeVisible();
 });
 
+test('the hide-patterns switch keeps keyboard focus', async ({page}) => {
+  await page.goto('practice/');
+  await hideSwitch(page).focus();
+  await page.keyboard.press('Space');
+  await expect(hideSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  await expect(hideSwitch(page)).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(hideSwitch(page)).toHaveAttribute('aria-checked', 'false');
+  await expect(hideSwitch(page)).toBeFocused();
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`${scheme}: text fields have a 3:1 edge (WCAG 1.4.11)`, async ({page}) => {
+    await page.emulateMedia({colorScheme: scheme});
+    await page.goto('practice/');
+    const ratio = await page.getByRole('searchbox', {name: 'Search problems'}).evaluate((el) => {
+      const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+      const lum = (c: string) => rgb(c).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const cs = getComputedStyle(el);
+      const [a, b] = [lum(cs.borderTopColor), lum(cs.backgroundColor)].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(3);
+  });
+}
+
 test('hidden mode list is flat and names no pattern', async ({page}) => {
   await page.goto('practice/');
   await hide(page);

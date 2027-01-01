@@ -39,7 +39,7 @@ export default function ReviewCard({item, previews, askConfidence, onGraded}: Pr
       <div className={styles.question} dangerouslySetInnerHTML={{__html: item.qHtml}} />
       {!revealed && askConfidence && <ConfidencePicker value={confidence} onChange={setConfidence} />}
       {!revealed && (
-        <Button variant="primary" kbd="Space" className={styles.show} onClick={() => setRevealed(true)}
+        <Button variant="primary" kbd="Space" onClick={() => setRevealed(true)}
           aria-keyshortcuts="Space">
           Show answer
         </Button>

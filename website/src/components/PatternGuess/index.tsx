@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import PATTERNS from '../../../scripts/patterns.json';
 import {submitGuess} from '../../data/usePatternGate';
+import {Button} from '../ui';
 import styles from './styles.module.css';
 
 export default function PatternGuess({id, patterns}: {id: string; patterns: string[]}) {
@@ -13,7 +14,7 @@ export default function PatternGuess({id, patterns}: {id: string; patterns: stri
         <option value="" disabled>Choose a pattern</option>
         {PATTERNS.map((p) => <option key={p.slug} value={p.slug}>{p.label}</option>)}
       </select>
-      <button type="submit" className="button button--primary" disabled={busy}>Check</button>
+      <Button type="submit" variant="primary" disabled={busy}>Check</Button>
     </form>
   );
 }

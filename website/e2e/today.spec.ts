@@ -40,6 +40,21 @@ test('full session: reveal with Space, grade with keys, progress survives reload
   await expect(progress(page)).toHaveText('1 / 14'); // one new card already introduced today
 });
 
+test('focus stays in the review after each answer', async ({page}) => {
+  await openModules(page, ['sd-flashcards']);
+  const inMain = () => page.evaluate(() => !!document.activeElement?.closest('main'));
+  await expect(progress(page)).toHaveText('1 / 15');
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('review-answer')).toBeVisible();
+  await page.keyboard.press('3');
+  await expect(progress(page)).toHaveText(/^2 \/ \d+$/);
+  expect(await inMain()).toBe(true);
+  await page.getByRole('button', {name: /^Show answer/}).click();
+  await page.getByRole('button', {name: /^Good, next in /}).click();
+  await expect(progress(page)).toHaveText(/^3 \/ \d+$/);
+  expect(await inMain()).toBe(true);
+});
+
 test('quiz items are answered in the queue', async ({page}) => {
   await openModules(page, ['sd-sql-vs-nosql']);
   await page.getByRole('radio').first().check();
@@ -142,6 +157,23 @@ test('empty states count a due re-solve', async ({page}) => {
   await page.getByRole('button', {name: 'Later'}).click();
   await page.getByRole('button', {name: 'Later'}).click();
   await expect(page.getByText('Done for today — 0 reviewed · 1 re-solve.')).toBeVisible();
+  // a text link is marked by more than its colour
+  await expect(page.getByRole('link', {name: 'Back to Learn'})).toHaveCSS('text-decoration-line', 'underline');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true); // Later's button is gone; focus isn't
+});
+
+test.describe('touch', () => {
+  test.use({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
+  test('Show answer label is centred once the key hint hides', async ({page}) => {
+    await openModules(page, ['sd-flashcards']);
+    const off = await page.getByRole('button', {name: /^Show answer/}).evaluate((b) => {
+      const r = document.createRange();
+      r.selectNodeContents(b.firstChild!); // the label text
+      const t = r.getBoundingClientRect(), box = b.getBoundingClientRect();
+      return Math.abs((t.left + t.right) / 2 - (box.left + box.right) / 2);
+    });
+    expect(off).toBeLessThan(1);
+  });
 });
 
 test('two due re-solves and no cards are both queued', async ({page}) => {

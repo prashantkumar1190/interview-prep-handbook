@@ -44,3 +44,9 @@ test.each(['light', 'dark'] as const)('%s mastery meter steps have 3:1 against t
     expect(contrast(t[step], t.surface), step).toBeGreaterThanOrEqual(3);
   }
 });
+
+test.each(['light', 'dark'] as const)('%s text-field edge has 3:1 against bg and surface (WCAG 1.4.11)', (theme) => {
+  const t = readTokens(theme);
+  expect(t['border-control'], '--c-border-control defined').toBeDefined();
+  for (const bg of ['bg', 'surface']) expect(contrast(t['border-control'], t[bg]), `border-control on ${bg}`).toBeGreaterThanOrEqual(3);
+});

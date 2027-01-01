@@ -37,6 +37,7 @@ function Today(): ReactNode {
   const [deferred, setDeferred] = useState<Set<string>>(new Set());
   const [quizResult, setQuizResult] = useState<boolean | null>(null);
   const shownAt = useRef(Date.now());
+  const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadTodayPlan(siteConfig.baseUrl).then(
@@ -45,6 +46,8 @@ function Today(): ReactNode {
     );
   }, [siteConfig.baseUrl]);
   useEffect(() => { shownAt.current = Date.now(); setQuizResult(null); }, [pos]);
+  // the answered card unmounts with focus inside it: move focus to what replaced it, not <body>
+  useEffect(() => { if (pos > 0 && document.activeElement === document.body) stage.current?.focus(); }, [pos]);
 
   if (phase.kind === 'loading') return <p>Loading your reviews…</p>;
   if (phase.kind === 'unavailable') return <StorageNotice message={phase.message} />;
@@ -77,7 +80,7 @@ function Today(): ReactNode {
       : <Card className={styles.empty}><p>Open a module in Learn to unlock its cards.</p><p><Link className={clsx(ui.button, ui.primary)} to="/">Go to Learn</Link></p></Card>;
   }
   if (pos >= queue.length) {
-    return <Card className={styles.empty}><p>Done for today — {reviewed} reviewed{handled.size > 0 && ` · ${count(handled.size, 're-solve')}`}.</p><p><Link className={styles.inline} to="/">Back to Learn</Link></p></Card>;
+    return <div ref={stage} tabIndex={-1} className={styles.stage}><Card className={styles.empty}><p>Done for today — {reviewed} reviewed{handled.size > 0 && ` · ${count(handled.size, 're-solve')}`}.</p><p><Link className={styles.inline} to="/">Back to Learn</Link></p></Card></div>;
   }
 
   const id = queue[pos];
@@ -90,24 +93,26 @@ function Today(): ReactNode {
         {problems.size > 0 && <span data-testid="queue-summary">{count(cardCount, 'card')} · {count(problems.size, 're-solve')}</span>}
         <span>{problem ? 'Problems' : TRACK_LABEL[item.track] ?? item.track}</span>
       </div>
-      {problem ? (
-        <ResolveCard key={`${pos}-${id}`} title={problem.title} difficulty={problem.difficulty} permalink={problem.permalink}
-          onHandled={() => { setHandled(new Set(handled).add(id)); setPos((p) => p + 1); }} onLater={() => later(id)} />
-      ) : item.type === 'card' ? (
-        <ReviewCard key={`${pos}-${id}`} item={item} askConfidence={settings.confidencePrompt}
-          previews={previews(states.get(id) ?? newCard(id, Date.now()), Date.now(), settings.retention)}
-          onGraded={(r, c, ms) => void grade(id, r, c, ms)} />
-      ) : (
-        <div>
-          <QuizQuestion key={`${pos}-${id}`} qHtml={item.qHtml} options={item.options} answer={item.answer}
-            explainHtml={item.explainHtml} onAnswer={setQuizResult} />
-          {quizResult !== null && (
-            <Button variant="primary" autoFocus onClick={() => void grade(id, quizRating(quizResult))}>
-              Next
-            </Button>
-          )}
-        </div>
-      )}
+      <div ref={stage} tabIndex={-1} className={styles.stage}>
+        {problem ? (
+          <ResolveCard key={`${pos}-${id}`} title={problem.title} difficulty={problem.difficulty} permalink={problem.permalink}
+            onHandled={() => { setHandled(new Set(handled).add(id)); setPos((p) => p + 1); }} onLater={() => later(id)} />
+        ) : item.type === 'card' ? (
+          <ReviewCard key={`${pos}-${id}`} item={item} askConfidence={settings.confidencePrompt}
+            previews={previews(states.get(id) ?? newCard(id, Date.now()), Date.now(), settings.retention)}
+            onGraded={(r, c, ms) => void grade(id, r, c, ms)} />
+        ) : (
+          <div>
+            <QuizQuestion key={`${pos}-${id}`} qHtml={item.qHtml} options={item.options} answer={item.answer}
+              explainHtml={item.explainHtml} onAnswer={setQuizResult} />
+            {quizResult !== null && (
+              <Button variant="primary" autoFocus onClick={() => void grade(id, quizRating(quizResult))}>
+                Next
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 }

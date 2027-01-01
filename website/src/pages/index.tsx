@@ -13,6 +13,7 @@ import {StorageUnavailableError} from '../data/store';
 import {loadTodayPlan, type TodayPlan} from '../data/todayPlan';
 import {loadTrackRows, type TrackRow} from '../data/trackRows';
 import type {ManifestProblem} from '../core/content-types/problem/types';
+import BottomNav from '../components/BottomNav';
 import MasteryMeter from '../components/MasteryMeter';
 import {Card, Pill, ProgressBar} from '../components/ui';
 import styles from './index.module.css';
@@ -198,10 +199,11 @@ export default function HomePage(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   return (
     <Layout title={siteConfig.title} description={siteConfig.tagline}>
-      <main className="container margin-vert--xl">
+      <main className="container margin-top--md margin-bottom--xl">
         {/* the server renders the welcome: what newcomers, crawlers and no-JS readers get */}
         <BrowserOnly fallback={<Welcome />}>{() => <Home />}</BrowserOnly>
       </main>
+      <BottomNav active="learn" />
     </Layout>
   );
 }

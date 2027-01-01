@@ -1,5 +1,5 @@
 // Free practice: this page never touches the store, so answers can't move reviews, limits or mastery.
-import React, {useCallback, useEffect, useState, type ReactNode} from 'react';
+import React, {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import BrowserOnly from '@docusaurus/BrowserOnly';
@@ -18,12 +18,15 @@ import styles from './quiz.module.css';
 const TRACKS = Object.entries(tracks).sort(([, a], [, b]) => a.position - b.position);
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-function Hub({topics, onStart}: {topics: ManifestModule[]; onStart(topic: string): void}): ReactNode {
+function Hub({topics, onStart, takeFocus}: {topics: ManifestModule[]; onStart(topic: string): void; takeFocus: boolean}): ReactNode {
   const total = topics.reduce((n, m) => n + m.quizzes, 0);
+  const summary = useRef<HTMLParagraphElement>(null);
+  // an effect, not a ref callback: it runs after the theme moves focus to the skip link on the URL change
+  useEffect(() => { if (takeFocus) summary.current?.focus(); }, []);
   return (
     <>
       <div className={styles.summary}>
-        <p className={styles.muted}>{count(total, 'question')} across {count(topics.length, 'topic')}</p>
+        <p className={styles.muted} tabIndex={-1} ref={summary}>{count(total, 'question')} across {count(topics.length, 'topic')}</p>
         <Button variant="primary" onClick={() => onStart('all')}>Start all</Button>
       </div>
       <div data-testid="quiz-topics">
@@ -111,15 +114,19 @@ function Quiz({baseUrl}: {baseUrl: string}): ReactNode {
   const topic = new URLSearchParams(useLocation().search).get('topic');
   const [topics, setTopics] = useState<ManifestModule[]>();
   const [error, setError] = useState('');
+  // back from a session, the link that was pressed is gone: focus lands on the hub, not <body>
+  const inSession = useRef(false);
   useEffect(() => {
     loadManifest(baseUrl).then((m) => setTopics(m.modules.filter((x) => x.quizzes > 0)), (e: Error) => setError(e.message));
   }, [baseUrl]);
+  const sessionShown = !!topics && (topic === 'all' ? topics.length > 0 : topics.some((m) => m.id === topic));
+  useEffect(() => { inSession.current = sessionShown; });
 
   if (error) return <div className="alert alert--danger" role="alert">Couldn't load the quizzes: {error}</div>;
   if (!topics) return <p>Loading quizzes…</p>;
   const chosen = topic === 'all' ? topics : topics.filter((m) => m.id === topic);
   // no topic, or one that doesn't exist: the hub
-  if (!chosen.length) return <Hub topics={topics} onStart={(id) => history.push({search: `?topic=${id}`})} />;
+  if (!chosen.length) return <Hub topics={topics} takeFocus={inSession.current} onStart={(id) => history.push({search: `?topic=${id}`})} />;
   return (
     <Session key={topic} baseUrl={baseUrl} ids={chosen.map((m) => m.id)} shuffle={topic === 'all'}
       title={topic === 'all' ? 'All topics' : chosen[0].title} />
