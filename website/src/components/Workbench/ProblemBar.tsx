@@ -1,4 +1,4 @@
-import React, {type ReactNode} from 'react';
+import React, {useEffect, useRef, type ReactNode} from 'react';
 import Link from '@docusaurus/Link';
 import {useDoc} from '@docusaurus/plugin-content-docs/client';
 import type {ProblemRecord} from '../../core/store/types';
@@ -28,6 +28,14 @@ function Track({record}: {record?: ProblemRecord}) {
 export default function ProblemBar({title}: {title: ReactNode}) {
   const {difficulty} = useDoc().frontMatter as {difficulty?: string};
   const {id, patterns, gate, record, outcome, error, canFinish, finish, narrow, hasStarter, setRunSlot} = useProblem();
+  const verdict = useRef<HTMLSpanElement>(null);
+  const feedback = gate.state === 'open' ? gate.feedback : undefined;
+  // Check unmounts with the guess form: focus the verdict that replaced it rather than <body> (not on page load)
+  const wasLocked = useRef(false);
+  useEffect(() => {
+    if (wasLocked.current && feedback && document.activeElement === document.body) verdict.current?.focus();
+    wasLocked.current = gate.state === 'locked';
+  }, [gate.state, feedback]);
   // aria-disabled rather than disabled: a disabled button drops keyboard focus to <body> the moment it records
   const giveUp = <Button key="failed" aria-disabled={!canFinish} onClick={() => canFinish && void finish('failed')}>Couldn't solve</Button>;
   const solved = <Button key="solved" aria-disabled={!canFinish} onClick={() => canFinish && void finish('solved')}>Solved</Button>;
@@ -46,7 +54,7 @@ export default function ProblemBar({title}: {title: ReactNode}) {
         {narrow ? [solved, giveUp] : [giveUp, solved]}
       </div>
       {gate.state === 'locked' && <div className={styles.guess}><PatternGuess id={id} patterns={patterns} /></div>}
-      <span role="status">{gate.state === 'open' && gate.feedback && `${gate.feedback.correct ? 'Correct' : 'Not quite'} — it's ${gate.feedback.label}`}</span>
+      <span role="status" tabIndex={-1} ref={verdict} className={styles.verdict}>{feedback && `${feedback.correct ? 'Correct' : 'Not quite'} — it's ${feedback.label}`}</span>
     </div>
   );
 }

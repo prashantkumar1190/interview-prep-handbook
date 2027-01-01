@@ -152,6 +152,12 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
       },
     );
   };
+  // Stop unmounts when the run ends; if it had focus, hand focus back to Run rather than <body>
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !running && document.activeElement === document.body) document.querySelector<HTMLElement>('[data-run]')?.focus();
+    wasRunning.current = running;
+  }, [running]);
   const runRef = useRef(doRun);
   runRef.current = doRun;
 
@@ -203,7 +209,8 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     <>
       {/* phones: above the bar, so Stop never sits where Run was (a double tap) and the bar stays one row */}
       {narrow ? (running || !online) && <span className={styles.aside}>{extras}</span> : extras}
-      <Button variant="primary" kbd={narrow ? undefined : `${mod}↵`} onClick={doRun} disabled={running || !online}>
+      {/* aria-disabled, not disabled: a disabled button drops keyboard focus to <body>; doRun refuses while running or offline */}
+      <Button variant="primary" data-run kbd={narrow ? undefined : `${mod}↵`} onClick={doRun} aria-disabled={running || !online}>
         {narrow && running ? 'Running…' : 'Run'}
       </Button>
     </>

@@ -75,9 +75,15 @@ test.describe('runner failure', () => {
   });
 
   test('offline disables Run', async ({page, context}) => {
+    const bodies = await mockRun(page, '[0, 1]\n[1, 2]\n');
     await open(page);
     await context.setOffline(true);
     await expect(run(page)).toBeDisabled();
+    await run(page).click({force: true}); // aria-disabled only: the click and Mod+Enter must both be ignored
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await page.waitForTimeout(300);
+    expect(bodies).toHaveLength(0);
     await expect(page.getByText('Run needs internet')).toBeVisible();
     await context.setOffline(false);
     await expect(run(page)).toBeEnabled();
@@ -87,9 +93,16 @@ test.describe('runner failure', () => {
     await page.clock.install();
     await page.route(API, (route) => route.request().method() === 'OPTIONS' ? route.fulfill({status: 204, headers: CORS}) : new Promise(() => {}));
     await open(page);
-    await run(page).click();
+    let posts = 0;
+    page.on('request', (r) => { if (r.url() === API && r.method() === 'POST') posts++; });
+    await run(page).press('Enter');
     await expect(page.getByRole('button', {name: 'Stop'})).toBeVisible();
     await expect(run(page)).toBeDisabled();
+    await expect(run(page)).toBeFocused(); // pressing Run keeps focus on it
+    await run(page).click({force: true}); // no second run while one is in flight
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    expect(posts).toBe(1);
     // the wait is visible and announced, not just a greyed-out button
     await expect(page.getByTestId('output')).toContainText('Running on wandbox.org…');
     await expect(page.getByRole('status').filter({hasText: 'Running'})).toHaveCount(1);
@@ -97,8 +110,9 @@ test.describe('runner failure', () => {
     await expect(page.getByRole('alert')).toContainText('longer than 30 seconds');
     await expect(run(page)).toBeEnabled();
     await run(page).click();
-    await page.getByRole('button', {name: 'Stop'}).click();
+    await page.getByRole('button', {name: 'Stop'}).press('Enter');
     await expect(run(page)).toBeEnabled();
+    await expect(run(page)).toBeFocused(); // Stop is gone; focus goes back to Run
     await expect(page.getByRole('alert')).toHaveCount(0); // stopping is not an error
   });
 });

@@ -31,9 +31,11 @@ test('hints are revealed one at a time', async ({page}) => {
   await expect(page.getByText('Try a brute-force')).toBeVisible();
   await expect(page.getByText('Can you trade space')).toHaveCount(0);
   await page.getByRole('button', {name: 'Show hint 2 of 3'}).click();
-  await page.getByRole('button', {name: 'Show hint 3 of 3'}).click();
+  await page.getByRole('button', {name: 'Show hint 3 of 3'}).press('Enter');
   await expect(page.getByText('Use a HashMap')).toBeVisible();
   await expect(page.getByRole('button', {name: /Show hint/})).toHaveCount(0);
+  // the button is gone; focus goes to the hint it revealed, not <body>
+  expect(await page.evaluate(() => (document.activeElement === document.body ? 'BODY' : document.activeElement?.textContent))).toContain('Use a HashMap');
 });
 
 test('the solution is in its own tab, and keeps its language tabs', async ({page}) => {
@@ -101,6 +103,9 @@ test('header outcome waits for the editor on a page with a starter', async ({pag
   await expect(tab(page, 'Problem')).toBeVisible();
   await page.waitForTimeout(500); // hydrated, the record read, the problem JSON still held
   for (const name of ['Solved', "Couldn't solve"]) await expect(bar.getByRole('button', {name, exact: true})).toBeDisabled();
+  await bar.getByRole('button', {name: 'Solved', exact: true}).click({force: true}); // aria-disabled only: the click must be ignored
+  await page.waitForTimeout(300);
+  expect((await problemRecord(page, 'two-sum'))?.attempts ?? []).toHaveLength(0);
   release();
   await expect(page.getByRole('textbox', {name: 'Code editor'})).toBeVisible();
   for (const name of ['Solved', "Couldn't solve"]) await expect(bar.getByRole('button', {name, exact: true})).toBeEnabled();
@@ -423,6 +428,15 @@ test.describe('phone', () => {
 
 test.describe('1024x768 hidden mode', () => {
   test.use({viewport: {width: 1024, height: 768}});
+  test('Check moves focus to the verdict once the guess is in', async ({page}) => {
+    await page.goto('practice/');
+    await hidePatterns(page);
+    await page.goto(URL);
+    await page.getByLabel('Which pattern fits?').selectOption({label: 'Two Pointers'});
+    await button(page, 'Check').press('Enter');
+    await expect(page.getByText("Not quite — it's Arrays & Hashing")).toBeFocused();
+  });
+
   test('the pattern guess uses the header controls', async ({page}) => {
     await page.goto('practice/');
     await hidePatterns(page);

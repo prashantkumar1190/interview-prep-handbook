@@ -321,3 +321,8 @@
     bottom: 96px;
   }
 }
+
+/* take focus when the control that showed them goes away; not in the tab order, so no ring */
+.verdict:focus {
+  outline: none;
+}
