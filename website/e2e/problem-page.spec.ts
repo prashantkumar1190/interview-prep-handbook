@@ -313,7 +313,8 @@ test.describe('phone', () => {
     const h2 = (name: RegExp | string) => page.getByRole('heading', {level: 2, name, exact: true});
     await expect(h2('Approach and solution')).toBeVisible();
     await expect(h2(/^Hints/)).toHaveCount(1);
-    await expect(h2(/^Solution/)).toHaveCount(1); // the content's own "## Solution"
+    // the content's own "## Solution", inside the collapsed solution
+    await expect(page.getByRole('heading', {level: 2, name: /^Solution/, includeHidden: true})).toHaveCount(1);
     await expect(page.locator('#hints')).toBeHidden();
     const [hint, next] = await Promise.all([button(page, 'Show hint 1 of 3').boundingBox(), h2('Approach and solution').boundingBox()]);
     expect(next!.y - (hint!.y + hint!.height)).toBeGreaterThanOrEqual(16);
@@ -369,6 +370,25 @@ test.describe('phone', () => {
     await expect(page.locator('#examples')).toBeInViewport();
   });
 
+  for (const width of [390, 820]) {
+    test(`at ${width}px the solution stays collapsed until it is opened`, async ({page}) => {
+      await page.setViewportSize({width, height: 844});
+      await page.goto(URL);
+      const reveal = page.getByText('Show approach and solution');
+      await expect(reveal).toBeVisible();
+      for (const id of ['#approach', '#solution']) await expect(page.locator(id)).toBeHidden();
+      await reveal.click();
+      for (const id of ['#approach', '#solution']) await expect(page.locator(id)).toBeVisible();
+    });
+
+    test(`at ${width}px a #approach link opens the solution and scrolls to the heading`, async ({page}) => {
+      await page.setViewportSize({width, height: 844});
+      await page.goto(`${URL}#approach`);
+      await expect(page.locator('details', {hasText: 'Show approach and solution'})).toHaveAttribute('open', '');
+      await expect(page.locator('#approach')).toBeInViewport();
+    });
+  }
+
   test('hidden mode keeps the stacked hints and solution locked', async ({page}) => {
     await page.goto('practice/');
     await hidePatterns(page);
@@ -376,6 +396,7 @@ test.describe('phone', () => {
     await expect(page.getByText('Guess the pattern to unlock hints')).toBeVisible();
     await expect(page.getByText('Guess the pattern to unlock the approach and solution')).toBeVisible();
     await expect(page.locator('#approach')).toHaveCount(0);
+    await expect(page.getByText('Show approach and solution')).toHaveCount(0);
   });
 
   test('rotating to desktop and back keeps the editor and notes mounted', async ({page}) => {

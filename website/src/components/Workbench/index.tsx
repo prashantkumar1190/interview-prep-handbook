@@ -62,7 +62,11 @@ function Body({hasStarter, children}: {hasStarter: string; children: ReactNode})
   const target = useRef<HTMLElement | null>(null);
   const scrollPending = () => {
     const el = target.current;
-    if (el && !el.closest('[hidden]')) { target.current = null; scrollToHeading(el); }
+    if (el && !el.closest('[hidden]')) {
+      target.current = null;
+      for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true; // the collapsed solution, when stacked
+      scrollToHeading(el);
+    }
   };
   useEffect(() => {
     const el = settled ? hashTarget(hash) : null;
