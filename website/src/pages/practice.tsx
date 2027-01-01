@@ -7,7 +7,7 @@ import {useStorageSlot} from '@docusaurus/theme-common';
 import {LANGS, type Lang} from '../core/content-types/types';
 import type {ManifestProblem} from '../core/content-types/problem/types';
 import type {ProblemRecord, ProgressStore} from '../core/store/types';
-import {filterProblems, groupProblems, NO_FILTER, statusOf, type Filter, type Status, type StatusFilter} from '../core/problems/practice';
+import {filterProblems, groupProblems, isSolved, NO_FILTER, statusOf, type Filter, type Status, type StatusFilter} from '../core/problems/practice';
 import {recordOutcome} from '../core/problems/ladder';
 import {getStore, StorageUnavailableError} from '../data/store';
 import {loadManifest} from '../data/learningData';
@@ -23,9 +23,6 @@ const STATUSES: {value: StatusFilter; label: string}[] = [
 ];
 const DIFFICULTIES = [{value: 'easy', label: 'Easy'}, {value: 'medium', label: 'Medium'}, {value: 'hard', label: 'Hard'}] as const;
 const DIFFICULTY_LABEL = {easy: 'Easy', medium: 'Medium', hard: 'Hard'};
-
-// ever solved, including when it is due again or the last attempt failed
-const isSolved = (rec: ProblemRecord | undefined) => rec?.status === 'solved' || rec?.status === 'mastered';
 
 interface Data {store: ProgressStore; problems: ManifestProblem[]; recs: Map<string, ProblemRecord>; hidden: boolean; now: number; dueAtLoad: Set<string>}
 type Phase = {kind: 'loading'} | {kind: 'unavailable'; message: string} | {kind: 'error'; message: string} | {kind: 'ready'; data: Data};

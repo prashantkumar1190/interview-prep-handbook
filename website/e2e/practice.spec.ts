@@ -130,6 +130,13 @@ test('a due-again solved problem stays ticked', async ({page}) => {
   // due but never solved: not ticked
   await expect(row(page, 'LRU Cache')).toContainText('Due today');
   await expect(page.getByRole('checkbox', {name: 'Mark LRU Cache solved'})).not.toBeChecked();
+  // every ticked row shows under Solved, and the due-again one under Due too
+  const status = page.getByRole('group', {name: 'Status'});
+  await status.getByRole('button', {name: 'Solved'}).click();
+  await expect(row(page, 'Koko Eating Bananas')).toContainText('Due today');
+  await expect(row(page, 'LRU Cache')).toHaveCount(0);
+  await status.getByRole('button', {name: 'Due'}).click();
+  await expect(row(page, 'Koko Eating Bananas')).toBeVisible();
 });
 
 test('hidden mode list is flat and names no pattern', async ({page}) => {
@@ -378,6 +385,14 @@ for (const scheme of ['light', 'dark'] as const) {
     test('practice passes axe', async ({page}) => {
       await page.goto('practice/');
       await expect(rows(page).first()).toBeVisible();
+      const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
+      expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
+    });
+
+    test('practice passes axe in hidden mode', async ({page}) => {
+      await page.goto('practice/');
+      await hide(page);
+      await expect(page.locator('main h2')).toHaveCount(0);
       const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
       expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
     });

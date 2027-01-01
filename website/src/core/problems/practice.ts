@@ -16,6 +16,9 @@ export function statusOf(rec: ProblemRecord | undefined, now: number): Status {
   return rec.status;
 }
 
+/** Ever solved, including when it is due again or the last attempt failed. */
+export const isSolved = (rec: ProblemRecord | undefined) => rec?.status === 'solved' || rec?.status === 'mastered';
+
 /** Every attempt starts a new cycle that asks for the pattern again; a guess at or after the latest attempt counts. */
 export function hasGuessed(rec: ProblemRecord | undefined): boolean {
   if (!rec) return false;
@@ -33,8 +36,8 @@ export function filterProblems(problems: ManifestProblem[], recs: Map<string, Pr
     if (f.list && !p.lists.includes(f.list)) return false;
     if (f.difficulties.size && !f.difficulties.has(p.difficulty)) return false;
     if (q && !p.title.toLowerCase().includes(q)) return false;
-    const s = statusOf(recs.get(p.id), now);
-    return f.status === 'all' || (f.status === 'solved' ? s === 'solved' || s === 'mastered' : s === f.status);
+    const rec = recs.get(p.id);
+    return f.status === 'all' || (f.status === 'solved' ? isSolved(rec) : statusOf(rec, now) === f.status);
   });
 }
 
