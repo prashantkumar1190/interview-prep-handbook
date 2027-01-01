@@ -1,14 +1,6 @@
-.card {
-  padding: var(--space-5);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  background: var(--c-surface);
-  box-shadow: var(--shadow-1);
-}
-
 .question {
   margin-bottom: var(--space-4);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
@@ -28,13 +20,8 @@
   outline: none;
 }
 
-.key {
-  margin-left: var(--space-2);
-  font-size: 0.75rem;
-}
-
 @media (hover: none) {
-  .key {
+  .show kbd {
     display: none; /* no keyboard shortcut hint on touch screens */
   }
 }

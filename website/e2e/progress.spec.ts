@@ -76,6 +76,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('each meter names what it measures, once', async ({page}) => {
   await page.goto('progress/');
   await expect(page.getByRole('meter', {name: 'System Design mastery'})).toBeVisible();
+  await sd(page).getByText(/^Not started \(\d+\)$/).click();
   await expect(page.getByRole('meter', {name: 'System Design Flashcards mastery'})).toBeVisible();
   // the visible "Not started · 0%" repeats the meter's value, so screen readers skip it
   await expect(sd(page).getByText('Not started · 0%').first()).toHaveAttribute('aria-hidden', 'true');
@@ -130,4 +131,35 @@ test('problems no longer in the handbook are not counted', async ({page}) => {
   ]);
   await page.reload();
   await expect(section).toContainText('1 of 140 solved · 1 due');
+});
+
+test('progress leads with a summary', async ({page}) => {
+  await page.goto('progress/');
+  const summary = page.getByTestId('progress-summary');
+  await expect(summary).toHaveText('Cards: 0 reviewed · 0 modules started · Problems: 0 of 140 solved · 0 due');
+  await gradeTwo(page);
+  await seedProblems(page, [
+    {id: 'two-sum', status: 'solved', ladderStep: 1, nextResolveAt: Date.now() - 1e3},
+    {id: 'contains-duplicate', status: 'mastered', ladderStep: 3},
+    {id: 'removed-problem', status: 'solved', ladderStep: 1, nextResolveAt: Date.now() - 1e3},
+  ]);
+  await page.goto('progress/');
+  await expect(summary).toHaveText('Cards: 2 reviewed · 1 module started · Problems: 2 of 140 solved · 1 due');
+});
+
+test('not-started modules are collapsed', async ({page}) => {
+  await page.goto('progress/');
+  const toggle = sd(page).getByText(/^Not started \(\d+\)$/);
+  const link = sd(page).getByRole('link', {name: 'System Design Flashcards'});
+  await expect(toggle).toBeVisible();
+  await expect(link).toBeHidden();
+  const before = Number(/\d+/.exec(await toggle.innerText())![0]);
+  await toggle.click();
+  await expect(link).toBeVisible();
+  // opening a module moves it out of the disclosure
+  await page.goto('learn/system-design/flashcards/');
+  await expect(page.getByTestId('module-header').getByRole('meter')).toBeVisible();
+  await page.goto('progress/');
+  await expect(link).toBeVisible();
+  await expect(toggle).toHaveText(`Not started (${before - 1})`);
 });

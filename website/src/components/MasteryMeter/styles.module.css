@@ -2,6 +2,7 @@
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
+  font-size: var(--text-sm);
 }
 
 .segments {
@@ -10,7 +11,7 @@
 }
 
 .segment {
-  width: 14px;
+  width: 12px;
   height: 8px;
   border-radius: 2px;
   background: var(--c-surface-2);

@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState, type ReactNode} from 'react';
+import clsx from 'clsx';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import BrowserOnly from '@docusaurus/BrowserOnly';
@@ -15,6 +16,8 @@ import ReviewCard from '../components/ReviewCard';
 import QuizQuestion from '../components/QuizQuestion';
 import BottomNav from '../components/BottomNav';
 import StorageNotice from '../components/StorageNotice';
+import {Button, Card} from '../components/ui';
+import ui from '../components/ui/ui.module.css';
 import type {Confidence} from '../components/ConfidencePicker';
 import styles from './today.module.css';
 
@@ -70,11 +73,11 @@ function Today(): ReactNode {
 
   if (!queue.length) {
     return phase.session.openedAny
-      ? <div className={styles.empty}><p>Nothing due right now.</p><p>Come back later, or open another module in <Link to="/">Learn</Link>.</p></div>
-      : <div className={styles.empty}><p>Open a module in Learn to unlock its cards.</p><p><Link className="button button--primary" to="/">Go to Learn</Link></p></div>;
+      ? <Card className={styles.empty}><p>Nothing due right now.</p><p>Come back later, or open another module in <Link className={styles.inline} to="/">Learn</Link>.</p></Card>
+      : <Card className={styles.empty}><p>Open a module in Learn to unlock its cards.</p><p><Link className={clsx(ui.button, ui.primary)} to="/">Go to Learn</Link></p></Card>;
   }
   if (pos >= queue.length) {
-    return <div className={styles.empty}><p>Done for today — {reviewed} reviewed{handled.size > 0 && ` · ${count(handled.size, 're-solve')}`}.</p><p><Link to="/">Back to Learn</Link></p></div>;
+    return <Card className={styles.empty}><p>Done for today — {reviewed} reviewed{handled.size > 0 && ` · ${count(handled.size, 're-solve')}`}.</p><p><Link className={styles.inline} to="/">Back to Learn</Link></p></Card>;
   }
 
   const id = queue[pos];
@@ -95,14 +98,13 @@ function Today(): ReactNode {
           previews={previews(states.get(id) ?? newCard(id, Date.now()), Date.now(), settings.retention)}
           onGraded={(r, c, ms) => void grade(id, r, c, ms)} />
       ) : (
-        <div className={styles.quiz}>
+        <div>
           <QuizQuestion key={`${pos}-${id}`} qHtml={item.qHtml} options={item.options} answer={item.answer}
             explainHtml={item.explainHtml} onAnswer={setQuizResult} />
           {quizResult !== null && (
-            <button type="button" className="button button--primary" autoFocus
-              onClick={() => void grade(id, quizRating(quizResult))}>
+            <Button variant="primary" autoFocus onClick={() => void grade(id, quizRating(quizResult))}>
               Next
-            </button>
+            </Button>
           )}
         </div>
       )}
