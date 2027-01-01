@@ -210,7 +210,7 @@ test.describe('no starter', () => {
   test.use({viewport: {width: 1280, height: 800}});
   test('no-starter problem is a complete workbench', async ({page}) => {
     const scripts: string[] = [];
-    page.on('response', async (r) => { if (r.url().endsWith('.js')) scripts.push(await r.text()); });
+    page.on('response', (r) => { if (r.url().endsWith('.js')) r.text().then((t) => scripts.push(t), () => {}); }); // a body is gone once its page navigates
     await page.goto('learn/dsa/problems/koko-eating-bananas/');
     const note = page.getByTestId('no-starter');
     await expect(note).toBeInViewport();

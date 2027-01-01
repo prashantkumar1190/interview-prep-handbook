@@ -278,7 +278,7 @@ const problemRecord = (page: Page, id: string) => page.evaluate((key) => new Pro
 test.describe('final fixes', () => {
   test('a problem with no starter can be marked solved, without loading the editor', async ({page}) => {
     const scripts: string[] = [];
-    page.on('response', async (r) => { if (r.url().endsWith('.js')) scripts.push(await r.text()); });
+    page.on('response', (r) => { if (r.url().endsWith('.js')) r.text().then((t) => scripts.push(t), () => {}); }); // a body is gone once its page navigates
     await page.goto('learn/dsa/problems/koko-eating-bananas/');
     await page.getByTestId('no-starter').scrollIntoViewIfNeeded();
     await expect(page.getByText('No starter code yet')).toBeVisible();
@@ -294,7 +294,7 @@ test.describe('final fixes', () => {
     await expect(page.getByTestId('practice-list').getByRole('listitem').filter({hasText: 'Koko Eating Bananas'})).toContainText('Solved');
     // control: a page with a starter does load CodeMirror, so the check above can fail
     await open(page);
-    expect(scripts.some((s) => s.includes('cm-scroller'))).toBe(true);
+    await expect.poll(() => scripts.some((s) => s.includes('cm-scroller'))).toBe(true);
   });
 
   test('a double-click on Solved records one attempt, and an untouched starter is not kept as a solution', async ({page}) => {
