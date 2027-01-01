@@ -96,7 +96,9 @@ function Body({hasStarter, children}: {hasStarter: string; children: ReactNode})
       <div className={styles.split}>
         <div className={styles.left} {...(phoneTabs && {...panel('problem'), hidden: view !== 'problem', tabIndex: 0})}>
           <Tabs label="Problem sections" selected={selected} onSelect={setSelected} stacked={narrow}
-            tabs={panes.map((p) => ({id: p.props.tab, label: label(p.props.tab), content: p}))} />
+            tabs={panes.map((p) => ({id: p.props.tab, label: label(p.props.tab), content: p,
+              // the content has its own "## Solution" further down
+              heading: p.props.tab === 'solution' ? 'Approach and solution' : undefined}))} />
         </div>
         {/* never hidden as a whole: the code pane's live region must stay announced on every tab */}
         <div className={styles.right} {...(phoneTabs && view !== 'problem' && panel('code'))}>{hasStarter === 'true' ? workspace : <NoStarter />}</div>

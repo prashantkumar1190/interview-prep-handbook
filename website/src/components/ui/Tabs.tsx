@@ -4,7 +4,7 @@ import styles from './ui.module.css';
 export default function Tabs({label, tabs, selected, onSelect, stacked, idBase}: {
   label: string; selected: string; onSelect(id: string): void;
   /** `panel`: the tab whose panel this one controls, when two tabs share one */
-  tabs: {id: string; label: string; content?: ReactNode; panel?: string}[];
+  tabs: {id: string; label: string; content?: ReactNode; panel?: string; /** section title when stacked, if not `label` */ heading?: string}[];
   /** every panel shown as a section under its own h2, no tab list; the panels stay mounted across the switch */
   stacked?: boolean;
   /** the caller renders the panels itself, with ids `${idBase}panel-…` and labelled by `${idBase}tab-…` */
@@ -37,7 +37,7 @@ export default function Tabs({label, tabs, selected, onSelect, stacked, idBase}:
       {!idBase && tabs.map((t) => (
         <div key={t.id} {...(!stacked && {role: 'tabpanel', id: `${base}panel-${t.id}`, 'aria-labelledby': `${base}tab-${t.id}`,
           hidden: t.id !== current, tabIndex: 0, className: styles.panel})}>
-          {stacked && t.id !== tabs[0].id && <h2>{t.label}</h2>}
+          {stacked && t.id !== tabs[0].id && <h2>{t.heading ?? t.label}</h2>}
           {t.content}
         </div>
       ))}

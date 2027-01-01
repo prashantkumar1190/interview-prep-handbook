@@ -43,7 +43,7 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const preferred = picked ?? stored;
   const [data, setData] = useState<ProblemData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const {record, outcome, clearOutcome, registerCode, serial, narrow, setView, runSlot} = useProblem(); // Solved / Couldn't solve live in the header
+  const {record, outcome, clearOutcome, registerCode, serial, narrow, view, setView, runSlot} = useProblem(); // Solved / Couldn't solve live in the header
   const [storageOk, setStorageOk] = useState(true);
   const [ready, setReady] = useState(false); // record loaded: the editor can seed from the saved draft
   const [editorKey, setEditorKey] = useState(0);
@@ -58,6 +58,9 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const pending = useRef<{lang: Lang; text: string} | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const abort = useRef<AbortController | null>(null);
+  const editorBox = useRef<HTMLDivElement>(null);
+  const outputBox = useRef<HTMLDivElement>(null);
+  const focusOutput = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -124,6 +127,15 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // phones: the Result tab hides the editor, which would drop focus to the page
+  const showResult = () => {
+    focusOutput.current = narrow && !!editorBox.current?.contains(document.activeElement);
+    setView('result');
+  };
+  useEffect(() => {
+    if (view === 'result' && focusOutput.current) { focusOutput.current = false; outputBox.current?.focus(); }
+  }, [view]);
+
   const doRun = () => {
     if (!lang || running || !online) return;
     const ctl = new AbortController();
@@ -131,12 +143,12 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
     setRunning(true);
     setRunError('');
     wandbox.run({lang, code: text(), signal: ctl.signal}).then(
-      (r) => { setResult(r); setRunning(false); setView('result'); },
+      (r) => { setResult(r); setRunning(false); showResult(); },
       (e: unknown) => {
         setRunning(false);
         if (ctl.signal.aborted && !(e instanceof RunnerError)) return; // Stop pressed
         setRunError(e instanceof RunnerError ? e.message : 'Something went wrong running your code.');
-        setView('result');
+        showResult();
       },
     );
   };
@@ -181,11 +193,19 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
   const passed = examples.filter((e) => e.pass).length;
 
   // in the header row on desktop; portaled into the pinned bar on phones
-  const runControls = (
+  const extras = (
     <>
       {!online && <span className={styles.note}>Run needs internet</span>}
       {running && <Button onClick={() => abort.current?.abort()}>Stop</Button>}
-      <Button variant="primary" kbd={narrow ? undefined : `${mod}↵`} onClick={doRun} disabled={running || !online}>Run</Button>
+    </>
+  );
+  const runControls = (
+    <>
+      {/* phones: above the bar, so Stop never sits where Run was (a double tap) and the bar stays one row */}
+      {narrow ? (running || !online) && <span className={styles.aside}>{extras}</span> : extras}
+      <Button variant="primary" kbd={narrow ? undefined : `${mod}↵`} onClick={doRun} disabled={running || !online}>
+        {narrow && running ? 'Running…' : 'Run'}
+      </Button>
     </>
   );
 
@@ -211,12 +231,12 @@ export default function CodeWorkspace({id}: {id: string}): ReactNode {
         {due && <p role="status">Due for a re-solve. Start fresh; your last solution is below.</p>}
         <p>{mod}S saves. Esc then Tab leaves the editor.</p>
       </div>
-      <div className={styles.editor}>
+      <div className={styles.editor} ref={editorBox}>
         <Suspense fallback={<p role="status">Loading editor…</p>}>
           <Editor key={`${lang}-${editorKey}`} lang={lang} initial={drafts.current[lang] ?? starter} onChange={onChange} onRun={() => runRef.current()} />
         </Suspense>
       </div>
-      <div className={styles.output} data-testid="output" tabIndex={0} role="region" aria-label="Output">
+      <div className={styles.output} ref={outputBox} data-testid="output" tabIndex={0} role="region" aria-label="Output">
         {runError && <p role="alert" className={styles.error}>{runError}</p>}
         {running && <p className={styles.muted}>Running on wandbox.org…</p>}
         {!running && !result && !runError && <p className={styles.muted}>Run your code to see its output here.</p>}

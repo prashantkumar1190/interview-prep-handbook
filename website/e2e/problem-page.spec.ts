@@ -261,7 +261,7 @@ test.describe('phone', () => {
     await page.goto(URL);
     await expect(views(page).getByRole('tab')).toHaveText(['Problem', 'Code', 'Result']);
     await expect(page.getByRole('tablist', {name: 'Problem sections'})).toHaveCount(0);
-    for (const name of ['Hints · 0 of 3', 'Solution', 'Notes']) await expect(page.getByRole('heading', {level: 2, name}).first()).toBeVisible();
+    for (const name of ['Hints · 0 of 3', 'Approach and solution', 'Notes']) await expect(page.getByRole('heading', {level: 2, name}).first()).toBeVisible();
     // usable without ever opening Code or scrolling to the editor
     for (const name of ['Run', 'Solved', "Couldn't solve"]) {
       await expect(button(page, name)).toBeEnabled();
@@ -282,6 +282,57 @@ test.describe('phone', () => {
     await button(page, 'Solved').click();
     await expect(page.getByText('Solved — re-solve tomorrow')).toBeInViewport();
   });
+
+  test('stacked sections have one heading each, with room before the next', async ({page}) => {
+    await page.goto(URL);
+    const h2 = (name: RegExp | string) => page.getByRole('heading', {level: 2, name, exact: true});
+    await expect(h2('Approach and solution')).toBeVisible();
+    await expect(h2(/^Hints/)).toHaveCount(1);
+    await expect(h2(/^Solution/)).toHaveCount(1); // the content's own "## Solution"
+    await expect(page.locator('#hints')).toBeHidden();
+    const [hint, next] = await Promise.all([button(page, 'Show hint 1 of 3').boundingBox(), h2('Approach and solution').boundingBox()]);
+    expect(next!.y - (hint!.y + hint!.height)).toBeGreaterThanOrEqual(16);
+    // the hidden heading still takes a link to its section
+    await page.evaluate(() => { location.hash = 'hints'; });
+    await expect(h2(/^Hints/)).toBeInViewport({ratio: 1});
+  });
+
+  test('Mod+Enter from the editor leaves focus on the results', async ({page}) => {
+    await mockRun(page);
+    await page.goto(URL);
+    await views(page).getByRole('tab', {name: 'Code'}).click();
+    await page.getByRole('textbox', {name: 'Code editor'}).click();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(views(page).getByRole('tab', {name: 'Result'})).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('region', {name: 'Output'})).toBeFocused();
+  });
+
+  for (const width of [390, 320]) {
+    test(`during a run Stop stays clear of Run and the bar keeps one row at ${width}px`, async ({page}) => {
+      await page.setViewportSize({width, height: 844});
+      await page.route(API, () => {}); // never answers
+      await page.goto(URL);
+      await expect(button(page, 'Run')).toBeEnabled();
+      const bar = page.getByTestId('actions');
+      const names = ['Run', 'Solved', "Couldn't solve"];
+      const before = await Promise.all(names.map(async (n) => (await button(page, n).boundingBox())!));
+      const height = (await bar.boundingBox())!.height;
+      expect(new Set(before.map((b) => b.y)).size).toBe(1);
+      await button(page, 'Run').click();
+      const running = button(page, 'Running…');
+      await expect(running).toBeDisabled();
+      const [run, stop] = [(await running.boundingBox())!, (await button(page, 'Stop').boundingBox())!];
+      expect(Math.abs(run.x - before[0].x)).toBeLessThan(8);
+      expect(run.y).toBe(before[0].y);
+      expect((await bar.boundingBox())!.height).toBe(height);
+      expect(stop.y + stop.height).toBeLessThanOrEqual(before[0].y); // above the row, under no earlier target
+      expect(stop.height).toBeGreaterThanOrEqual(44);
+      for (const n of ['Solved', "Couldn't solve"]) expect((await button(page, n).boundingBox())!.y).toBe(before[0].y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await button(page, 'Stop').click();
+      await expect(button(page, 'Run')).toBeEnabled();
+    });
+  }
 
   test('a deep link selects Problem and scrolls to the heading', async ({page}) => {
     await page.goto(`${URL}#approach`);
@@ -321,7 +372,7 @@ test.describe('phone', () => {
 
   test('no-starter phone page has only Problem', async ({page}) => {
     await page.goto('learn/dsa/problems/koko-eating-bananas/');
-    await expect(page.getByRole('heading', {level: 2, name: 'Solution'}).first()).toBeVisible();
+    await expect(page.getByRole('heading', {level: 2, name: 'Approach and solution'})).toBeVisible();
     await expect(page.getByRole('tablist', {name: /Problem/})).toHaveCount(0);
     await expect(page.getByRole('region', {name: 'Starter code'})).toContainText('No starter code yet');
     await expect(button(page, 'Run')).toHaveCount(0);

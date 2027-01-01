@@ -226,6 +226,11 @@
     box-shadow: var(--shadow-2);
   }
 
+  .actions button {
+    padding-right: var(--space-2);
+    padding-left: var(--space-2);
+  }
+
   .actions > button,
   .runSlot,
   .runSlot button {
@@ -259,6 +264,18 @@
 
   .left > div:first-child {
     padding-top: var(--space-4);
+  }
+
+  .left > div > [data-pane] {
+    margin-bottom: var(--space-4);
+  }
+
+  /* the section's h2 already says "Hints"; visibility (not display) keeps the #hints anchor scrollable while
+     screen readers hear one heading. The margin leaves the section's h2 in view above it. */
+  .left [data-pane='hints'] > h2 {
+    position: absolute;
+    visibility: hidden;
+    scroll-margin-top: calc(var(--ifm-navbar-height) + 4rem);
   }
 
   /* the section's h2 already says "Notes"; the label stays for screen readers */
