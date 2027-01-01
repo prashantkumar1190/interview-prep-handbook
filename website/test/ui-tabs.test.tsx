@@ -39,6 +39,17 @@ test('arrows, Home and End move the selection and the focus', () => {
   press('Home', 'First');
 });
 
+test('modifier+arrow is left to the browser (Alt+Left is Back)', () => {
+  render(<Demo />);
+  for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+    for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+      const unhandled = fireEvent.keyDown(selectedTab(), {key, [mod]: true});
+      expect(unhandled, `${mod}+${key}`).toBe(true); // not preventDefault-ed
+      expect(selectedTab().textContent).toBe('First');
+    }
+  }
+});
+
 test('each panel is labelled by its tab and only the selected one is shown', () => {
   const {container} = render(<Demo />);
   const panels = [...container.querySelectorAll<HTMLElement>('[role=tabpanel]')];

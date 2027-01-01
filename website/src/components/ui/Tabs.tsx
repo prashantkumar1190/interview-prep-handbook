@@ -15,6 +15,7 @@ export default function Tabs({label, tabs, selected, onSelect, stacked, idBase}:
   // a stale or unknown id (e.g. from the URL) must not leave every tab unfocusable and every panel hidden
   const current = tabs.some((t) => t.id === selected) ? selected : tabs[0]?.id;
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+Left is Back, Cmd+Left is line start: the browser's
     const i = tabs.findIndex((t) => t.id === current);
     const next = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1}[e.key];
     if (next === undefined) return;
