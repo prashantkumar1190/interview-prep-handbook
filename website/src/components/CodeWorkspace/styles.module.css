@@ -1,16 +1,14 @@
 .workspace {
-  margin: var(--space-5) 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .note,
 .muted,
-.hint {
+.notice,
+.notes {
   color: var(--c-text-muted);
-  font-size: 0.875rem;
-}
-
-.note {
-  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
 }
 
 .error {
@@ -18,88 +16,128 @@
   font-weight: 600;
 }
 
-.toolbar {
+/* language, save state, the wandbox notice and Run in one row */
+.head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--c-border);
 }
 
-.toolbar button,
-.toolbar select {
-  min-height: 44px;
-  min-width: 44px;
-}
-
-.toolbar select {
+.head select {
+  min-height: var(--row-h);
   font: inherit;
+  font-size: var(--text-lg); /* under 16px, phones zoom into the select on focus */
 }
 
-.grid {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: minmax(0, 1fr);
+.notice {
+  margin-left: auto;
 }
 
-@media (min-width: 997px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  padding: var(--space-1) var(--space-4);
+}
+
+.notes p {
+  margin: 0;
 }
 
 .editor {
   min-width: 0;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
+  border-bottom: 1px solid var(--c-border);
 }
 
+/* phones: the editor grows with its text (a capped one would be a second scroll region inside the page) */
 .editor :global(.cm-editor) {
-  min-height: 240px; /* no max-height: a capped editor becomes a scroll region axe flags as having no tabbable content */
+  min-height: 240px;
 }
 
 .output {
   min-width: 0;
-  min-height: 120px;
   max-height: 60vh;
-  padding: var(--space-3);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
   background: var(--c-surface);
   overflow: auto;
 }
 
-.output:focus-visible,
-.prev pre:focus-visible {
+.output:focus-visible {
   outline: 2px solid var(--c-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-.output pre,
-.prev pre {
-  margin: var(--space-2) 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  overflow: auto;
-  max-height: 50vh;
+.output > :first-child {
+  margin-top: 0;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
 }
 
 .examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-2);
   margin: 0 0 var(--space-2);
-  padding-left: var(--space-4);
+  padding: 0;
+  list-style: none;
 }
 
-.prev {
-  margin: var(--space-3) 0;
+/* tinted, and always with ✓/✗ and words: state is never colour alone */
+.examples li {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
-/* padding, not flex: a flex summary loses its disclosure triangle (matches Reveal) */
-.prev summary {
-  min-height: 44px;
-  padding: var(--space-3) 0;
+.examples .pass {
+  border-color: var(--c-success);
+  background: var(--c-success-bg);
+}
+
+.examples .fail {
+  border-color: var(--c-danger);
+  background: var(--c-danger-bg);
+}
+
+.pass strong {
+  color: var(--c-success);
+}
+
+.fail strong {
+  color: var(--c-danger);
+}
+
+.raw {
+  margin: var(--space-2) 0 0;
+}
+
+/* padding, not flex: a flex summary loses its disclosure triangle */
+.raw summary {
+  min-height: var(--row-h);
+  padding: var(--space-2) 0;
+  font-size: var(--text-md);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* wraps, so the output region is the only scroller */
+.raw pre {
+  margin: var(--space-2) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .sr {
@@ -109,4 +147,54 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* floats over the page just above the pinned bar (its containing block); only rendered below 997 px */
+.aside {
+  position: absolute;
+  right: var(--space-3);
+  bottom: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  background: var(--c-bg);
+}
+
+/* Phone tabs (data-view is set below 997 px only): Code shows the editor, Result the output. The live region
+   is in neither list, so a run is announced from any tab. */
+:global([data-view='problem']) :is(.head, .notes, .editor, .output),
+:global([data-view='code']) .output,
+:global([data-view='result']) :is(.head, .notes, .editor) {
+  display: none;
+}
+
+/* its own tab: the page scrolls, not a box inside it */
+:global([data-view='result']) .output {
+  max-height: none;
+}
+
+/* Desktop: the pane is the viewport's height. The editor takes what the header and results leave, and
+   scrolls inside itself both ways; the page never scrolls. */
+@media (min-width: 997px) {
+  .workspace {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .editor {
+    flex: 1;
+    min-height: 8rem;
+  }
+
+  .editor > div,
+  .editor :global(.cm-editor) {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .output {
+    flex: none;
+    max-height: 35vh;
+  }
 }

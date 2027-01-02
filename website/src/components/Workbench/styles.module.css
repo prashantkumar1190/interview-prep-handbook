@@ -1,0 +1,336 @@
+/* The doc page around a problem goes full width: no room kept for a (collapsed) sidebar, no container cap,
+   no 72ch reading measure. */
+:global(main:has([data-workbench])) {
+  max-width: none;
+}
+
+:global(main:has([data-workbench]) > .container) {
+  max-width: none;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+/* cancels the container's padding-top--md (1rem): Infima's utilities are !important inside a cascade layer,
+   which no unlayered rule can beat */
+.workbench {
+  margin-top: -1rem;
+}
+
+:global(.theme-doc-markdown:has(> [data-workbench])) {
+  max-width: none;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.bar header {
+  display: contents;
+}
+
+.bar h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.crumb {
+  color: var(--c-text-muted);
+}
+
+/* underlined: a link inside text must not rely on colour alone */
+.crumb a {
+  text-decoration: underline;
+}
+
+.track {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--c-text-muted);
+  font-size: var(--text-sm);
+}
+
+.track > span {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.track i {
+  width: 18px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-2);
+}
+
+.track i.filled {
+  background: var(--c-accent);
+}
+
+/* pushes the outcome and buttons to the right edge */
+.status {
+  margin-left: auto;
+  color: var(--c-text-muted);
+}
+
+.guess {
+  flex-basis: 100%;
+  font-size: var(--text-lg); /* under 16px, phones zoom into the select on focus */
+}
+
+.left,
+.right {
+  min-width: 0;
+}
+
+.left > [role='tabpanel'] {
+  padding: var(--space-4);
+}
+
+/* the statement is app content, not a reading page: 16px, and its headings stay below the 20px title */
+.left {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+}
+
+.left h2 {
+  font-size: var(--text-lg);
+}
+
+.left h3 {
+  font-size: var(--text-md);
+}
+
+/* examples are short input/output pairs: flat and close together, not a stack of floating cards */
+.left :global(.theme-code-block) {
+  margin-bottom: var(--space-3);
+  box-shadow: none;
+}
+
+.actions {
+  display: contents;
+}
+
+/* No starter: a quiet side panel that says how to practise, instead of an empty editor column */
+.noStarter {
+  padding: var(--space-5) var(--space-4);
+  color: var(--c-text-muted);
+  font-size: var(--text-md);
+}
+
+.noStarter p {
+  margin: 0 0 var(--space-2);
+}
+
+/* underlined: a link inside text must not rely on colour alone */
+.noStarter a {
+  text-decoration: underline;
+}
+
+.noStarterTitle {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.notes label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.notes textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: var(--text-lg) / 1.5 var(--font-sans); /* 16px: phones don't zoom into it */
+  resize: vertical;
+}
+
+.notes textarea:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.notesStatus {
+  min-height: 1.5em;
+  margin: var(--space-2) 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Desktop: the workbench fills the viewport below the top bar and each pane scrolls on its own. */
+@media (min-width: 997px) {
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--ifm-navbar-height));
+  }
+
+  .split {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    min-height: 0;
+  }
+
+  .left {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--c-border);
+  }
+
+  .left > [role='tablist'] {
+    flex: none;
+    padding: 0 var(--space-2);
+  }
+
+  .left > [role='tabpanel'] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  /* with a starter, the code pane fills the column and scrolls inside its editor and results, not as a whole */
+  .right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .right > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* without one, the statement gets the room and the note sits in a narrow side panel */
+  .workbench[data-has-starter='false'] .split {
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  }
+
+  .noStarter {
+    flex: 1;
+    background: var(--c-surface);
+  }
+}
+
+/* Phones and tablets: one column, and the actions pinned to the bottom (problem pages have no BottomNav). */
+@media (max-width: 996px) {
+  .actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--ifm-z-index-fixed);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--c-border);
+    background: var(--c-bg);
+    box-shadow: var(--shadow-2);
+  }
+
+  .actions button {
+    padding-right: var(--space-2);
+    padding-left: var(--space-2);
+  }
+
+  .actions > button,
+  .runSlot,
+  .runSlot button {
+    flex: 1;
+  }
+
+  .runSlot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    align-items: center;
+  }
+
+  /* the outcome message gets its own row, above the buttons */
+  .status {
+    flex-basis: 100%;
+  }
+
+  .status:not(:empty) {
+    margin-bottom: var(--space-2);
+  }
+
+  .views > [role='tablist'] > button {
+    flex: 1;
+  }
+
+  /* stacked sections, not nested tabs */
+  .left > div {
+    padding: 0 var(--space-4);
+  }
+
+  .left > div:first-child {
+    padding-top: var(--space-4);
+  }
+
+  .left > div > [data-pane] {
+    margin-bottom: var(--space-4);
+  }
+
+  /* the section's h2 already says "Hints"; visibility (not display) keeps the #hints anchor scrollable while
+     screen readers hear one heading. The margin leaves the section's h2 in view above it. */
+  .left [data-pane='hints'] > h2 {
+    position: absolute;
+    visibility: hidden;
+    scroll-margin-top: calc(var(--ifm-navbar-height) + 4rem);
+  }
+
+  /* the section's h2 already says "Notes"; the label stays for screen readers */
+  .notes label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* nothing may end up underneath the pinned bar: footer, focused controls, the back-to-top button */
+  :global(html:has([data-workbench])) {
+    scroll-padding-bottom: 96px;
+  }
+
+  :global(body:has([data-workbench]) .footer) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  :global(body:has([data-workbench]) .theme-back-to-top-button) {
+    bottom: 96px;
+  }
+}
+
+/* take focus when the control that showed them goes away; not in the tab order, so no ring */
+.verdict:focus {
+  outline: none;
+}
+
+/* padding, not flex: a flex summary loses its disclosure triangle */
+.reveal summary {
+  min-height: var(--row-h);
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  cursor: pointer;
+}

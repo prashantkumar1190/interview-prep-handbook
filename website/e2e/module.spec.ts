@@ -99,3 +99,33 @@ test('an unfinished pretest only offers the questions not yet answered', async (
   await page.reload();
   await expect(page.getByRole('button', {name: 'Take the 2-question pretest'})).toBeVisible();
 });
+
+test('a revisit moves lastOpenedAt but not readAt or updatedAt', async ({page}) => {
+  // undefined until the app has created the database and stored the visit
+  const stored = () => page.evaluate(() => new Promise<{readAt: number; updatedAt: number; lastOpenedAt: number} | undefined>((resolve) => {
+    const req = indexedDB.open('prep-handbook');
+    req.onupgradeneeded = () => req.transaction!.abort(); // never create the database ahead of the app
+    req.onerror = () => resolve(undefined);
+    req.onsuccess = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('modules')) { db.close(); resolve(undefined); return; }
+      const get = db.transaction('modules').objectStore('modules').get('sd-caching');
+      get.onsuccess = () => { db.close(); resolve(get.result); };
+    };
+  }));
+  await page.goto('learn/system-design/caching/');
+  await expect.poll(async () => (await stored())?.lastOpenedAt).toBeDefined();
+  const first = (await stored())!;
+  await page.reload();
+  await expect.poll(async () => (await stored())?.lastOpenedAt).toBeGreaterThan(first.lastOpenedAt);
+  const second = (await stored())!;
+  expect([second.readAt, second.updatedAt]).toEqual([first.readAt, first.updatedAt]);
+});
+
+test('phone: "Check answer" is a 44 px target', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 740});
+  await page.goto('learn/system-design/caching/');
+  const check = page.getByRole('button', {name: 'Check answer'}).first();
+  await check.scrollIntoViewIfNeeded();
+  expect((await check.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});

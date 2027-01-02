@@ -20,7 +20,8 @@ const editor = (page: Page) => page.getByRole('textbox', {name: 'Code editor'});
 const run = (page: Page) => page.getByRole('button', {name: 'Run', exact: true});
 async function open(page: Page) {
   await page.goto(URL);
-  await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded(); // the chunk loads when the slot nears the viewport
+  if (page.viewportSize()!.width < 997) await page.getByRole('tab', {name: 'Code'}).click(); // phones: the editor has its own tab
+  else await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded(); // the chunk loads when the slot nears the viewport
   await expect(editor(page)).toBeVisible();
 }
 async function typeDraft(page: Page, text: string) {
@@ -41,9 +42,10 @@ test('runs the starter and checks examples', async ({page}) => {
   const out = page.getByTestId('output');
   await expect(out).toContainText('[0, 1]');
   await expect(out).toContainText('[1, 2]');
-  await expect(page.getByText('Example 1 ✓')).toBeVisible();
-  await expect(page.getByText('Example 2 ✓')).toBeVisible();
-  await expect(page.getByTestId('run-meta')).toContainText(/\d+ ms/);
+  await expect(page.getByText('✓ Example 1')).toBeVisible();
+  await expect(page.getByText('✓ Example 2')).toBeVisible();
+  await expect(page.getByTestId('run-summary')).toContainText('2 of 2 pass');
+  await expect(page.getByTestId('run-summary')).toContainText(/\d+ ms/);
   expect(bodies).toHaveLength(1);
   expect(JSON.parse(bodies[0]).codes[0].code).toContain('class Solution');
 });
@@ -52,8 +54,8 @@ test('a wrong answer shows expected and actual, not just colour', async ({page})
   await mockRun(page, '[0, 1]\n[9, 9]\n');
   await open(page);
   await run(page).click();
-  await expect(page.getByText('Example 1 ✓')).toBeVisible();
-  const ex2 = page.getByText('Example 2 ✗');
+  await expect(page.getByText('✓ Example 1')).toBeVisible();
+  const ex2 = page.getByText('✗ Example 2');
   await expect(ex2).toBeVisible();
   await expect(page.getByTestId('examples')).toContainText('expected [1,2]');
   await expect(page.getByTestId('examples')).toContainText('got [9, 9]');
@@ -73,9 +75,15 @@ test.describe('runner failure', () => {
   });
 
   test('offline disables Run', async ({page, context}) => {
+    const bodies = await mockRun(page, '[0, 1]\n[1, 2]\n');
     await open(page);
     await context.setOffline(true);
     await expect(run(page)).toBeDisabled();
+    await run(page).click({force: true}); // aria-disabled only: the click and Mod+Enter must both be ignored
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await page.waitForTimeout(300);
+    expect(bodies).toHaveLength(0);
     await expect(page.getByText('Run needs internet')).toBeVisible();
     await context.setOffline(false);
     await expect(run(page)).toBeEnabled();
@@ -85,9 +93,16 @@ test.describe('runner failure', () => {
     await page.clock.install();
     await page.route(API, (route) => route.request().method() === 'OPTIONS' ? route.fulfill({status: 204, headers: CORS}) : new Promise(() => {}));
     await open(page);
-    await run(page).click();
+    let posts = 0;
+    page.on('request', (r) => { if (r.url() === API && r.method() === 'POST') posts++; });
+    await run(page).press('Enter');
     await expect(page.getByRole('button', {name: 'Stop'})).toBeVisible();
     await expect(run(page)).toBeDisabled();
+    await expect(run(page)).toBeFocused(); // pressing Run keeps focus on it
+    await run(page).click({force: true}); // no second run while one is in flight
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    expect(posts).toBe(1);
     // the wait is visible and announced, not just a greyed-out button
     await expect(page.getByTestId('output')).toContainText('Running on wandbox.org…');
     await expect(page.getByRole('status').filter({hasText: 'Running'})).toHaveCount(1);
@@ -95,8 +110,9 @@ test.describe('runner failure', () => {
     await expect(page.getByRole('alert')).toContainText('longer than 30 seconds');
     await expect(run(page)).toBeEnabled();
     await run(page).click();
-    await page.getByRole('button', {name: 'Stop'}).click();
+    await page.getByRole('button', {name: 'Stop'}).press('Enter');
     await expect(run(page)).toBeEnabled();
+    await expect(run(page)).toBeFocused(); // Stop is gone; focus goes back to Run
     await expect(page.getByRole('alert')).toHaveCount(0); // stopping is not an error
   });
 });
@@ -135,6 +151,7 @@ test('output is text and capped', async ({page}) => {
   await open(page);
   await run(page).click();
   await expect(page.getByTestId('output')).toContainText('<img src=x onerror=alert(1)>');
+  await page.getByText('Raw output').click(); // stdout and the truncation note sit in the collapsed raw output
   await expect(page.getByText('(output truncated)')).toBeVisible();
   await expect(page.getByTestId('output').locator('img')).toHaveCount(0);
   expect(dialog).toBe(false);
@@ -158,17 +175,19 @@ for (const scheme of ['light', 'dark'] as const) {
         await mockRun(page, '[0, 1]\n[9, 9]\n');
         await open(page);
         await run(page).click();
-        await expect(page.getByText('Example 2 ✗')).toBeVisible();
+        await expect(page.getByText('✗ Example 2')).toBeVisible();
         const v = (await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations;
         expect(v.map((x) => `${x.id}: ${x.nodes[0]?.target.join(' ')}`)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        // 44px below 997px or on touch; a desktop mouse gets the compact 36px row (the header's outcome buttons)
         for (const name of ['Run', 'Solved', "Couldn't solve"]) {
           const box = await page.getByRole('button', {name, exact: true}).boundingBox();
-          expect(box!.height).toBeGreaterThanOrEqual(44);
+          expect(box!.height, name).toBeGreaterThanOrEqual(device === 'phone' ? 44 : 36);
         }
-        const [ed, out] = await Promise.all([editor(page).boundingBox(), page.getByTestId('output').boundingBox()]);
-        if (device === 'desktop') expect(out!.x).toBeGreaterThan(ed!.x + ed!.width - 2); // beside
-        else expect(out!.y).toBeGreaterThan(ed!.y + ed!.height - 2); // stacked
+        // the results sit under the editor; on a phone they are on their own tab instead
+        if (device === 'phone') return expect(page.locator('.cm-editor')).toBeHidden();
+        const [ed, out] = await Promise.all([page.locator('.cm-editor').boundingBox(), page.getByTestId('output').boundingBox()]);
+        expect(out!.y).toBeGreaterThan(ed!.y + ed!.height - 2);
       });
     });
   }
@@ -259,9 +278,9 @@ const problemRecord = (page: Page, id: string) => page.evaluate((key) => new Pro
 test.describe('final fixes', () => {
   test('a problem with no starter can be marked solved, without loading the editor', async ({page}) => {
     const scripts: string[] = [];
-    page.on('response', async (r) => { if (r.url().endsWith('.js')) scripts.push(await r.text()); });
+    page.on('response', (r) => { if (r.url().endsWith('.js')) r.text().then((t) => scripts.push(t), () => {}); }); // a body is gone once its page navigates
     await page.goto('learn/dsa/problems/koko-eating-bananas/');
-    await page.getByTestId('problem-workspace').scrollIntoViewIfNeeded();
+    await page.getByTestId('no-starter').scrollIntoViewIfNeeded();
     await expect(page.getByText('No starter code yet')).toBeVisible();
     await page.getByRole('button', {name: 'Solved', exact: true}).click();
     await expect(page.getByText('Solved — re-solve tomorrow')).toBeVisible();
@@ -271,10 +290,11 @@ test.describe('final fixes', () => {
     await expect.poll(() => problemRecord(page, 'koko-eating-bananas')).toMatchObject({attempts: [{outcome: 'solved', lang: 'java'}]});
     expect((await problemRecord(page, 'koko-eating-bananas'))!.attempts[0].code).toBeUndefined();
     await page.goto('practice/');
+    await page.getByLabel('Search problems').fill('koko');
     await expect(page.getByTestId('practice-list').getByRole('listitem').filter({hasText: 'Koko Eating Bananas'})).toContainText('Solved');
     // control: a page with a starter does load CodeMirror, so the check above can fail
     await open(page);
-    expect(scripts.some((s) => s.includes('cm-scroller'))).toBe(true);
+    await expect.poll(() => scripts.some((s) => s.includes('cm-scroller'))).toBe(true);
   });
 
   test('a double-click on Solved records one attempt, and an untouched starter is not kept as a solution', async ({page}) => {
@@ -290,4 +310,112 @@ test.describe('final fixes', () => {
     await typeDraft(page, '// again'); // typing starts a new attempt
     await expect(page.getByRole('button', {name: 'Solved', exact: true})).toBeEnabled();
   });
+});
+
+test.describe('workbench right pane', () => {
+  test('results show a summary and per-example cards', async ({page}) => {
+    await mockRun(page, '[9, 9]\n[8, 8]\n');
+    await open(page);
+    await run(page).click();
+    await expect(page.getByTestId('run-summary')).toContainText('0 of 2 pass');
+    await expect(page.getByTestId('run-summary')).toContainText(/\d+ ms/);
+    const cards = page.getByTestId('examples').getByRole('listitem');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0)).toContainText('✗ Example 1');
+    await expect(cards.nth(0)).toContainText('expected [0,1], got [9, 9]');
+    await expect(cards.nth(1)).toContainText('✗ Example 2');
+    // the raw output is there, collapsed
+    const raw = page.getByTestId('output').locator('details', {hasText: 'Raw output'});
+    await expect(raw).not.toHaveAttribute('open', '');
+    await expect(raw.locator('pre')).toBeHidden();
+    await raw.locator('summary').click();
+    await expect(raw.locator('pre')).toHaveText('[9, 9]\n[8, 8]\n');
+  });
+
+  for (const viewport of [{width: 1280, height: 800}, {width: 1024, height: 768}]) {
+    test.describe(`${viewport.width}x${viewport.height}`, () => {
+      test.use({viewport});
+      test('fits a 1280x800 screen', async ({page}) => {
+        await mockRun(page, '[0, 1]\n[1, 2]\n');
+        await open(page);
+        await editor(page).click();
+        await page.keyboard.press('ControlOrMeta+End');
+        await page.keyboard.insertText(`\n// ${'x'.repeat(200)}`);
+        await run(page).click();
+        await expect(page.getByTestId('run-summary')).toContainText('2 of 2 pass');
+        for (const el of [run(page), page.getByTestId('run-summary'), page.getByRole('button', {name: 'Solved', exact: true})]) {
+          await expect(el).toBeInViewport({ratio: 1});
+        }
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        // the long line scrolls inside the editor: no wrap, no wider page
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        expect(await page.locator('.cm-scroller').evaluate((s) => s.scrollWidth > s.clientWidth)).toBe(true);
+        await expect(page.locator('.cm-lineWrapping')).toHaveCount(0);
+        await expect(page.locator('.cm-lineNumbers')).toBeVisible();
+      });
+    });
+  }
+
+  test('shortcuts never fire while typing', async ({page}) => {
+    await open(page);
+    const hints = page.getByRole('tablist', {name: 'Problem'}).getByRole('tab', {name: /Hints/});
+    await expect(hints).toHaveText('Hints · 0 of 3');
+    await editor(page).click();
+    await page.keyboard.type('hs');
+    await page.getByRole('tab', {name: 'Notes'}).click();
+    await page.getByRole('textbox', {name: 'Notes'}).click();
+    await page.keyboard.type('hs');
+    await page.locator('.navbar__search-input').first().fill('');
+    await page.locator('.navbar__search-input').first().pressSequentially('hs');
+    await expect(hints).toHaveText('Hints · 0 of 3');
+    await expect(page.getByText('Try a brute-force')).toHaveCount(0);
+    await expect(page.getByText('Saved', {exact: true})).toBeVisible(); // the notes save is done: the record exists
+    expect((await problemRecord(page, 'two-sum'))!.attempts).toEqual([]);
+    // control: outside a text field the same keys do act
+    await page.locator('.navbar__search-input').first().press('Escape');
+    await page.getByRole('tab', {name: 'Notes'}).focus();
+    await page.keyboard.press('h');
+    await expect(hints).toHaveText('Hints · 1 of 3');
+    await expect(hints).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Try a brute-force')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Show hint 2 of 3'})).toBeVisible();
+  });
+});
+
+test('Mod+S saves the draft, never marks it solved, and never opens the save dialog', async ({page}) => {
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.clock.install(); // timers stay frozen: only Mod+S can save the draft, not the 1 s autosave
+  await open(page);
+  const mac = await page.evaluate(() => /Mac|iP(hone|ad|od)/.test(navigator.platform));
+  await expect(page.getByRole('button', {name: 'Solved', exact: true}).locator('kbd')).toHaveCount(0);
+  await expect(run(page).locator('kbd')).toHaveText(mac ? '⌘↵' : 'Ctrl+↵');
+  await expect(page.getByTestId('workbench')).toContainText(mac ? '⌘S saves' : 'Ctrl+S saves');
+  await typeDraft(page, '// mine');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.getByText('Draft saved')).toBeVisible();
+  await page.getByRole('tab', {name: 'Problem'}).focus(); // outside the editor too: nothing is recorded
+  await page.keyboard.press('ControlOrMeta+s');
+  const rec = await problemRecord(page, 'two-sum') as {attempts: unknown[]; code: Record<string, string>} | null;
+  expect(rec!.attempts).toEqual([]);
+  expect(rec!.code.java).toBe('// mine');
+  await expect(page.getByTestId('problem-bar')).not.toContainText('Solved —');
+  await expect(page.getByRole('button', {name: 'Solved', exact: true})).toBeEnabled();
+  // the browser's Save dialog is suppressed: the keydown is cancelled
+  const cancelled = await page.evaluate(() => !document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 's', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true})));
+  expect(cancelled).toBe(true);
+  expect(downloads).toBe(0);
+  await page.reload();
+  await expect(editor(page)).toHaveText('// mine');
+});
+
+test('Mod+S on a page without an editor does nothing but suppress the dialog', async ({page}) => {
+  await page.goto('learn/dsa/problems/koko-eating-bananas/');
+  await page.getByRole('tab', {name: 'Problem'}).focus();
+  await page.keyboard.press('ControlOrMeta+s');
+  const cancelled = await page.evaluate(() => !document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 's', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true})));
+  expect(cancelled).toBe(true);
+  await page.waitForTimeout(300);
+  expect(await problemRecord(page, 'koko-eating-bananas')).toBeNull();
+  await expect(page.getByTestId('problem-bar')).not.toContainText('Solved —');
 });

@@ -17,6 +17,7 @@ function lww<T extends {id: string; updatedAt: number}>(local: T[], incoming: T[
 }
 
 const earliest = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.min(a, b));
+const latest = (a?: number, b?: number) => (a === undefined ? b : b === undefined ? a : Math.max(a, b));
 
 /** Module records merge field by field: a page visit on one device must not wipe notes typed on another. */
 function mergeModules(local: ModuleRecord[], incoming: ModuleRecord[]) {
@@ -29,7 +30,7 @@ function mergeModules(local: ModuleRecord[], incoming: ModuleRecord[]) {
     if (!a || !b) return winner;
     const older = winner === a ? b : a;
     const out = {id: winner.id, updatedAt: winner.updatedAt, readAt: earliest(a.readAt, b.readAt),
-      pretestAt: earliest(a.pretestAt, b.pretestAt), notes: winner.notes ?? older.notes};
+      pretestAt: earliest(a.pretestAt, b.pretestAt), lastOpenedAt: latest(a.lastOpenedAt, b.lastOpenedAt), notes: winner.notes ?? older.notes};
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as unknown as ModuleRecord;
   });
   return {records: merged, added, updated};
@@ -38,7 +39,7 @@ function mergeModules(local: ModuleRecord[], incoming: ModuleRecord[]) {
 const unionByTs = <T extends {ts: number}>(a: T[], b: T[]) =>
   [...new Map([...a, ...b].map((x) => [x.ts, x])).values()].sort((x, y) => x.ts - y.ts);
 
-/** Problems merge field by field: the newer record wins status and ladder; attempts and guesses are a union by ts; drafts per language. */
+/** Problems merge field by field: the newer record wins status and ladder; attempts and guesses are a union by ts; drafts per language; notes survive a record without them. */
 function mergeProblems(local: ProblemRecord[], incoming: ProblemRecord[]) {
   const {records, added, updated} = lww(local, incoming);
   const mine = new Map(local.map((r) => [r.id, r]));
@@ -49,7 +50,7 @@ function mergeProblems(local: ProblemRecord[], incoming: ProblemRecord[]) {
     if (!a || !b) return winner;
     const older = winner === a ? b : a;
     return {...winner, attempts: unionByTs(a.attempts, b.attempts), patternGuesses: unionByTs(a.patternGuesses, b.patternGuesses),
-      code: {...older.code, ...winner.code}};
+      code: {...older.code, ...winner.code}, notes: winner.notes ?? older.notes};
   });
   return {records: merged, added, updated};
 }

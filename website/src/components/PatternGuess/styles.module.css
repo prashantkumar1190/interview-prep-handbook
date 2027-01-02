@@ -6,11 +6,18 @@
   margin-bottom: var(--space-3);
 }
 
-.form select,
-.form button {
-  min-height: 44px;
+/* the same height, edge and radius as the app's buttons and fields (44px on touch, via --row-h) */
+.form select {
+  min-height: var(--row-h);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
 }
 
-.form select {
-  font: inherit;
+.form select:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
 }

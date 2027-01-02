@@ -19,9 +19,9 @@ export interface PatternGuessLog { ts: number; guess: string; correct: boolean }
 export interface ProblemRecord {
   id: string; status: 'attempted' | 'solved' | 'mastered'; ladderStep: 0 | 1 | 2 | 3;
   nextResolveAt?: number; attempts: ProblemAttempt[]; code: Partial<Record<Lang, string>>;
-  patternGuesses: PatternGuessLog[]; updatedAt: number;
+  patternGuesses: PatternGuessLog[]; notes?: string; updatedAt: number;
 }
-export interface ModuleRecord { id: string; readAt?: number; pretestAt?: number; notes?: string; updatedAt: number }
+export interface ModuleRecord { id: string; readAt?: number; pretestAt?: number; lastOpenedAt?: number; notes?: string; updatedAt: number }
 export interface Settings { retention: number; newPerDay: number; reviewsPerDay: number; confidencePrompt: boolean; patternHidden: boolean; updatedAt: number }
 export interface ExportFile {
   app: 'prep-handbook'; schemaVersion: number; contentVersion: string; exportedAt: number;

@@ -1,5 +1,12 @@
 @import url('./tokens.css');
 
+/* Self-hosted (CSP font-src 'self', offline): webpack emits these as same-origin assets. */
+@import url('@fontsource/ibm-plex-sans/latin-400.css');
+@import url('@fontsource/ibm-plex-sans/latin-500.css');
+@import url('@fontsource/ibm-plex-sans/latin-600.css');
+@import url('@fontsource/ibm-plex-mono/latin-400.css');
+@import url('@fontsource/ibm-plex-mono/latin-500.css');
+
 /* Map design tokens onto Infima. `html[data-theme]` (always present) outranks Infima's own
    `html[data-theme='dark']` rules by source order, so tokens drive both themes. */
 html[data-theme] {
@@ -28,6 +35,14 @@ html[data-theme] {
   --ifm-card-border-radius: var(--radius-md);
   --ifm-transition-fast: var(--dur-fast);
   --docusaurus-highlighted-code-line-bg: var(--c-code-line-highlight);
+}
+
+/* Form controls don't inherit the page font by default, which leaves buttons in the system face. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 /* Long-form reading: comfortable size, leading and measure. */
@@ -101,4 +116,73 @@ html .markdown > h4 {
 /* Search plugin's "⌘ K" hint is light grey on light grey (~1.4:1); dark theme already passes */
 html[data-theme='light'] .navbar kbd {
   color: var(--c-text-muted);
+}
+
+/* Workbench top bar: slim, a border instead of a shadow, the active item on a subtle surface. */
+html {
+  --ifm-navbar-height: 48px;
+  --ifm-navbar-padding-vertical: var(--space-2);
+  --ifm-navbar-shadow: none;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--text-md);
+}
+
+@media (min-width: 997px) {
+  .navbar__link {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--c-text-muted);
+  }
+
+  /* surface and weight: the current screen is never shown by colour alone */
+  .navbar__link:hover,
+  .navbar__link--active {
+    background: var(--c-surface-2);
+    color: var(--c-text);
+  }
+
+  .navbar__item {
+    padding-right: var(--space-1);
+    padding-left: var(--space-1);
+  }
+}
+
+/* Touch screens at any width (a landscape tablet gets the desktop bar): 44px targets fit the 48px bar.
+   Scoped to .navbar__inner so the mobile menu, also inside .navbar, is untouched. */
+@media (pointer: coarse) {
+  html {
+    --ifm-navbar-padding-vertical: 2px;
+  }
+
+  .navbar__inner .navbar__brand,
+  .navbar__inner .navbar__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .navbar__inner .clean-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* the colour toggle sits in a fixed 32px box */
+  .navbar__inner div:not(.navbar__items):has(> .clean-btn) {
+    width: 44px;
+    height: 44px;
+  }
+
+  .navbar__inner .navbar__search-input {
+    height: 44px;
+  }
+}
+
+/* that display rule must not bring the links back into the collapsed bar */
+@media (pointer: coarse) and (max-width: 996px) {
+  .navbar__inner .navbar__link {
+    display: none;
+  }
 }

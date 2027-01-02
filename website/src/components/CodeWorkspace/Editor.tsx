@@ -1,6 +1,6 @@
 import {useEffect, useRef} from 'react';
 import {Compartment, EditorState, type Extension} from '@codemirror/state';
-import {EditorView, keymap} from '@codemirror/view';
+import {EditorView, keymap, lineNumbers} from '@codemirror/view';
 import {defaultKeymap, history, historyKeymap, indentWithTab} from '@codemirror/commands';
 import {HighlightStyle, StreamLanguage, syntaxHighlighting} from '@codemirror/language';
 import {tags as t} from '@lezer/highlight';
@@ -24,6 +24,7 @@ const theme = EditorView.theme({
   '&.cm-focused': {outline: '2px solid var(--c-accent)', outlineOffset: '2px'},
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {backgroundColor: 'var(--c-code-line-highlight)'},
   '.cm-scroller': {fontFamily: 'var(--font-mono)'},
+  '.cm-gutters': {backgroundColor: 'var(--c-bg)', color: 'var(--c-text-muted)', border: 'none'},
 });
 const highlight = HighlightStyle.define([
   {tag: [t.keyword, t.modifier, t.operatorKeyword], color: 'var(--c-accent)'},
@@ -54,8 +55,10 @@ export default function Editor({lang, initial, onChange, onRun}: Props) {
         extensions: [
           history(),
           keymap.of([{key: 'Mod-Enter', run: () => (cb.current.onRun(), true)}, indentWithTab, ...defaultKeymap, ...historyKeymap]),
-          theme, syntaxHighlighting(highlight), EditorView.lineWrapping, language.of([]),
-          EditorView.contentAttributes.of({'aria-label': 'Code editor'}),
+          // no soft wrap: long lines scroll sideways inside the editor
+          lineNumbers(), theme, syntaxHighlighting(highlight), language.of([]),
+          // tabindex: the scroller is a scroll region, and axe wants a tabbable element inside it
+          EditorView.contentAttributes.of({'aria-label': 'Code editor', tabindex: '0'}),
           EditorView.updateListener.of((u) => u.docChanged && cb.current.onChange(u.state.doc.toString())),
         ],
       }),

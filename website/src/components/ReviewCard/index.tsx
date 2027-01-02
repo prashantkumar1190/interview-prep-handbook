@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {CardItem} from '../../core/content-types/types';
 import type {Rating} from '../../core/srs/scheduler';
+import {Button, Card} from '../ui';
 import GradeBar from '../GradeBar';
 import ConfidencePicker, {type Confidence} from '../ConfidencePicker';
 import styles from './styles.module.css';
@@ -34,14 +35,14 @@ export default function ReviewCard({item, previews, askConfidence, onGraded}: Pr
   });
 
   return (
-    <article className={styles.card}>
+    <Card as="article">
       <div className={styles.question} dangerouslySetInnerHTML={{__html: item.qHtml}} />
       {!revealed && askConfidence && <ConfidencePicker value={confidence} onChange={setConfidence} />}
       {!revealed && (
-        <button type="button" className="button button--primary button--lg" onClick={() => setRevealed(true)}
+        <Button variant="primary" kbd="Space" onClick={() => setRevealed(true)}
           aria-keyshortcuts="Space">
-          Show answer <kbd className={styles.key}>Space</kbd>
-        </button>
+          Show answer
+        </Button>
       )}
       <div aria-live="polite">
         {revealed && (
@@ -52,6 +53,6 @@ export default function ReviewCard({item, previews, askConfidence, onGraded}: Pr
           </>
         )}
       </div>
-    </article>
+    </Card>
   );
 }

@@ -31,7 +31,7 @@ export default function QuizQuestion({qHtml, options, answer, explainHtml, onAns
         ))}
       </div>
       {!checked && (
-        <button type="button" className="button button--primary" disabled={picked === null}
+        <button type="button" className={clsx('button button--primary', styles.check)} disabled={picked === null}
           onClick={() => { setChecked(true); onAnswer?.(picked === answer); }}>
           Check answer
         </button>

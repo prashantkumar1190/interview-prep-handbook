@@ -86,6 +86,14 @@ The body is a set of `##` sections. [Two Sum](content/dsa/10-problems/two-sum.md
 
 The approach and solution render on the page only; they are never shipped in the problem's JSON. Code runs on [wandbox.org](https://wandbox.org) only when the reader presses Run, and the workspace says so: "Code runs on wandbox.org — don't paste secrets."
 
+## App screens
+
+Home, Today, Practice, Progress, Quiz and problem pages are built from the shared components in `website/src/components/ui` (Button, Pill, SegmentedControl, Tabs, ProgressBar, Kbd, Card) and the design tokens in `website/src/css/tokens.css`. Use those rather than restyling per component:
+
+- **Tokens only.** No raw hex outside `tokens.css` (stylelint fails the build); add a token, with a light and a dark value, and extend `test/tokens.test.ts` if it carries text or a control edge.
+- **44 px touch targets.** Size controls with `var(--row-h)`: 36 px with a mouse, 44 px under `(pointer: coarse)` or below 997 px.
+- **Never colour alone.** Links in text are underlined; state also shows as text or shape (✓/✗, "Due today", the switch knob).
+
 ## Check your change
 
 From `website/`:

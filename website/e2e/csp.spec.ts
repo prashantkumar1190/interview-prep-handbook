@@ -1,7 +1,7 @@
 import {test, expect, type Page} from '@playwright/test';
 
 const PAGES = ['', 'learn/system-design/caching/', 'learn/system-design/apis-services/apis/', 'learn/dsa/problems/two-sum/',
-  'learn/system-design/sql-vs-nosql/', 'today/', 'practice/', 'progress/'];
+  'learn/system-design/sql-vs-nosql/', 'today/', 'practice/', 'progress/', 'quiz/'];
 
 async function watch(page: Page) {
   await page.addInitScript(() => {

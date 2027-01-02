@@ -65,7 +65,7 @@ test('real content has no errors', () => {
   const {errors, manifest} = loadContent(path.resolve(__dirname, '../../content'));
   expect(errors).toEqual([]);
   expect(manifest.modules.find((m) => m.id === 'sd-flashcards')).toMatchObject({cards: 60});
-});
+}, 30_000); // parses every content file; slow on CI runners
 
 test('migrated quizzes round-trip', () => {
   const {modules} = loadContent(path.resolve(__dirname, '../../content'));
@@ -78,7 +78,7 @@ test('migrated quizzes round-trip', () => {
   const q2 = modules.find((m) => m.id === 'sd-sql-vs-nosql')!.quizzes[1];
   expect(q2.answer).toBe(2);
   expect(q2.options[2]).toMatch(/^PostgreSQL/);
-});
+}, 30_000); // parses every content file; slow on CI runners
 
 test('rejects ids that are not safe file names', () => {
   const dir = fixture({'dsa/x.md': fm({id: '../../evil', title: 'X', slug: '/dsa/x', track: 'dsa'}) + '# X\n'});

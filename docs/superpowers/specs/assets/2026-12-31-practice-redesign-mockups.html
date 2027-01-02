@@ -1,0 +1,242 @@
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .scr { margin: 0 0 44px; }
+  .scr > h3 { margin: 0 0 4px; }
+  .scr > p { margin: 0 0 12px; color: #555; max-width: 75ch; }
+  .W { --ink:#1b2230; --mut:#5b6576; --line:#dce2ea; --bg:#f6f8fa; --card:#fff; --acc:#3346d3; --acc-bg:#eceefc;
+       --ok:#157f3b; --ok-bg:#e3f4e8; --warn:#8a5a00; --warn-bg:#fdf1d6; --bad:#c0362c; --bad-bg:#fbe9e7;
+       font-family:'IBM Plex Sans',sans-serif; font-size:13px; color:var(--ink); background:var(--bg);
+       border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgb(0 0 0 / 12%); display:flex; flex-direction:column; }
+  .W code, .W .mono { font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .W kbd { font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--mut); border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; margin-left:6px; background:#fff; }
+  .W .top { height:48px; flex:none; display:flex; align-items:center; gap:22px; padding:0 18px; background:#fff; border-bottom:1px solid var(--line); }
+  .W .brand { display:flex; align-items:center; gap:8px; font-weight:600; }
+  .W .brand i { width:22px; height:22px; border-radius:6px; background:var(--acc); display:inline-block; }
+  .W .top nav { display:flex; gap:4px; }
+  .W .top nav a { padding:6px 10px; border-radius:6px; color:var(--mut); }
+  .W .top nav a.on { color:var(--ink); background:var(--bg); font-weight:500; }
+  .W .top nav .n { background:var(--acc); color:#fff; border-radius:8px; font-size:10px; padding:0 5px; margin-left:4px; }
+  .W .sess { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--mut); font-size:12px; }
+  .W .sess .t { width:120px; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+  .W .sess .t b { display:block; height:100%; width:37%; background:var(--acc); }
+  .W .search { border:1px solid var(--line); border-radius:6px; padding:5px 10px; color:var(--mut); width:170px; display:flex; justify-content:space-between; }
+  .W .btn { border:1px solid #c9d1dc; background:#fff; border-radius:6px; padding:6px 12px; font:inherit; font-weight:500; color:var(--ink); white-space:nowrap; }
+  .W .btn.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .W .btn.pri kbd { color:#dfe3ff; border-color:#5a6be0; background:transparent; }
+  .W .pill { border-radius:4px; padding:1px 7px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .W .easy { background:var(--ok-bg); color:var(--ok); } .W .med { background:var(--warn-bg); color:var(--warn); } .W .hard { background:var(--bad-bg); color:var(--bad); }
+  .W .bar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; } .W .bar b { display:block; height:100%; background:var(--acc); }
+
+  /* problem page */
+  .P { height:600px; }
+  .P .sub { height:52px; flex:none; display:flex; align-items:center; gap:12px; padding:0 18px; background:#fff; border-bottom:1px solid var(--line); }
+  .P .crumb { color:var(--mut); } .P h4 { margin:0; font-size:16px; font-weight:600; }
+  .P .ladder { display:flex; align-items:center; gap:4px; color:var(--mut); font-size:11.5px; margin-left:6px; }
+  .P .ladder i { width:16px; height:6px; border-radius:3px; background:var(--line); } .P .ladder i.f { background:var(--acc); }
+  .P .split { flex:1; display:grid; grid-template-columns:minmax(0,42fr) minmax(0,58fr); min-height:0; }
+  .P .left { background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .P .tabs { display:flex; gap:2px; padding:0 14px; border-bottom:1px solid var(--line); flex:none; }
+  .P .tabs span { padding:11px 10px; color:var(--mut); } .P .tabs span.on { color:var(--ink); font-weight:600; box-shadow:inset 0 -2px var(--acc); }
+  .P .pane { padding:16px 18px; line-height:1.6; overflow:hidden; }
+  .P .pane p { margin:0 0 12px; max-width:62ch; }
+  .P .hint { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .P .hint b { display:block; font-size:11.5px; color:var(--mut); margin-bottom:2px; font-weight:600; }
+  .P .hint.next { border-style:dashed; color:var(--mut); display:flex; justify-content:space-between; align-items:center; }
+  .P .right { min-width:0; display:flex; flex-direction:column; min-height:0; }
+  .P .edh { flex:none; display:flex; align-items:center; gap:10px; padding:8px 12px; background:#fff; border-bottom:1px solid var(--line); }
+  .P .sel { border:1px solid var(--line); border-radius:6px; padding:4px 10px; }
+  .P .note { color:var(--mut); font-size:11.5px; }
+  .P .code { flex:1; white-space:nowrap; background:#fff; font-family:'IBM Plex Mono',monospace; font-size:12.5px; line-height:1.7; padding:10px 0; display:grid; grid-template-columns:40px 1fr; overflow:hidden; }
+  .P .ln { color:#a3acba; text-align:right; padding-right:12px; } .P .kw { color:var(--acc); } .P .cm { color:#8a94a5; }
+  .P .res { flex:none; border-top:1px solid var(--line); padding:10px 12px 12px; }
+  .P .sum { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .P .sum .ok { background:var(--ok-bg); color:var(--ok); border-radius:4px; padding:1px 8px; font-weight:600; }
+  .P .cases { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .P .case { background:#fff; border:1px solid var(--line); border-left:3px solid var(--ok); border-radius:6px; padding:7px 10px; font-family:'IBM Plex Mono',monospace; font-size:11.5px; }
+  .P .case b { font-family:'IBM Plex Sans'; color:var(--ok); }
+
+  /* home */
+  .H { height:auto; }
+  .H .wrap { padding:28px 32px 32px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:22px; }
+  .H h4 { margin:0 0 2px; font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  .H .lead { color:var(--mut); margin:0 0 16px; font-size:14px; }
+  .H .card { background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .H .queue { padding:6px 0; }
+  .H .qi { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid #eef1f5; }
+  .H .qi:last-child { border-bottom:0; }
+  .H .kind { width:74px; color:var(--mut); font-size:11.5px; }
+  .H .qi .t { flex:1; }
+  .H .qfoot { display:flex; align-items:center; gap:12px; padding:12px 16px; border-top:1px solid var(--line); }
+  .H .qfoot .sp { flex:1; color:var(--mut); }
+  .H .side h5 { margin:0 0 10px; font-size:13px; font-weight:600; }
+  .H .cont { padding:14px 16px; margin-bottom:18px; display:flex; gap:12px; align-items:center; }
+  .H .cont .t { flex:1; } .H .cont small { color:var(--mut); display:block; }
+  .H .trk { display:grid; grid-template-columns:110px 1fr 54px; gap:10px; align-items:center; padding:7px 0; }
+  .H .trk span:last-child { color:var(--mut); text-align:right; font-size:12px; }
+  .H .pat { grid-column:1 / -1; }
+  .H .pats { display:grid; grid-template-columns:repeat(17,1fr); gap:6px; align-items:end; height:80px; padding:10px 16px 0; }
+  .H .pats i { display:block; background:var(--line); border-radius:3px 3px 0 0; position:relative; }
+  .H .pats i b { position:absolute; inset:auto 0 0 0; background:var(--acc); border-radius:3px 3px 0 0; }
+  .H .patl { display:grid; grid-template-columns:repeat(17,1fr); gap:6px; padding:6px 16px 14px; color:var(--mut); font-size:10px; text-align:center; }
+
+  /* practice list */
+  .L { height:620px; }
+  .L .wrap { padding:22px 32px; overflow:hidden; }
+  .L h4 { margin:0; font-size:20px; font-weight:600; }
+  .L .head { display:flex; align-items:baseline; gap:14px; margin-bottom:14px; }
+  .L .head .mut { color:var(--mut); }
+  .L .head .bar { width:180px; margin-left:auto; align-self:center; }
+  .L .filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .L .in { border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 10px; width:200px; color:var(--mut); }
+  .L .seg { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#fff; }
+  .L .seg span { padding:6px 10px; color:var(--mut); border-right:1px solid var(--line); } .L .seg span:last-child { border-right:0; }
+  .L .seg span.on { background:var(--acc-bg); color:var(--acc); font-weight:600; }
+  .L .tog { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--mut); }
+  .L .sw { width:30px; height:18px; border-radius:9px; background:var(--line); position:relative; } .L .sw::after { content:''; position:absolute; left:2px; top:2px; width:14px; height:14px; border-radius:7px; background:#fff; }
+  .L .grp { background:#fff; border:1px solid var(--line); border-radius:10px; margin-bottom:10px; }
+  .L .gh { display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line); font-weight:600; }
+  .L .gh .c { color:var(--mut); font-weight:400; } .L .gh .bar { width:120px; margin-left:auto; }
+  .L .row { display:grid; grid-template-columns:22px minmax(0,1fr) 64px 92px 90px; gap:10px; align-items:center; padding:7px 14px; border-bottom:1px solid #eef1f5; }
+  .L .row:last-child { border-bottom:0; }
+  .L .cb { width:15px; height:15px; border:1.5px solid #b7c0cd; border-radius:4px; }
+  .L .cb.on { background:var(--ok); border-color:var(--ok); position:relative; } .L .cb.on::after { content:'✓'; color:#fff; font-size:11px; position:absolute; left:2px; top:-2px; }
+  .L .row a { color:var(--ink); }
+  .L .st { font-size:11.5px; color:var(--mut); } .L .st.due { color:var(--acc); font-weight:600; } .L .st.done { color:var(--ok); }
+  .L .run { font-size:11.5px; color:var(--mut); }
+  .L .gh.closed { border-bottom:0; }
+
+  /* phone */
+  .phones { display:flex; gap:24px; flex-wrap:wrap; }
+  .Ph { width:340px; height:640px; border-radius:24px; }
+  .Ph .top { gap:10px; padding:0 14px; } .Ph .top nav, .Ph .search { display:none; }
+  .Ph .ptitle { padding:12px 14px 8px; background:#fff; display:flex; align-items:center; gap:8px; }
+  .Ph .ptitle h4 { margin:0; font-size:16px; }
+  .Ph .ptabs { display:grid; grid-template-columns:repeat(3,1fr); background:#fff; border-bottom:1px solid var(--line); }
+  .Ph .ptabs span { text-align:center; padding:12px 0; color:var(--mut); } .Ph .ptabs span.on { color:var(--ink); font-weight:600; box-shadow:inset 0 -2px var(--acc); }
+  .Ph .body { flex:1; background:#fff; padding:12px 14px; overflow:hidden; }
+  .Ph .code { font-family:'IBM Plex Mono',monospace; font-size:12px; line-height:1.7; white-space:nowrap; overflow:hidden; }
+  .Ph .act { flex:none; display:flex; gap:8px; padding:10px 14px; background:#fff; border-top:1px solid var(--line); }
+  .Ph .act .btn { flex:1; padding:11px 0; text-align:center; }
+  .Ph .bn { flex:none; display:grid; grid-template-columns:repeat(4,1fr); background:#fff; border-top:1px solid var(--line); }
+  .Ph .bn span { text-align:center; padding:12px 0 14px; color:var(--mut); font-size:11.5px; } .Ph .bn span.on { color:var(--acc); font-weight:600; }
+</style>
+
+<h2>Workbench, refined: four screens</h2>
+<p class="subtitle">A's layout, one slim top bar on every page, B's inline hints and session progress, C's keyboard hints. Tell me what to change on any screen.</p>
+
+<div class="scr">
+  <h3>1. Problem page (desktop)</h3>
+  <p>Hints open one below the other in the Hints tab. Solved and Couldn't solve live in the header so they work on every problem, with or without starter code. The run result shows a summary plus one card per example.</p>
+  <div class="W P">
+    <div class="top"><span class="brand"><i></i>Prep Handbook</span><nav><a>Today<span class="n">5</span></a><a>Learn</a><a class="on">Practice</a><a>Progress</a></nav>
+      <div class="sess">Today 3 of 8<div class="t"><b></b></div></div><div class="search">Search<kbd>⌘K</kbd></div></div>
+    <div class="sub"><span class="crumb">Practice / Arrays &amp; Hashing /</span><h4>Two Sum</h4><span class="pill easy">Easy</span>
+      <span class="ladder" title="Re-solve schedule"><i class="f"></i><i></i><i></i><i></i>&nbsp;back tomorrow if solved</span>
+      <span style="flex:1"></span><button class="btn">Couldn't solve</button><button class="btn">Solved<kbd>⌘S</kbd></button></div>
+    <div class="split">
+      <div class="left">
+        <div class="tabs"><span>Problem</span><span class="on">Hints · 1 of 3</span><span>Solution</span><span>Notes</span></div>
+        <div class="pane">
+          <div class="hint"><b>Hint 1</b>Checking every pair is O(n²). What would let you answer "have I already seen <code>target − x</code>?" in O(1)?</div>
+          <div class="hint next">Show hint 2 <kbd>H</kbd></div>
+          <p style="color:var(--mut);margin-top:16px">Hints stay open once you've seen them, so you can come back to the problem tab without losing them.</p>
+        </div>
+      </div>
+      <div class="right">
+        <div class="edh"><span class="sel">Java ▾</span><span class="note">Draft saved</span><span style="flex:1"></span><span class="note">Runs on wandbox.org, so don't paste secrets</span><button class="btn pri">Run<kbd>⌘↵</kbd></button></div>
+        <div class="code"><div class="ln">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12</div><div><span class="kw">class</span> Solution {<br>&nbsp;&nbsp;<span class="kw">public int</span>[] twoSum(<span class="kw">int</span>[] nums, <span class="kw">int</span> target) {<br>&nbsp;&nbsp;&nbsp;&nbsp;Map&lt;Integer, Integer&gt; seen = <span class="kw">new</span> HashMap&lt;&gt;();<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">for</span> (<span class="kw">int</span> i = 0; i &lt; nums.length; i++) {<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Integer j = seen.get(target - nums[i]);<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> (j != <span class="kw">null</span>) <span class="kw">return new int</span>[]{j, i};<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;seen.put(nums[i], i);<br>&nbsp;&nbsp;&nbsp;&nbsp;}<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return new int</span>[]{};<br>&nbsp;&nbsp;}<br>&nbsp;&nbsp;<span class="cm">// main() prints one line per example</span><br>}</div></div>
+        <div class="res"><div class="sum"><span class="ok">2 of 2 pass</span><span style="color:var(--mut)">1.9 s · Mark it solved when you're happy with it</span></div>
+          <div class="cases"><div class="case"><b>✓ Example 1</b>&nbsp; got [0,1]</div><div class="case"><b>✓ Example 2</b>&nbsp; got [1,2]</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scr">
+  <h3>2. Home: what to do today</h3>
+  <p>Opens on today's plan, not a brochure: what's due, with one button to start. Beside it, where you left off and how each track is going. The strip at the bottom is problems solved per pattern, in learning order.</p>
+  <div class="W H">
+    <div class="top"><span class="brand"><i></i>Prep Handbook</span><nav><a>Today<span class="n">8</span></a><a>Learn</a><a>Practice</a><a>Progress</a></nav><div class="search" style="margin-left:auto">Search<kbd>⌘K</kbd></div></div>
+    <div class="wrap">
+      <div>
+        <h4>8 things to review today</h4>
+        <p class="lead">About 20 minutes. Cards and problems are mixed so you switch between remembering and doing.</p>
+        <div class="card queue">
+          <div class="qi"><span class="kind">Card</span><span class="t">When does write-behind caching lose data?</span><span class="st" style="color:var(--mut)">Caching</span></div>
+          <div class="qi"><span class="kind">Re-solve</span><span class="t">Two Sum</span><span class="pill easy">Easy</span></div>
+          <div class="qi"><span class="kind">Card</span><span class="t">Why does a consumer group cap parallelism?</span><span style="color:var(--mut)">Messaging</span></div>
+          <div class="qi"><span class="kind">Card</span><span class="t">What does the token bucket's burst size control?</span><span style="color:var(--mut)">Rate limiter</span></div>
+          <div class="qi"><span class="kind">Re-solve</span><span class="t">Koko Eating Bananas</span><span class="pill med">Medium</span></div>
+          <div class="qfoot"><span class="sp">5 cards · 2 re-solves · 1 new</span><button class="btn pri">Start review</button></div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card cont"><div class="t">Continue reading<small>Caching · pretest done, 40% through</small></div><button class="btn">Open</button></div>
+        <h5>Tracks</h5>
+        <div class="trk"><span>DSA</span><div class="bar"><b style="width:22%"></b></div><span>Learning</span></div>
+        <div class="trk"><span>System design</span><div class="bar"><b style="width:41%"></b></div><span>Practising</span></div>
+        <div class="trk"><span>AI engineering</span><div class="bar"><b style="width:8%"></b></div><span>Started</span></div>
+        <div class="trk"><span>Senior &amp; staff</span><div class="bar"><b style="width:0"></b></div><span>Not yet</span></div>
+        <div class="trk"><span>Behavioral</span><div class="bar"><b style="width:0"></b></div><span>Not yet</span></div>
+      </div>
+      <div class="card pat">
+        <div style="display:flex;justify-content:space-between;padding:12px 16px 0"><strong>Problems solved by pattern</strong><span style="color:var(--mut)">23 of 140 · 3 mastered</span></div>
+        <div class="pats">
+          <i style="height:100%"><b style="height:67%"></b></i><i style="height:100%"><b style="height:60%"></b></i><i style="height:100%"><b style="height:50%"></b></i><i style="height:100%"><b style="height:43%"></b></i><i style="height:100%"><b style="height:29%"></b></i><i style="height:100%"><b style="height:18%"></b></i><i style="height:100%"><b style="height:9%"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i><i style="height:100%"><b style="height:0"></b></i>
+        </div>
+        <div class="patl"><span>Arrays</span><span>2 ptr</span><span>Window</span><span>Stack</span><span>Search</span><span>Lists</span><span>Trees</span><span>Tries</span><span>Heap</span><span>Backtr.</span><span>Graphs</span><span>Adv. gr.</span><span>1D DP</span><span>2D DP</span><span>Greedy</span><span>Interv.</span><span>Math</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scr">
+  <h3>3. Practice list</h3>
+  <p>Grouped by pattern in learning order, easy first, each group with its own progress. Tick the box to mark a problem solved straight from the list. With "Hide patterns" on, the groups become numbered sets with no names.</p>
+  <div class="W L">
+    <div class="top"><span class="brand"><i></i>Prep Handbook</span><nav><a>Today<span class="n">8</span></a><a>Learn</a><a class="on">Practice</a><a>Progress</a></nav><div class="search" style="margin-left:auto">Search<kbd>⌘K</kbd></div></div>
+    <div class="wrap">
+      <div class="head"><h4>Practice</h4><span class="mut">23 of 140 solved · 2 due today</span><div class="bar"><b style="width:16%"></b></div></div>
+      <div class="filters"><div class="in">Search problems</div>
+        <div class="seg"><span class="on">All</span><span>Not started</span><span>Due</span><span>Solved</span></div>
+        <div class="seg"><span>Easy</span><span>Medium</span><span>Hard</span></div>
+        <div class="tog"><div class="sw"></div>Hide patterns</div></div>
+      <div class="grp">
+        <div class="gh">Arrays &amp; Hashing <span class="c">6 of 9</span><div class="bar"><b style="width:67%"></b></div></div>
+        <div class="row"><span class="cb on"></span><a>Two Sum</a><span class="pill easy">Easy</span><span class="st due">Due today</span><span class="run">Runs code</span></div>
+        <div class="row"><span class="cb on"></span><a>Contains Duplicate</a><span class="pill easy">Easy</span><span class="st done">Solved</span><span class="run">Runs code</span></div>
+        <div class="row"><span class="cb on"></span><a>Valid Anagram</a><span class="pill easy">Easy</span><span class="st done">Mastered</span><span class="run">Runs code</span></div>
+        <div class="row"><span class="cb"></span><a>Group Anagrams</a><span class="pill med">Medium</span><span class="st"></span><span class="run"></span></div>
+        <div class="row"><span class="cb"></span><a>Top K Frequent Elements</a><span class="pill med">Medium</span><span class="st"></span><span class="run">Runs code</span></div>
+      </div>
+      <div class="grp"><div class="gh closed">Two Pointers <span class="c">3 of 5</span><div class="bar"><b style="width:60%"></b></div></div></div>
+      <div class="grp"><div class="gh closed">Sliding Window <span class="c">3 of 6</span><div class="bar"><b style="width:50%"></b></div></div></div>
+      <div class="grp"><div class="gh closed">Stack <span class="c">3 of 7</span><div class="bar"><b style="width:43%"></b></div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="scr">
+  <h3>4. Problem page on a phone</h3>
+  <p>The two halves become three tabs: Problem, Code, Result. Run and the outcome buttons stay pinned at the bottom with full-size touch targets; the main menu moves to a bottom bar.</p>
+  <div class="phones">
+    <div class="W Ph">
+      <div class="top"><span class="brand"><i></i>Prep</span><div class="sess">Today 3 of 8<div class="t" style="width:60px"><b></b></div></div></div>
+      <div class="ptitle"><h4>Two Sum</h4><span class="pill easy">Easy</span></div>
+      <div class="ptabs"><span>Problem</span><span class="on">Code</span><span>Result</span></div>
+      <div class="body"><div class="code"><span style="color:#3346d3">class</span> Solution {<br>&nbsp;&nbsp;<span style="color:#3346d3">public int</span>[] twoSum(<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#3346d3">int</span>[] nums, <span style="color:#3346d3">int</span> target) {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#3346d3">return new int</span>[]{};<br>&nbsp;&nbsp;}<br>}</div></div>
+      <div class="act"><button class="btn pri">Run</button><button class="btn">Solved</button><button class="btn">Couldn't</button></div>
+      <div class="bn"><span>Today</span><span>Learn</span><span class="on">Practice</span><span>Progress</span></div>
+    </div>
+    <div class="W Ph">
+      <div class="top"><span class="brand"><i></i>Prep</span><div class="sess">Today 3 of 8<div class="t" style="width:60px"><b></b></div></div></div>
+      <div class="ptitle"><h4>Two Sum</h4><span class="pill easy">Easy</span></div>
+      <div class="ptabs"><span>Problem</span><span>Code</span><span class="on">Result</span></div>
+      <div class="body"><div style="margin-bottom:10px"><span class="pill" style="background:var(--bad-bg);color:var(--bad)">0 of 2 pass</span></div>
+        <div style="border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:6px;padding:8px 10px;margin-bottom:8px" class="mono"><b style="color:var(--bad);font-family:'IBM Plex Sans'">✗ Example 1</b><br>expected [0,1]<br>got&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[]</div>
+        <div style="border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:6px;padding:8px 10px" class="mono"><b style="color:var(--bad);font-family:'IBM Plex Sans'">✗ Example 2</b><br>expected [1,2]<br>got&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[]</div></div>
+      <div class="act"><button class="btn pri">Run</button><button class="btn">Solved</button><button class="btn">Couldn't</button></div>
+      <div class="bn"><span>Today</span><span>Learn</span><span class="on">Practice</span><span>Progress</span></div>
+    </div>
+  </div>
+</div>

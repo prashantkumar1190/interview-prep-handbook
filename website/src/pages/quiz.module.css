@@ -1,0 +1,99 @@
+.page {
+  max-width: 72rem;
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-8);
+  font-size: var(--text-md);
+}
+
+.page h1 {
+  font-size: var(--text-2xl);
+}
+
+.page h2 {
+  font-size: var(--text-lg);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.summary p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--c-text-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.grid li {
+  margin: 0;
+}
+
+.topic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+}
+
+.topic:hover .card {
+  border-color: var(--c-accent);
+}
+
+.topic:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.session {
+  max-width: 48rem;
+}
+
+.end h2 {
+  margin-top: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--row-h);
+}
+
+/* focused on the way back from a session; not in the tab order, so no ring */
+.summary p:focus {
+  outline: none;
+}

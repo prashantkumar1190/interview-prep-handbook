@@ -15,7 +15,7 @@ patterns:
 
 ## Problem
 
-Given an integer array nums that may contain duplicates, return all possible subsets (the power set). The solution set must not contain duplicate subsets. Sort the input before backtracking to group duplicates.
+Given an integer array nums that may contain duplicates, return all possible subsets (the power set). The answer must not list the same subset twice: two subsets holding the same values, in any order, count as one. Return them in any order.
 
 ## Approach
 

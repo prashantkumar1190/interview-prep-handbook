@@ -1,6 +1,6 @@
 process.env.TZ = 'America/New_York';
 import {test, expect} from 'vitest';
-import {filterProblems, listOptions, statusOf, hasGuessed, NO_FILTER} from '../../src/core/problems/practice';
+import {filterProblems, groupProblems, listOptions, statusOf, hasGuessed, NO_FILTER} from '../../src/core/problems/practice';
 import type {ProblemRecord} from '../../src/core/store/types';
 
 const P = (id: string, difficulty: 'easy' | 'medium' | 'hard', patterns: string[], lists: string[] = []) =>
@@ -31,7 +31,7 @@ test('filters combine: pattern, difficulty, status, title', () => {
   expect(ids({pattern: 'arrays-hashing'})).toEqual(['two-sum', 'lru-cache']); // any of a problem's patterns
   expect(ids({pattern: 'arrays-hashing', difficulties: new Set(['hard'])})).toEqual(['lru-cache']);
   expect(ids({difficulties: new Set(['easy', 'medium'])})).toEqual(['two-sum', '3sum']);
-  expect(ids({status: 'solved'})).toEqual(['two-sum', 'lru-cache']); // solved includes mastered, not due
+  expect(ids({status: 'solved'})).toEqual(['two-sum', '3sum', 'lru-cache']); // ever solved: mastered and due again too
   expect(ids({status: 'due'})).toEqual(['3sum']);
   expect(ids({status: 'not-started'}, new Map())).toHaveLength(3);
   expect(ids({query: ' SUM '})).toEqual(['two-sum', '3sum']);
@@ -51,4 +51,29 @@ test('a guess unlocks until the next attempt', () => {
   expect(hasGuessed(rec('x', {patternGuesses: [g(1)]}))).toBe(true); // no attempts: any guess
   expect(hasGuessed(rec('x', {attempts: [att(10)], patternGuesses: [g(9)]}))).toBe(false);
   expect(hasGuessed(rec('x', {attempts: [att(10)], patternGuesses: [g(9), g(10)]}))).toBe(true);
+});
+
+test('groupProblems orders by patterns.json and difficulty', () => {
+  const all = [P('b-hard', 'hard', ['arrays-hashing']), P('later', 'easy', ['two-pointers']), P('z-easy', 'easy', ['arrays-hashing']),
+    P('a-medium', 'medium', ['arrays-hashing']), P('a-easy', 'easy', ['arrays-hashing'])];
+  expect(groupProblems(all, false).map((g) => [g.label, g.problems.map((p) => p.id)])).toEqual([
+    ['Arrays & Hashing', ['a-easy', 'z-easy', 'a-medium', 'b-hard']],
+    ['Two Pointers', ['later']],
+  ]);
+});
+
+test('hidden mode is one flat unlabelled group', () => {
+  const groups = groupProblems(problems, true);
+  expect(groups).toHaveLength(1);
+  expect(groups[0].label).toBeNull();
+  expect(groups[0].problems.map((p) => p.id)).toEqual(['two-sum', '3sum', 'lru-cache']);
+});
+
+test('a solved problem that is due again matches both Solved and Due; a due, never-solved one only Due', () => {
+  const r = new Map([
+    ['3sum', recs.get('3sum')!],
+    ['two-sum', rec('two-sum', {attempts: [att(now - 5)], nextResolveAt: now - 1})], // failed only
+  ]);
+  expect(ids({status: 'due'}, r)).toEqual(['two-sum', '3sum']);
+  expect(ids({status: 'solved'}, r)).toEqual(['3sum']);
 });
