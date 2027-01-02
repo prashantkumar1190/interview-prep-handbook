@@ -65,7 +65,7 @@
     "jsdom": "^26.1.0",
     "parse5": "^7.3.0",
     "remark-parse": "^11.0.0",
-    "stylelint": "^17.16.0",
+    "stylelint": "^18.3.0",
     "tsx": "4.23.16",
     "typescript": "~6.0.2",
     "unified": "^11.0.5",
